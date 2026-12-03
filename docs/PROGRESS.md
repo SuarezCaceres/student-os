@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-03 · Claude Code · docs/007-auditoria-secretos (C7, mitad repositorio)
+- **Hecho:** auditoría de secretos del repositorio y de su historial (todas las ramas locales y remotas y los refs de checkpoints). Buscados: `GOCSPX-`, claves privadas PEM, tokens de GitHub, Render (`rnd_`), Supabase (`sb_secret_`), JWT (`eyJ...`), claves AWS, URL de Postgres con contraseña y asignaciones de `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_ENC_KEY`, `SERVICE_ROLE`, `JWT_SECRET`, `DATABASE_URL` y `DIRECT_URL` con valor. Revisados `.gitignore`, workflows, `render.yaml`, `docs/` y `.env.example`.
+- **Resultado:** limpio. Ningún archivo `.env` ni clave se versionó nunca (solo los `.env.example`). `.gitignore` excluye `.env*` salvo los ejemplos. `render.yaml` declara los secretos con `sync: false`; `ping-supabase.yml` no usa secretos. Las únicas coincidencias son datos de prueba falsos (URL con `localhost`/`db.example.com` y contraseñas ficticias, un JWT de ejemplo con `sub` 12345 en `security.spec.ts`, `postgres:postgres` en ejemplos de skills de terceros). De las capturas de `docs/qa/evidence` se revisaron dos a ojo (no tienen texto con secretos); el resto es UI de la app con datos de prueba, sin OCR.
+- **Pendiente:** la mitad humana de C7: revisar los logs de Render tras el despliegue. Los checkpoints `refs/deska/` son locales y no se publican.
+- **Problemas:** ninguno.
+
 ## 2026-12-03 · Claude Code · fix/ci-node20-groupby
 - **Hecho:** diagnóstico: `git grep groupBy` no encuentra ningún uso en el código (tampoco en `apps/web/src/sync/`); `Map.groupBy` lo llama vitest 5.1, que declara `engines node ^22.12 || ^24 || >=26`. Se alinea Node en 22: `.nvmrc`, CI (`node-version-file: .nvmrc`), `engines >=22.12` (raíz y API), README y docs/stack. Prueba nueva `apps/api/src/config/node-version.spec.ts`.
 - **Verificación:** `./scripts/check.sh --rapido` pasa (local en Node 22.20).
