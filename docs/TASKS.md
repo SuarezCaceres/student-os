@@ -83,6 +83,7 @@ Prerrequisito de A1 y A2. Acciones del humano, necesitan credenciales.
 - [ ] Ping programado contra la pausa de Supabase a los 7 días
 - [x] Spec escrita en `docs/specs/007-produccion-student-os-prod/spec.md` (borrador, rama `docs/spec-007-produccion`): **a la espera de tu aprobación**; propone los criterios C6–C8 y deja 6 preguntas abiertas. El agente no toca producción: prepara la receta y la verificación
 - [x] Fase A del plan (pasos del agente, rama `feat/007-produccion`, PR en borrador sobre la 009): `GET /health/ready` (`SELECT 1`, 200/503), `scripts/verificar-produccion.mjs` de solo lectura, workflow `ping-supabase.yml` (inactivo sin la variable `PROD_API_URL`) y variables y orden de despliegue en `docs/stack/backend.md`. Faltan las fases B a H del humano
+- [x] **C7, mitad repositorio, verificada (2026-12-03):** sin secretos en el árbol ni en el historial de todas las ramas. Falta la otra mitad: que el humano revise los logs de Render tras desplegar
 
 #### A4 · Verificación de la app en Google (funcionalidad 008)
 Prerrequisito de A1: sin ella el login no es «para todos».
@@ -119,7 +120,7 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 - [ ] Bundle web de ~1 MB (aviso de Vite sobre chunks > 500 kB): evaluar `import()` dinámico.
 - [ ] 4 avisos de oxlint en `apps/web` (`LearningView.tsx` ×3, `App.tsx:205`).
 - [ ] `./scripts/check.sh` (E2E) reescribe los JPG versionados de `docs/qa/evidence/` y ensucia el árbol de git. Dirigir la salida a una carpeta ignorada o dejar de versionar esas imágenes.
-- [ ] Versiones de Node dispares: `engines >=20`, CI en 20, Render en 22, Vercel en 26.x. Unificarlas. Síntoma ya visto (2026-11-26): en el CI (Node 20) el reporter de vitest se rompe con «Map.groupBy is not a function» (`Map.groupBy` llega en Node 21).
+- [x] Versiones de Node unificadas (2026-12-03, rama `fix/ci-node20-groupby`): `.nvmrc` = 22, CI con `node-version-file: .nvmrc`, `engines >=22.12` (raíz y API), Render en 22. Causa de «Map.groupBy is not a function»: no lo usa el repo, lo usa vitest 5, que exige Node >= 22.12. Vercel en 26.x cumple. Cubierto por `apps/api/src/config/node-version.spec.ts`.
 - [ ] TypeScript distinto entre paquetes: web `~7.0.2`, api `^5.9`.
 - [ ] `pre-commit` tarda ~50 s (decidido mantenerlo; revisar si molesta).
 - [ ] `docs/qa/BUGS.md` está citado en el test 2c pero **no existe**: recrearlo o quitar la referencia.

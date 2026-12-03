@@ -15,7 +15,7 @@
 | Linter             | oxlint (`.oxlintrc.json` en la raíz)                            | ^1.90            |
 | Pruebas unitarias  | Vitest + Testing Library + jsdom + fake-indexeddb               | ^5.1             |
 | Pruebas E2E        | Playwright (`apps/web/e2e`, stack simulado)                     | ^1.65            |
-| Gestor de paquetes | npm workspaces (Node >= 20; CI en 20, Render en 22)             | npm 11           |
+| Gestor de paquetes | npm workspaces (Node >= 22.12; CI, Render y `.nvmrc` en 22)             | npm 11           |
 | Despliegue         | Vercel, **Root Directory `apps/web`** (config en `apps/web/vercel.json`) | —       |
 
 ## Comandos

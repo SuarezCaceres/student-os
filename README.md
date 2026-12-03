@@ -74,7 +74,7 @@ La mayoría de herramientas de productividad tradicionales (como Notion, Jira o 
 ## 🚀 Instalación y Puesta en Marcha
 
 ### Prerrequisitos
-- [Node.js](https://nodejs.org/) v18 o superior.
+- [Node.js](https://nodejs.org/) v22.12 o superior (ver `.nvmrc`).
 - Administrador de paquetes `npm` (o `pnpm` / `yarn`).
 
 ### Pasos
