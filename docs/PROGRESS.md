@@ -11,6 +11,13 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-03 · Claude Code · fix/prueba-modal-revocacion
+- **Hecho:** investigada la «prueba frágil» de `GoogleCalendarSyncModal.test.tsx`. El caso «si Google no confirma la revocación…» ya no existe: el commit `1ac122c` («quita los botones de conectar y desvincular Google Calendar», 009) eliminó el flujo de desconectar y su prueba. Se quita la anotación de `docs/TASKS.md`.
+- **Verificación:** el archivo actual (10 pruebas) se ejecutó 30 veces seguidas con vitest: 0 fallos. No se modificó ninguna prueba ni código. `./scripts/check.sh --rapido` al cerrar.
+- **Pendiente:** si reaparece una intermitencia en otro caso, registrarla de nuevo con su nombre exacto.
+- **Problemas:** el fallo original (PR #18, 2026-11-26) no se pudo reproducir ni diagnosticar porque el código afectado ya no existe; no se inventó una causa.
+
+
 ## 2026-11-27 · Claude Code · docs/008-declara-profile (traspaso y limpieza)
 - **Hecho:** la sesión «pendientes» traspasó su trabajo a «login-google», que lleva todo desde ahora (incluida la 008). Se borraron 9 ramas remotas ya fusionadas en `main` y una rama huérfana de un sub-agente (sin commits propios), con permiso del humano. El directorio principal quedó en `main`.
 - **Decisión del humano (2026-11-27):** se **mantiene** el cambio de descripción del criterio 009-C4 en `features.json` (refleja los scopes reales: `openid`, `email` y `calendar.events.owned`), como excepción aprobada a la regla de tocar solo `estado` y `pasa`.
