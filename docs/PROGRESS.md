@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-03 · Claude Code · fix/ci-node20-groupby
+- **Hecho:** diagnóstico: `git grep groupBy` no encuentra ningún uso en el código (tampoco en `apps/web/src/sync/`); `Map.groupBy` lo llama vitest 5.1, que declara `engines node ^22.12 || ^24 || >=26`. Se alinea Node en 22: `.nvmrc`, CI (`node-version-file: .nvmrc`), `engines >=22.12` (raíz y API), README y docs/stack. Prueba nueva `apps/api/src/config/node-version.spec.ts`.
+- **Verificación:** `./scripts/check.sh --rapido` pasa (local en Node 22.20).
+- **Pendiente:** confirmar que el CI del PR pasa en Node 22. Render en 22 se fija en su panel (no está en `render.yaml`).
+- **Problemas:** ninguno.
+
 ## 2026-11-27 · Claude Code · docs/008-declara-profile (traspaso y limpieza)
 - **Hecho:** la sesión «pendientes» traspasó su trabajo a «login-google», que lleva todo desde ahora (incluida la 008). Se borraron 9 ramas remotas ya fusionadas en `main` y una rama huérfana de un sub-agente (sin commits propios), con permiso del humano. El directorio principal quedó en `main`.
 - **Decisión del humano (2026-11-27):** se **mantiene** el cambio de descripción del criterio 009-C4 en `features.json` (refleja los scopes reales: `openid`, `email` y `calendar.events.owned`), como excepción aprobada a la regla de tocar solo `estado` y `pasa`.
