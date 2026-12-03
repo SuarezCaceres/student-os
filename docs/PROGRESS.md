@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-03 · Claude Code · fix/prueba-modal-revocacion
+- **Hecho:** investigada la «prueba frágil» de `GoogleCalendarSyncModal.test.tsx`. El caso «si Google no confirma la revocación…» ya no existe: el commit `1ac122c` («quita los botones de conectar y desvincular Google Calendar», 009) eliminó el flujo de desconectar y su prueba. Se quita la anotación de `docs/TASKS.md`.
+- **Verificación:** el archivo actual (10 pruebas) se ejecutó 30 veces seguidas con vitest: 0 fallos. No se modificó ninguna prueba ni código. `./scripts/check.sh --rapido` al cerrar.
+- **Pendiente:** si reaparece una intermitencia en otro caso, registrarla de nuevo con su nombre exacto.
+- **Problemas:** el fallo original (PR #18, 2026-11-26) no se pudo reproducir ni diagnosticar porque el código afectado ya no existe; no se inventó una causa.
+
 ## 2026-12-03 · Claude Code · docs/007-auditoria-secretos (C7, mitad repositorio)
 - **Hecho:** auditoría de secretos del repositorio y de su historial (todas las ramas locales y remotas y los refs de checkpoints). Buscados: `GOCSPX-`, claves privadas PEM, tokens de GitHub, Render (`rnd_`), Supabase (`sb_secret_`), JWT (`eyJ...`), claves AWS, URL de Postgres con contraseña y asignaciones de `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_ENC_KEY`, `SERVICE_ROLE`, `JWT_SECRET`, `DATABASE_URL` y `DIRECT_URL` con valor. Revisados `.gitignore`, workflows, `render.yaml`, `docs/` y `.env.example`.
 - **Resultado:** limpio. Ningún archivo `.env` ni clave se versionó nunca (solo los `.env.example`). `.gitignore` excluye `.env*` salvo los ejemplos. `render.yaml` declara los secretos con `sync: false`; `ping-supabase.yml` no usa secretos. Las únicas coincidencias son datos de prueba falsos (URL con `localhost`/`db.example.com` y contraseñas ficticias, un JWT de ejemplo con `sub` 12345 en `security.spec.ts`, `postgres:postgres` en ejemplos de skills de terceros). De las capturas de `docs/qa/evidence` se revisaron dos a ojo (no tienen texto con secretos); el resto es UI de la app con datos de prueba, sin OCR.
