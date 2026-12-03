@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-03 · Claude Code · docs/007-auditoria-secretos (C7, mitad repositorio)
+- **Hecho:** auditoría de secretos del repositorio y de su historial (todas las ramas locales y remotas y los refs de checkpoints). Buscados: `GOCSPX-`, claves privadas PEM, tokens de GitHub, Render (`rnd_`), Supabase (`sb_secret_`), JWT (`eyJ...`), claves AWS, URL de Postgres con contraseña y asignaciones de `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_ENC_KEY`, `SERVICE_ROLE`, `JWT_SECRET`, `DATABASE_URL` y `DIRECT_URL` con valor. Revisados `.gitignore`, workflows, `render.yaml`, `docs/` y `.env.example`.
+- **Resultado:** limpio. Ningún archivo `.env` ni clave se versionó nunca (solo los `.env.example`). `.gitignore` excluye `.env*` salvo los ejemplos. `render.yaml` declara los secretos con `sync: false`; `ping-supabase.yml` no usa secretos. Las únicas coincidencias son datos de prueba falsos (URL con `localhost`/`db.example.com` y contraseñas ficticias, un JWT de ejemplo con `sub` 12345 en `security.spec.ts`, `postgres:postgres` en ejemplos de skills de terceros). De las capturas de `docs/qa/evidence` se revisaron dos a ojo (no tienen texto con secretos); el resto es UI de la app con datos de prueba, sin OCR.
+- **Pendiente:** la mitad humana de C7: revisar los logs de Render tras el despliegue. Los checkpoints `refs/deska/` son locales y no se publican.
+- **Problemas:** ninguno.
+
 ## 2026-11-27 · Claude Code · docs/008-declara-profile (traspaso y limpieza)
 - **Hecho:** la sesión «pendientes» traspasó su trabajo a «login-google», que lleva todo desde ahora (incluida la 008). Se borraron 9 ramas remotas ya fusionadas en `main` y una rama huérfana de un sub-agente (sin commits propios), con permiso del humano. El directorio principal quedó en `main`.
 - **Decisión del humano (2026-11-27):** se **mantiene** el cambio de descripción del criterio 009-C4 en `features.json` (refleja los scopes reales: `openid`, `email` y `calendar.events.owned`), como excepción aprobada a la regla de tocar solo `estado` y `pasa`.

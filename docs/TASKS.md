@@ -83,6 +83,7 @@ Prerrequisito de A1 y A2. Acciones del humano, necesitan credenciales.
 - [ ] Ping programado contra la pausa de Supabase a los 7 días
 - [x] Spec escrita en `docs/specs/007-produccion-student-os-prod/spec.md` (borrador, rama `docs/spec-007-produccion`): **a la espera de tu aprobación**; propone los criterios C6–C8 y deja 6 preguntas abiertas. El agente no toca producción: prepara la receta y la verificación
 - [x] Fase A del plan (pasos del agente, rama `feat/007-produccion`, PR en borrador sobre la 009): `GET /health/ready` (`SELECT 1`, 200/503), `scripts/verificar-produccion.mjs` de solo lectura, workflow `ping-supabase.yml` (inactivo sin la variable `PROD_API_URL`) y variables y orden de despliegue en `docs/stack/backend.md`. Faltan las fases B a H del humano
+- [x] **C7, mitad repositorio, verificada (2026-12-03):** sin secretos en el árbol ni en el historial de todas las ramas. Falta la otra mitad: que el humano revise los logs de Render tras desplegar
 
 #### A4 · Verificación de la app en Google (funcionalidad 008)
 Prerrequisito de A1: sin ella el login no es «para todos».
