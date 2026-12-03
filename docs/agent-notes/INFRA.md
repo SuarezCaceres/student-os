@@ -8,7 +8,7 @@
 - `tsconfig.base.json` común (target, skipLibCheck, moduleDetection, noFallthroughCasesInSwitch); `tsconfig.app.json` y `tsconfig.node.json` de web lo extienden con `../../tsconfig.base.json`.
 - `.oxlintrc.json` (raíz): `ignorePatterns` ahora con `**/` para cubrir `apps/*/dist`, etc. El lint de web usa `oxlint -c ../../.oxlintrc.json` (oxlint solo busca la config en el cwd).
 - `.gitignore`: `apps/*/node_modules`, `apps/*/dist`, `*.tsbuildinfo`, `*.env*` (excepto `.env.example`), `.env.local`.
-- CI (`.github/workflows/ci.yml`): jobs `web`, `api`, `shared`; Node 20; `npm ci` en la raíz en cada job; dispara en `main` e `integration/**` (push y PR).
+- CI (`.github/workflows/ci.yml`): jobs `web`, `api`, `shared`; Node 22 (`.nvmrc`); `npm ci` en la raíz en cada job; dispara en `main` e `integration/**` (push y PR).
 - `apps/web/vercel.json`.
 
 ## Decisiones y justificación
