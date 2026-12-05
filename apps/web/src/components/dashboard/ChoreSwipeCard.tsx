@@ -38,7 +38,7 @@ export const ChoreSwipeCard: React.FC<ChoreSwipeCardProps> = ({ item, color, onC
 
   return (
     <li
-      className="relative overflow-hidden rounded-[18px]"
+      className="relative flex flex-col overflow-hidden rounded-[18px]"
       data-testid="chore-card"
       data-chore-id={chore.id}
       data-state={state}
@@ -62,7 +62,7 @@ export const ChoreSwipeCard: React.FC<ChoreSwipeCardProps> = ({ item, color, onC
         {...swipe.handlers}
         data-testid="chore-card-surface"
         data-dragging={swipe.dragging ? 'true' : 'false'}
-        className="chore-swipe relative touch-pan-y select-none cursor-grab active:cursor-grabbing px-3.5 py-3"
+        className="chore-swipe relative flex-1 touch-pan-y select-none cursor-grab active:cursor-grabbing px-3.5 py-3"
         style={{ backgroundColor: background, color: CHORE_CARD_FOREGROUND, transform: `translateX(${swipe.offset}px)` }}
       >
         <div className="flex items-center gap-3 min-h-[48px]">
@@ -98,10 +98,11 @@ export const ChoreSwipeCard: React.FC<ChoreSwipeCardProps> = ({ item, color, onC
               type="button"
               onClick={() => onChange('pending')}
               aria-label={`Deshacer: ${chore.name}`}
-              className="flex items-center gap-1.5 min-h-[44px] px-3 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              title="Deshacer"
+              className="flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:px-3 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Undo2 className="w-4 h-4" aria-hidden="true" />
-              <span>Deshacer</span>
+              <span className="hidden sm:inline">Deshacer</span>
             </button>
           )}
 
