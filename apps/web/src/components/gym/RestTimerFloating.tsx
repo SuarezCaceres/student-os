@@ -141,7 +141,7 @@ export const RestTimerFloating: React.FC<RestTimerFloatingProps> = ({
   // Minimized pill view (mobile-safe above bottom bar)
   if (isMinimized) {
     return createPortal(
-      <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 modal-panel-enter">
+      <div className="fixed bottom-[var(--bottom-bar-h)] md:bottom-6 right-4 md:right-6 z-40 modal-panel-enter">
         <div
           className={`min-h-[48px] px-4 py-1.5 rounded-full bg-[var(--surface)] border shadow-2xl flex items-center gap-2.5 ${
             isFinished
@@ -196,7 +196,7 @@ export const RestTimerFloating: React.FC<RestTimerFloatingProps> = ({
     <div
       role="region"
       aria-label="Cronómetro de descanso"
-      className="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto sm:w-[340px] md:right-6 z-40 t-card !border-[var(--line-strong)] !shadow-2xl p-5 modal-panel-enter"
+      className="fixed bottom-[var(--bottom-bar-h)] md:bottom-6 right-4 left-4 sm:left-auto sm:w-[340px] md:right-6 z-40 t-card !border-[var(--line-strong)] !shadow-2xl p-5 modal-panel-enter"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-[var(--line)]">

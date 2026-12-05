@@ -1,5 +1,6 @@
 import React from 'react';
 import { visibleNavTabs, type NavTab } from './navTabs';
+import { useHideOnTextFocus } from './useHideOnTextFocus';
 
 export interface BottomTabBarProps {
   activeTab: NavTab;
@@ -21,12 +22,22 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
 }) => {
   const tabs = visibleNavTabs(gymEnabled);
 
+  const keyboardOpen = useHideOnTextFocus();
+
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--surface)] border-t border-[var(--line)] pb-[env(safe-area-inset-bottom)]"
       aria-label="Navegación móvil"
+      // Con el teclado abierto se oculta y se saca del orden de tabulacion.
+      inert={keyboardOpen}
+      className={`nav-motion md:hidden fixed inset-x-2 min-[360px]:inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
+        keyboardOpen ? 'translate-y-[calc(100%+32px)] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+      }`}
     >
-      <div className={`grid ${gymEnabled ? 'grid-cols-6' : 'grid-cols-5'} px-1`}>
+      <div
+        className={`glass rounded-full p-1 grid items-stretch gap-0.5 ${
+          gymEnabled ? 'grid-cols-6' : 'grid-cols-5'
+        }`}
+      >
         {tabs.map((tab) => {
           const Icon = tab.Icon;
           const isActive = activeTab === tab.id;
@@ -45,22 +56,18 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                   ? `${tab.shortLabel}: ${gymScheduleAlertCount} alerta${gymScheduleAlertCount > 1 ? 's' : ''} de horario`
                   : undefined
               }
-              className={`relative min-w-0 min-h-[56px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 cursor-pointer select-none transition-colors duration-[150ms] focus-visible:outline-2 focus-visible:outline-[var(--action)] -outline-offset-2 ${
-                isActive ? 'text-[var(--action)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              className={`nav-motion relative min-w-0 min-h-[56px] rounded-full px-0.5 flex flex-col items-center justify-center gap-1 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-1 active:scale-[0.96] ${
+                isActive
+                  ? 'bg-[var(--glass-active-bg)] text-[var(--glass-active-ink)]'
+                  : 'text-[var(--glass-ink-muted)] hover:text-[var(--glass-ink)]'
               }`}
             >
-              {isActive && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 inset-x-2.5 h-[2px] rounded-b-full bg-[var(--action)]"
-                />
-              )}
               <span className="relative inline-flex items-center justify-center">
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className="w-5 h-5 shrink-0" />
                 {showDot && (
                   <span
                     aria-hidden="true"
-                    className={`absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full ${
+                    className={`absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full ring-2 ring-[var(--glass-solid)] ${
                       hasGymAlertDot
                         ? 'bg-[var(--warn)]'
                         : isFreeWeek
@@ -70,9 +77,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                   />
                 )}
               </span>
-              <span className="text-xs sm:text-[13px] font-medium leading-none truncate max-w-full">
-                {tab.shortLabel}
-              </span>
+              <span className="text-xs font-medium leading-none truncate max-w-full">{tab.shortLabel}</span>
             </button>
           );
         })}
