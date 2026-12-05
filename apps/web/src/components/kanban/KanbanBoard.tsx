@@ -187,6 +187,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 
   const getPriorityBadge = (p: Priority) => {
     switch (p) {
+      case 'urgente':
+        return <span className="t-badge t-badge-urgent">Urgente</span>;
       case 'alta':
         return <span className="t-badge t-badge-danger">Alta</span>;
       case 'media':

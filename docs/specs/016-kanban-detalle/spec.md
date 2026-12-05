@@ -20,6 +20,7 @@ Cada tarjeta se parece a la referencia: muestra el progreso en una píldora, las
   - **Progreso en píldora** («3 de 4 · 75%») y **subtareas en árbol** con líneas de conexión.
   - **Asignados**: lista de nombres de texto libre por tarea, mostrados como chips, con campo para añadir y botón para quitar. 🧭 máximo 10 por tarea y 30 caracteres por nombre.
   - **Menú «⋯»** en la tarjeta con «Eliminar», que sustituye al botón suelto de la esquina.
+  - «Urgente» ordenada **antes que «Alta»** y con su insignia en el **Resumen**.
   - «Urgente» disponible en el **filtro de prioridad** del tablero y en el **selector de prioridad de «Añadir rápido»**; la búsqueda del tablero también encuentra por nombre de asignado.
 - **No incluye:**
   - Columna o estado «En revisión» (decisión del humano).
@@ -46,7 +47,7 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 - **C7:** Dada una tarea con subtareas, cuando se ve la tarjeta, entonces muestra una píldora con «N de M» y el porcentaje, y las subtareas se ven en árbol; una tarea sin subtareas conserva «Agregar subtareas» y no muestra píldora.
 - **C8:** Dada una tarjeta, cuando se escribe un nombre y se confirma, entonces aparece como chip y se guarda; el nombre se recorta de espacios, no se admite vacío ni repetido (sin distinguir mayúsculas) y se respetan los límites de 🧭 10 nombres y 30 caracteres; el botón «quitar» de un chip lo elimina; ambos cambios sincronizan.
 - **C9:** Dado el menú «⋯» de una tarjeta, cuando se abre y se elige «Eliminar», entonces la tarea se elimina; el menú es accesible con teclado (mismo comportamiento que en C5), y ya no existe el botón de borrar suelto.
-- **C10:** Dado el tablero, cuando se filtra por «Urgente» solo se ven tareas urgentes; cuando se busca el nombre de un asignado se encuentran sus tareas; y el selector de «Añadir rápido» ofrece «Urgente».
+- **C10:** Dado el Resumen, cuando hay tareas urgentes y de otras prioridades en progreso (o sugeridas desde «Por hacer»), entonces las urgentes salen primero y con la insignia «Urgente». Dado el tablero, cuando se filtra por «Urgente» solo se ven tareas urgentes; cuando se busca el nombre de un asignado se encuentran sus tareas; y el selector de «Añadir rápido» ofrece «Urgente».
 - **C11:** Dados anchos de 320 a 1440 px, cuando se ve el tablero con tarjetas que tienen asignados, subtareas y nombres largos, entonces no hay desplazamiento horizontal, el texto largo se corta o se divide sin desbordar y los controles miden al menos 44 × 44 px.
 - **C12:** Dado el cambio completo, cuando se revisan `package.json` y las migraciones, entonces no hay dependencias nuevas ni migraciones, y el contrato y el adaptador de sync solo cambian de forma aditiva; las pruebas existentes de Kanban y de sync pasan sin debilitarse.
 
@@ -62,4 +63,4 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 ## Preguntas abiertas
 - 🧭 ¿Máximo de 10 asignados y 30 caracteres por nombre? Son límites del agente.
 - 🧭 ¿Dejamos el icono por tarea de la referencia fuera de esta spec?
-- ¿«Urgente» debe contar distinto en alguna estadística o aviso del Resumen? Hoy no se ve ningún uso de la prioridad fuera del tablero; el plan lo verificará.
+- **Resuelta en el paso 1 (2026-12-05):** la prioridad se usa en el tablero y en el **Resumen** (`OverviewBento` ordena las tareas por prioridad y pinta su insignia). «Urgente» pasa a ir **antes** que «Alta» y con su insignia; ninguna estadística ni aviso depende de ella.

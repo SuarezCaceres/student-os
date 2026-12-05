@@ -5,7 +5,8 @@
 import { z } from 'zod';
 import { CategorySchema } from './common';
 
-export const PrioritySchema = z.enum(['baja', 'media', 'alta']);
+/** `urgente` (spec 016) es el nivel más alto; se añadió sin tocar los tres anteriores. */
+export const PrioritySchema = z.enum(['baja', 'media', 'alta', 'urgente']);
 export type Priority = z.infer<typeof PrioritySchema>;
 
 export const KanbanStatusSchema = z.enum(['todo', 'in_progress', 'done']);
@@ -29,6 +30,8 @@ export const KanbanItemSchema = z.object({
   createdAt: z.string(),
   checklist: z.array(KanbanChecklistItemSchema).optional(),
   tags: z.array(z.string()).optional(),
+  /** Nombres de las personas con quienes se hace la tarea (texto libre, sin cuentas). Spec 016: opcional y aditivo. Los límites de cantidad y longitud los aplica la interfaz. */
+  assignees: z.array(z.string()).optional(),
 });
 export type KanbanItem = z.infer<typeof KanbanItemSchema>;
 

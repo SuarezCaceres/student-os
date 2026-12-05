@@ -36,6 +36,7 @@
 | Tablero | `components/kanban/KanbanBoard.tsx` | Usa `kanbanOptions`; filtro con «Urgente»; búsqueda también por asignado; insignia `urgente` |
 | Añadir rápido | `components/quick-add/QuickAddModal.tsx` (+ prueba nueva `QuickAddModal.kanban.test.tsx`) | Opción «Urgente» en el selector (el valor por defecto sigue siendo «Alta») |
 | Estilos | `apps/web/src/index.css` | `t-badge-urgent` y líneas del árbol de subtareas |
+| Resumen | `components/dashboard/OverviewBento.tsx` (+ prueba nueva `OverviewBento.kanban.test.tsx`) | `PRIORITY_META` suma `urgente` con `rank: -1` (antes que «Alta») y la insignia `t-badge-urgent`. Lo detectó `tsc` en el paso 1: la prioridad **sí** se usaba fuera del tablero |
 | App | `App.tsx` | **Sin cambios** previstos: `handleUpdateKanbanItem` y `handleUpdateKanbanStatus` ya cubren todo |
 | E2E | `e2e/04-two-devices.spec.ts` (línea 198), nuevo `e2e/10-kanban-detalle.spec.ts` | 04: abrir «⋯» antes de «Eliminar». 10: escenario nuevo con dos dispositivos y capturas |
 | Docs | `docs/features.json`, `docs/TASKS.md`, `docs/PROGRESS.md`, `docs/stack/backend.md` (nota de despliegue) | Estados y bitácora; orden de despliegue |
@@ -55,7 +56,7 @@ No existe hoy ninguna prueba del tablero ni de la tarjeta de Kanban: las escribo
 | C7 | Unitaria: con subtareas, píldora «N de M» y porcentaje, árbol al desplegar; sin subtareas, «Agregar subtareas» y sin píldora | `KanbanCard.test.tsx` |
 | C8 | Unitaria de las funciones puras (recorte, vacío, repetido sin mayúsculas, 10 nombres, 30 caracteres) y del componente (añadir, quitar, campo desactivado con aviso en el máximo). E2E: llegan a otro dispositivo | `kanbanAssignees.test.ts`, `KanbanCard.test.tsx`, `e2e/10` |
 | C9 | Unitaria: «⋯» abre el menú, «Eliminar» llama a `onDeleteItem`, teclado como en C5, y no queda el botón suelto. E2E 04 adaptado | `KanbanCard.test.tsx`, `e2e/04` |
-| C10 | Unitaria: el filtro de prioridad incluye «Urgente» y solo deja urgentes, la búsqueda encuentra por asignado, y «Añadir rápido» ofrece «Urgente» | `KanbanBoard.test.tsx`, `QuickAddModal.kanban.test.tsx` |
+| C10 | Unitaria: el filtro de prioridad incluye «Urgente» y solo deja urgentes, la búsqueda encuentra por asignado, «Añadir rápido» ofrece «Urgente», y el Resumen pone las urgentes primero con su insignia | `KanbanBoard.test.tsx`, `QuickAddModal.kanban.test.tsx`, `OverviewBento.kanban.test.tsx` |
 | C11 | E2E de 320 a 1440 px con asignados y nombres de 30 caracteres: sin desplazamiento horizontal ni recortes, controles ≥ 44 × 44; capturas móvil y escritorio | `e2e/10` |
 | C12 | Verificación: `git diff main` sin `package*.json` ni `apps/api/prisma/`; `adapters/kanban.ts` y el motor de sync **sin modificar**; las pruebas existentes de Kanban y sync pasan sin cambios | `check.sh` y `git diff` |
 
