@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import type { AppState, Chore, ChoreDay, ChoreHardReason, ChoreLevel, DayOfWeek } from '../types';
+import type { AppState, Chore, ChoreDay, ChoreHardReason, ChoreIcon, ChoreLevel, DayOfWeek } from '../types';
 import {
   addChore,
   buildChoreSeed,
@@ -15,6 +15,8 @@ import {
   sanitizeChoreLevels,
   sanitizeChores,
   setChoreCompleted,
+  setChoreSkipReason,
+  setChoreSkipped,
   setHardDay,
   sortChores,
   sortLevels,
@@ -63,6 +65,10 @@ export interface UseChoresResult {
   setDone: (choreId: string, done: boolean) => void;
   /** Invierte el estado de hoy de un quehacer. */
   toggle: (choreId: string) => void;
+  /** Marca o desmarca un quehacer de hoy como NO cumplido (sin penalizar). Cumplir y no cumplir se excluyen. */
+  setSkipped: (choreId: string, skipped: boolean) => void;
+  /** Pone, cambia o quita (`undefined`) el motivo de un quehacer no cumplido hoy. */
+  setSkipReason: (choreId: string, reason: ChoreHardReason | undefined) => void;
   /** «Hoy no puedo»: marca el dia dificil (motivo opcional) sin tocar lo ya marcado. */
   markHardDay: (reason?: ChoreHardReason) => void;
   /** Deshace «hoy no puedo» y conserva lo marcado. */
@@ -73,6 +79,8 @@ export interface UseChoresResult {
   rename: (choreId: string, name: string) => ChoreEditResult<Chore>;
   /** Cambia los dias de la semana en que aplica un quehacer. */
   setDays: (choreId: string, days: ReadonlyArray<DayOfWeek>) => ChoreEditResult<Chore>;
+  /** Elige el icono de un quehacer; `null` vuelve al icono automatico segun el nombre. */
+  setIcon: (choreId: string, icon: ChoreIcon | null) => ChoreEditResult<Chore>;
   /** Elimina un quehacer; lo ya completado en el historial se conserva. */
   remove: (choreId: string) => ChoreEditResult<null>;
   /** Cambia los umbrales y mensajes de motivacion (se validan y ordenan). */
@@ -180,6 +188,30 @@ export function useChores(
     [setDone],
   );
 
+  const setSkipped = useCallback(
+    (choreId: string, skipped: boolean) => {
+      setState((prev) => {
+        const chore = sanitizeChores(prev.chores).find((c) => c.id === choreId);
+        if (!chore) return prev;
+        const days = sanitizeChoreDays(prev.choreDays);
+        const next = setChoreSkipped(days, chore, todayRef.current, skipped);
+        return next === days ? prev : { ...prev, choreDays: next };
+      });
+    },
+    [setState],
+  );
+
+  const setSkipReason = useCallback(
+    (choreId: string, reason: ChoreHardReason | undefined) => {
+      setState((prev) => {
+        const days = sanitizeChoreDays(prev.choreDays);
+        const next = setChoreSkipReason(days, choreId, todayRef.current, reason);
+        return next === days ? prev : { ...prev, choreDays: next };
+      });
+    },
+    [setState],
+  );
+
   const markHardDay = useCallback(
     (reason?: ChoreHardReason) => {
       setState((prev) => {
@@ -214,7 +246,7 @@ export function useChores(
   );
 
   const edit = useCallback(
-    (choreId: string, changes: { name?: string; days?: ReadonlyArray<DayOfWeek> }): ChoreEditResult<Chore> => {
+    (choreId: string, changes: { name?: string; days?: ReadonlyArray<DayOfWeek>; icon?: ChoreIcon | null }): ChoreEditResult<Chore> => {
       const attempt = updateChore(sanitizeChores(stateRef.current.chores), choreId, changes);
       if (!attempt.ok) return attempt;
       setState((prev) => {
@@ -228,6 +260,7 @@ export function useChores(
 
   const rename = useCallback((choreId: string, name: string) => edit(choreId, { name }), [edit]);
   const setDays = useCallback((choreId: string, days: ReadonlyArray<DayOfWeek>) => edit(choreId, { days }), [edit]);
+  const setIcon = useCallback((choreId: string, icon: ChoreIcon | null) => edit(choreId, { icon }), [edit]);
 
   const remove = useCallback(
     (choreId: string): ChoreEditResult<null> => {
@@ -266,11 +299,14 @@ export function useChores(
     canAdd: rawChores.length < MAX_CHORES,
     setDone,
     toggle,
+    setSkipped,
+    setSkipReason,
     markHardDay,
     undoHardDay,
     add,
     rename,
     setDays,
+    setIcon,
     remove,
     setLevels,
   };
