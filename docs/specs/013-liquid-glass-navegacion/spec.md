@@ -1,6 +1,6 @@
 # Spec · 013 · Navegación «liquid glass» y diseño móvil
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobada** por el humano el 2026-12-05 (con las elecciones 🧭 y las propuestas de «Preguntas abiertas» aceptadas)
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > Origen: pedido del humano con una captura de referencia (barra superior flotante en forma de píldora y barra inferior flotante con la pestaña activa resaltada).
 > Las decisiones marcadas con 🧭 son **elecciones del agente**; revísalas, son fáciles de cambiar antes de implementar.
@@ -60,8 +60,8 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 - Rotación a horizontal en móvil: la píldora inferior no ocupa más del ancho disponible ni tapa contenido de forma permanente.
 - Hoja del menú abierta y cambio de tamaño de ventana: se cierra o se recoloca sin quedar fuera de pantalla.
 
-## Preguntas abiertas
-- 🧭 **Punto de corte:** se mantiene en 768 px (el que ya usa el código y el ayudante E2E `openTab`). Entre 768 y 1023 px la barra de escritorio queda justa; si te molesta, se sube a 1024 px y se ajusta el ayudante.
-- 🧭 **Insignia «Semana N»:** hoy solo se ve desde 1536 px. Propongo mostrarla dentro del menú de perfil en móvil en vez de la barra. ¿Te sirve o prefieres verla fija?
-- **Bloque «Portal»:** ¿se queda en el menú de perfil (propuesto) o lo quitamos de la barra en escritorio también?
-- **Vista previa:** el PR generará una URL de preview en Vercel para probarlo en tu móvil. Producción no se toca.
+## Decisiones tomadas (antes «Preguntas abiertas»)
+- **Punto de corte:** se mantiene en 768 px. Si en la vista previa la barra de escritorio queda justa entre 768 y 1023 px, se ajusta.
+- **Insignia «Semana N»:** va dentro del menú de perfil (y se conserva la de escritorio ancho).
+- **«Portal»:** se queda en el menú de perfil.
+- **Vista previa:** el PR generará una URL de preview en Vercel para probarlo en el móvil. Producción no se toca.

@@ -197,7 +197,7 @@
       "id": "013",
       "nombre": "liquid-glass-navegacion",
       "spec": "docs/specs/013-liquid-glass-navegacion/spec.md",
-      "estado": "spec",
+      "estado": "plan",
       "criterios": [
         { "id": "C1", "descripcion": "En movil la barra superior es una pildora separada de los bordes con marca y Agregar, sin tema, restaurar ni cerrar sesion directos", "pasa": false },
         { "id": "C2", "descripcion": "En movil la navegacion inferior es una pildora flotante con una pestana por seccion, la activa con aria-current y resaltada, y botones de al menos 44x44 px", "pasa": false },
