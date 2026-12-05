@@ -114,7 +114,7 @@ export const StatsHero: React.FC<StatsHeroProps> = ({
   const gpaBadge = getGpaBadge(overallGpa);
 
   return (
-    <section data-enter className="t-card hero-enter p-5 sm:p-6 mb-6">
+    <section data-enter className="t-card hero-enter p-5 sm:p-6">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 xl:gap-8">
         {/* Left Column: Greeting, Now Context Strip & Single Primary CTA */}
         <div className="min-w-0 flex-1">

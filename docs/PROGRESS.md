@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-05 · Claude Code · feat/quehaceres-destacados
+- **Hecho:** pedido del humano: que los quehaceres diarios resalten al iniciar sesión en la página de inicio. Cambio pequeño (sin spec ni plan: sin datos, contrato ni sync). La tarjeta «Quehaceres» sube al principio del resumen, a todo el ancho y con acento (borde y tinte de `--action`) **mientras falte meta por cumplir** (quedan quehaceres y un nivel más alto por alcanzar; sin niveles, mientras quede alguno). Al cumplirla (todo hecho, o todos los niveles alcanzados) pierde el acento y, al cargar, la lista queda plegada con el botón «Ver quehaceres». Si la persona está marcando en ese momento la lista no se pliega (para poder deshacer un error), y un día difícil ni se destaca ni se pliega. En móvil el saludo ocupa casi toda la pantalla, así que `StatsHero` se pasa a `OverviewBento` (`hero`) y el contenedor ordena: móvil = quehaceres, saludo, resto; escritorio = saludo, quehaceres, resto.
+- **Verificación:** `./scripts/check.sh` completo pasa con `E2E_PORT_OFFSET=700` (lint, tipos, unitarias, integración y 48 E2E). Pruebas nuevas: 9 unitarias en `ChoresCard.test.tsx` y E2E `7j` (orden, ancho, acento y primer quehacer visible sobre la barra inferior, en móvil y escritorio); `7d` se adaptó porque el dispositivo B carga la tarjeta ya reducida.
+- **Pendiente:** que el humano lo vea en un móvil real. Decisión de diseño por si no gusta: con la meta cumplida la franja sigue arriba (no vuelve a su sitio antiguo).
+- **Problemas:** mi primera aserción «empieza dentro de la primera pantalla» pasaba aunque en móvil la tarjeta apenas asomaba bajo el saludo; se endureció a «el primer quehacer queda por encima de la barra inferior».
+
 ## 2026-12-05 · Claude Code · docs/013-hecho
 - **Hecho:** el humano fusionó el PR #26 (spec 013) en la rama principal. Funcionalidad 013 → `hecho` en `features.json` y fuera de «En curso» en `TASKS.md`. Stack simulado apagado (`stack.mjs --clean`).
 - **Verificación:** solo documentación; el código ya pasó `./scripts/check.sh` completo en el PR #26.

@@ -180,6 +180,94 @@ describe('ChoresCard: motivacion y meta', () => {
   });
 });
 
+describe('ChoresCard: destacada mientras falten quehaceres', () => {
+  const featured = () => screen.getByTestId('chores-card').getAttribute('data-featured');
+  const list = () => screen.queryByRole('list', { name: 'Quehaceres de hoy' });
+
+  it('un usuario nuevo la ve destacada, con la lista abierta', () => {
+    render(<Harness initial={stateWith()} />);
+    expect(featured()).toBe('true');
+    expect(list()).not.toBeNull();
+  });
+
+  it('con quehaceres a medias sigue destacada', () => {
+    render(<Harness initial={stateWith({ choreDays: [doneDay(4)] })} />);
+    expect(featured()).toBe('true');
+    expect(list()).not.toBeNull();
+  });
+
+  it('al cargar con todo hecho deja de estar destacada y la lista queda plegada, con botón para verla', () => {
+    render(<Harness initial={stateWith({ choreDays: [doneDay(5)] })} />);
+    expect(featured()).toBe('false');
+    expect(list()).toBeNull();
+    // El mensaje de ánimo y el contador siguen a la vista.
+    expect(screen.getByTestId('chores-message').textContent).toBeTruthy();
+    counter(5, 5);
+
+    const toggle = screen.getByRole('button', { name: 'Ver quehaceres' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(list()).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Ocultar quehaceres' }).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar quehaceres' }));
+    expect(list()).toBeNull();
+  });
+
+  it('al completar el último en vivo pierde el acento, pero la lista no desaparece (se puede deshacer un error)', () => {
+    render(<Harness initial={stateWith({ choreDays: [doneDay(4)] })} />);
+    expect(featured()).toBe('true');
+    fireEvent.click(checkbox(seeded.chores[4].name));
+    expect(featured()).toBe('false');
+    expect(list()).not.toBeNull();
+    fireEvent.click(checkbox(seeded.chores[4].name));
+    expect(featured()).toBe('true');
+  });
+
+  it('alcanzar un nivel no la reduce mientras quede un nivel más alto por cumplir', () => {
+    const state = stateWith({ chores: [...seeded.chores, ...manyChores(5)] });
+    const nine: ChoreDay = {
+      date: TODAY,
+      hard: false,
+      completed: state.chores!.slice(0, 9).map((chore) => ({ choreId: chore.id, name: chore.name })),
+    };
+    render(<Harness initial={{ ...state, choreDays: [nine] }} />);
+    expect(screen.getByTestId('chores-message').textContent).toBe('¡Eres lo máximo!');
+    expect(featured()).toBe('true');
+    expect(list()).not.toBeNull();
+  });
+
+  it('con todos los niveles alcanzados, aunque falten quehaceres, se reduce', () => {
+    const state = stateWith({ chores: [...seeded.chores, ...manyChores(7)] });
+    const ten: ChoreDay = {
+      date: TODAY,
+      hard: false,
+      completed: state.chores!.slice(0, 10).map((chore) => ({ choreId: chore.id, name: chore.name })),
+    };
+    render(<Harness initial={{ ...state, choreDays: [ten] }} />);
+    expect(screen.getByTestId('chores-message').textContent).toBe('¡Sigue así!');
+    expect(featured()).toBe('false');
+    expect(list()).toBeNull();
+  });
+
+  it('sin niveles configurados sigue destacada mientras quede algún quehacer', () => {
+    const noLevels = { ...seeded.choreSettings, levels: [] };
+    render(<Harness initial={stateWith({ choreSettings: noLevels, choreDays: [doneDay(2)] })} />);
+    expect(featured()).toBe('true');
+  });
+
+  it('un día difícil no se destaca ni se pliega: no se presiona a nadie', () => {
+    render(<Harness initial={stateWith({ choreDays: [{ date: TODAY, hard: true, completed: [] }] })} />);
+    expect(featured()).toBe('false');
+    expect(list()).not.toBeNull();
+  });
+
+  it('sin quehaceres para hoy no se destaca y no ofrece plegar nada', () => {
+    render(<Harness initial={stateWith({ chores: [] })} />);
+    expect(featured()).toBe('false');
+    expect(screen.queryByRole('button', { name: /quehaceres$/ })).toBeNull();
+  });
+});
+
 describe('ChoresCard: «Hoy no puedo»', () => {
   it('C8: marca el dia dificil con tono amable, sin barra de meta ni lenguaje de fallo', () => {
     render(<Harness initial={stateWith()} />);
