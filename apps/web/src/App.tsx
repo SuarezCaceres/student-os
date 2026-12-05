@@ -2458,16 +2458,18 @@ export const App: React.FC = () => {
         <div key={activeTab} className="view-enter">
           {activeTab === 'overview' && (
             <>
-              <StatsHero
-                state={visibleState}
-                googleEvents={visibleGoogleEvents}
-                gymEnabled={isGymEnabled}
-                todayDateIso={getLocalIsoDate()}
-                missingGymScheduleCount={missingScheduledGymDays.length}
-                onOpenQuickAddWithTab={(tab) => handleOpenQuickAdd(tab)}
-                onNavigateTab={setActiveTab}
-              />
               <OverviewBento
+                hero={
+                  <StatsHero
+                    state={visibleState}
+                    googleEvents={visibleGoogleEvents}
+                    gymEnabled={isGymEnabled}
+                    todayDateIso={getLocalIsoDate()}
+                    missingGymScheduleCount={missingScheduledGymDays.length}
+                    onOpenQuickAddWithTab={(tab) => handleOpenQuickAdd(tab)}
+                    onNavigateTab={setActiveTab}
+                  />
+                }
                 state={visibleState}
                 googleEvents={visibleGoogleEvents}
                 gymEnabled={isGymEnabled}

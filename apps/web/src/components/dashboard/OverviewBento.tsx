@@ -80,6 +80,11 @@ export interface OverviewBentoProps {
   onHabitsChange: (habits: DailyHabits) => void;
   /** Quehaceres diarios (spec 012): estado y acciones de `useChores`. Sin él no se muestra la tarjeta. */
   chores?: UseChoresResult;
+  /**
+   * Saludo y resumen del dia (`StatsHero`). Se recibe aqui para que un solo contenedor decida el orden:
+   * en movil los quehaceres van primero (el saludo ocupa casi toda la pantalla y los taparia); en escritorio, debajo.
+   */
+  hero?: React.ReactNode;
   onSaveReflection?: (reflection: WeeklyReflection) => void;
   onRestoreState: (restored: AppState) => void;
 }
@@ -128,6 +133,7 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
   onOpenQuickAdd,
   onHabitsChange,
   chores,
+  hero,
   onSaveReflection,
   onRestoreState,
 }) => {
@@ -430,7 +436,12 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
     state.kanbanItems.length === 0 && state.universityAssignments.length === 0 && state.calendarBlocks.length === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
+      {/* Orden visual: movil = quehaceres, saludo, resto; escritorio = saludo, quehaceres, resto. */}
+      {hero && <div className="order-2 md:order-1">{hero}</div>}
+      {/* Quehaceres diarios: lo primero que se ve al entrar; destacada mientras falten quehaceres (ver ChoresCard) */}
+      {chores && <div className="order-1 md:order-2"><ChoresCard chores={chores} /></div>}
+      <div className="order-3 space-y-6">
       {isAccountEmpty && (
         <EmptyHint
           title="Tu espacio está listo"
@@ -907,9 +918,6 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
           todayDateIso={resolvedTodayIso}
           onHabitsChange={onHabitsChange}
         />
-
-        {/* Card 4b: Quehaceres diarios */}
-        {chores && <ChoresCard chores={chores} />}
 
         {/* Card 5 (2 Cols on lg): Proyectos en foco (Kanban) */}
         <div className="t-card p-6 lg:col-span-2 flex flex-col justify-between">
@@ -1459,6 +1467,7 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
         currentState={state}
         onRestoreState={onRestoreState}
       />
+      </div>
     </div>
   );
 };

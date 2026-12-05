@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   apiFetch,
   bootDevice,
+  evidence,
   pullByFocusUntil,
   relevantConsoleErrors,
   sessionFor,
@@ -77,6 +78,10 @@ test.describe('7. quehaceres diarios', () => {
     const b = await bootDevice(browser, session, { kind: 'desktop' });
     try {
       await expect(card(b.page)).toBeVisible({ timeout: 30_000 });
+      // Con la meta ya cumplida en A, B carga la tarjeta reducida (lista plegada): se abre para revisar las casillas.
+      await expect(card(b.page)).toHaveAttribute('data-featured', 'false');
+      await expect(card(b.page).getByRole('checkbox')).toHaveCount(0);
+      await card(b.page).getByRole('button', { name: 'Ver quehaceres' }).click();
       await expect(card(b.page).getByRole('checkbox')).toHaveCount(5); // sin duplicados por doble siembra
       for (const name of BASE) await expect(box(b.page, name)).toBeChecked();
       expect(relevantConsoleErrors(b.tap)).toEqual([]);
@@ -207,6 +212,60 @@ test.describe('7. quehaceres diarios', () => {
       expect(relevantConsoleErrors(d.tap)).toEqual([]);
     } finally {
       await d.context.close();
+    }
+  });
+
+  test('7j. al iniciar sesión la tarjeta aparece arriba del resumen, ancha y destacada, en móvil y en escritorio', async ({ browser }) => {
+    const fresh = await sessionFor(userKey('s7-top'));
+    for (const kind of ['mobile', 'desktop'] as const) {
+      const d = await bootDevice(browser, fresh, { kind });
+      try {
+        const chores = card(d.page);
+        await expect(chores).toBeVisible({ timeout: 30_000 });
+        await expect(chores).toHaveAttribute('data-featured', 'true');
+
+        // Arriba: antes que «Prioridades de hoy» y que la primera tarjeta del resumen.
+        const heading = d.page.getByRole('heading', { name: 'Prioridades de hoy' });
+        const cardBox = (await chores.boundingBox())!;
+        const headingBox = (await heading.boundingBox())!;
+        expect(cardBox.y + cardBox.height, 'la tarjeta va antes que «Prioridades de hoy»').toBeLessThanOrEqual(headingBox.y);
+
+        // Ancha: ocupa el ancho del contenido, igual que el encabezado del resumen.
+        const main = (await d.page.locator('main').boundingBox())!;
+        expect(cardBox.width, 'tarjeta ancha').toBeGreaterThan(main.width * 0.85);
+
+        // Orden: en móvil los quehaceres van antes que el saludo (que ocupa casi toda la pantalla); en escritorio, después.
+        const greeting = (await d.page.getByRole('heading', { level: 1 }).boundingBox())!;
+        if (kind === 'mobile') {
+          expect(cardBox.y, 'móvil: la tarjeta va antes que el saludo').toBeLessThan(greeting.y);
+          // Y se puede usar sin desplazarse: el primer quehacer queda a la vista, por encima de la barra inferior.
+          const bottomBar = (await d.page.getByRole('navigation', { name: 'Navegación móvil' }).locator('.glass').first().boundingBox())!;
+          const first = (await box(d.page, BASE[0]).boundingBox())!;
+          expect(first.y, 'primer quehacer visible al iniciar').toBeGreaterThan(0);
+          expect(first.y + first.height, 'primer quehacer por encima de la barra inferior').toBeLessThanOrEqual(bottomBar.y);
+        } else {
+          expect(cardBox.y, 'escritorio: el saludo va primero').toBeGreaterThan(greeting.y);
+          expect(cardBox.y, 'escritorio: la tarjeta empieza en la primera pantalla').toBeLessThan(d.page.viewportSize()!.height);
+        }
+
+        // Con acento: el borde usa el color de acción, no la línea gris de las demás tarjetas.
+        const { border, action } = await chores.evaluate((el) => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--action)';
+          document.body.appendChild(probe);
+          const action = getComputedStyle(probe).color;
+          probe.remove();
+          return { border: getComputedStyle(el).borderTopColor, action };
+        });
+        // Mismo color aunque el navegador lo serialice como rgb(...) o rgba(..., 1): se comparan los canales.
+        const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        expect(channels(border)).toEqual(channels(action));
+
+        await evidence(d.page, `07-quehaceres-destacada-${kind}`);
+        expect(relevantConsoleErrors(d.tap)).toEqual([]);
+      } finally {
+        await d.context.close();
+      }
     }
   });
 });
