@@ -14,6 +14,7 @@ import { triggerConfetti } from '../../utils/confetti';
 import { SectionHeader } from '../common/SectionHeader';
 import { SegmentedControl } from '../common/SegmentedControl';
 import type { SegmentOption } from '../common/SegmentedControl';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../utils/kanbanOptions';
 import { KanbanCard } from './KanbanCard';
 
 export interface KanbanBoardProps {
@@ -24,26 +25,7 @@ export interface KanbanBoardProps {
   onUpdateItem?: (item: KanbanItem) => void;
 }
 
-const COLUMNS: { id: KanbanStatus; label: string; shortLabel: string; dotColor: string }[] = [
-  {
-    id: 'todo',
-    label: 'Por hacer',
-    shortLabel: 'Por hacer',
-    dotColor: 'var(--warn)',
-  },
-  {
-    id: 'in_progress',
-    label: 'En progreso',
-    shortLabel: 'En curso',
-    dotColor: 'var(--action)',
-  },
-  {
-    id: 'done',
-    label: 'Completado',
-    shortLabel: 'Listo',
-    dotColor: 'var(--ok)',
-  },
-];
+const COLUMNS = STATUS_OPTIONS;
 
 const CATEGORY_OPTIONS: SegmentOption<Category | 'todas'>[] = [
   { id: 'todas', label: 'Todas' },
@@ -84,7 +66,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       const matchTitle = item.title.toLowerCase().includes(q);
       const matchDesc = item.description?.toLowerCase().includes(q) || false;
       const matchTag = item.tags?.some((t) => t.toLowerCase().includes(q)) || false;
-      if (!matchTitle && !matchDesc && !matchTag) return false;
+      const matchPerson = item.assignees?.some((a) => a.toLowerCase().includes(q)) || false;
+      if (!matchTitle && !matchDesc && !matchTag && !matchPerson) return false;
     }
     return true;
   });
@@ -188,7 +171,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             />
             <input
               type="text"
-              placeholder="Buscar por título, nota o etiqueta..."
+              placeholder="Buscar por título, nota, etiqueta o persona..."
               aria-label="Buscar tareas en el tablero"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -222,9 +205,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               style={{ minHeight: '44px', width: '100%' }}
             >
               <option value="todas">Todas las prioridades</option>
-              <option value="alta">Prioridad alta</option>
-              <option value="media">Prioridad media</option>
-              <option value="baja">Prioridad baja</option>
+              {PRIORITY_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  Prioridad {o.label.toLowerCase()}
+                </option>
+              ))}
             </select>
           </div>
 
