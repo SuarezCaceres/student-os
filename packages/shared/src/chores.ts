@@ -28,12 +28,36 @@ export const isChoreDayRecordId = (id: string): boolean => id.startsWith(CHORE_D
 
 const IsoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+/**
+ * Iconos que se pueden elegir para un quehacer (spec 014). Lista CERRADA: la web la traduce a componentes de
+ * `lucide-react`. Añadir una clave es compatible hacia atrás; quitar o renombrar una rompería datos ya guardados.
+ * La ausencia de `icon` significa «automático por el nombre».
+ */
+export const CHORE_ICON_KEYS = [
+  'bed',
+  'dog',
+  'shower',
+  'sparkles',
+  'bot',
+  'book',
+  'dumbbell',
+  'utensils',
+  'cart',
+  'shirt',
+  'trash',
+  'check',
+] as const;
+export const ChoreIconSchema = z.enum(CHORE_ICON_KEYS);
+export type ChoreIcon = z.infer<typeof ChoreIconSchema>;
+
 /** Quehacer de la lista del usuario. `days` son los días de la semana en los que aplica. */
 export const ChoreSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(MAX_CHORE_NAME_LENGTH),
   days: z.array(DayOfWeekSchema).max(7),
   order: z.number().int(),
+  /** Icono elegido (spec 014). Opcional: sin él se elige uno por el nombre. */
+  icon: ChoreIconSchema.optional(),
 });
 export type Chore = z.infer<typeof ChoreSchema>;
 
@@ -48,10 +72,23 @@ export const ChoreCompletionSchema = z.object({
 });
 export type ChoreCompletion = z.infer<typeof ChoreCompletionSchema>;
 
-/** Historial de un día: qué se completó y si fue un día difícil («hoy no puedo»). */
+/**
+ * Un quehacer que NO se cumplió en un día (spec 014), con el nombre COPIADO y un motivo opcional.
+ * No cuenta como completado ni como fallo: es solo un registro amable de lo que pasó.
+ */
+export const ChoreSkippedSchema = z.object({
+  choreId: z.string().min(1),
+  name: z.string().max(MAX_CHORE_NAME_LENGTH),
+  reason: ChoreHardReasonSchema.optional(),
+});
+export type ChoreSkipped = z.infer<typeof ChoreSkippedSchema>;
+
+/** Historial de un día: qué se completó, qué no se cumplió y si fue un día difícil («hoy no puedo»). */
 export const ChoreDaySchema = z.object({
   date: IsoDateSchema, // fecha local YYYY-MM-DD
   completed: z.array(ChoreCompletionSchema).max(MAX_COMPLETED_PER_DAY),
+  /** No cumplidos del día (spec 014). Opcional: los días guardados antes no lo traen. */
+  skipped: z.array(ChoreSkippedSchema).max(MAX_COMPLETED_PER_DAY).optional(),
   hard: z.boolean(),
   reason: ChoreHardReasonSchema.optional(),
 });
