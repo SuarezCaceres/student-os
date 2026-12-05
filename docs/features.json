@@ -241,7 +241,7 @@
       "id": "015",
       "nombre": "pestana-quehaceres",
       "spec": "docs/specs/015-pestana-quehaceres/spec.md",
-      "estado": "spec",
+      "estado": "plan",
       "criterios": [
         { "id": "C1", "descripcion": "La barra tiene 7 pestanas (6 sin gym) con Quehaceres justo despues de Resumen en las dos barras, aria-current y objetivos de al menos 44x44", "pasa": false },
         { "id": "C2", "descripcion": "El Resumen no contiene la tarjeta de quehaceres ni sus tarjetas deslizables", "pasa": false },

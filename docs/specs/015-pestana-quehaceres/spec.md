@@ -1,6 +1,6 @@
 # Spec · 015 · Pestaña «Quehaceres», pendientes primero y resueltos aparte
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobada** por el humano el 2026-12-05 (con las elecciones 🧭 por defecto)
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > Origen: comentarios del humano al probar la spec 014 en local: (1) al deslizar un quehacer debe **desaparecer** de la lista y subir el siguiente; (2) los quehaceres deben estar en **la barra de navegación**, en un solo lugar y no dentro de «Resumen»; (3) arriba de esa pantalla debe verse la **gráfica estadística** de la semana; (4) los **no cumplidos** no deben ocupar la interfaz principal, que sirve para ver si hay pendientes.
 > **Se apila sobre la spec 014** (rama `feat/014-quehaceres-deslizables`): la 014 define la tarjeta, el icono, el gesto y el motivo; esta cambia **dónde** se ve y **qué** se ve en la lista. Un solo PR al final con las dos.
