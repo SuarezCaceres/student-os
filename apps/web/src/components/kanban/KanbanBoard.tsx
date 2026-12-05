@@ -236,8 +236,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         </div>
       </div>
 
-      {/* Mobile Quick Column Switcher (<768px) */}
-      <div className="md:hidden">
+      {/* Selector de columnas (<1024px): con tres columnas por debajo de ahí las tarjetas quedan demasiado estrechas (spec 016) */}
+      <div className="lg:hidden">
         <SegmentedControl
           fullWidth
           ariaLabel="Seleccionar columna del tablero"
@@ -248,7 +248,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       </div>
 
       {/* 3-Column Kanban Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {COLUMNS.map((col) => {
           const colItems = filteredItems.filter((item) => item.status === col.id);
           const isOverThisCol = dragOverCol === col.id;
@@ -261,7 +261,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               onDragLeave={(e) => handleDragLeave(e, col.id)}
               onDrop={(e) => handleDrop(e, col.id)}
               className={`${
-                isVisibleOnMobile ? 'flex' : 'hidden md:flex'
+                isVisibleOnMobile ? 'flex' : 'hidden lg:flex'
               } flex-col rounded-[20px] p-4 border transition-colors duration-150 min-h-[480px] ${
                 isOverThisCol
                   ? 'border-[var(--action)] bg-[color-mix(in_oklab,var(--action)_6%,var(--surface-2))]'

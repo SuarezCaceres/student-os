@@ -97,8 +97,8 @@ export function KanbanFieldSelect<T extends string>({
   };
 
   return (
-    <div className="relative flex items-center justify-between gap-3 min-h-[44px]">
-      <span className="inline-flex items-center gap-2 text-[14px] text-[var(--muted)]">
+    <div className="relative flex flex-wrap items-center justify-between gap-x-3 min-h-[44px]">
+      <span className="inline-flex shrink-0 items-center gap-2 text-[14px] text-[var(--muted)]">
         {icon}
         <span>{label}</span>
       </span>
@@ -112,7 +112,7 @@ export function KanbanFieldSelect<T extends string>({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={`${label}: ${current?.label ?? value}`}
-        className="inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] max-w-[60%] rounded-[var(--r-btn)] px-2 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--action)]"
+        className="inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] max-w-full ml-auto rounded-[var(--r-btn)] px-2 text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--surface-2)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--action)]"
       >
         <span className="min-w-0 truncate">{renderValue ? renderValue(value) : (current?.label ?? value)}</span>
         <ChevronDown className="w-4 h-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
