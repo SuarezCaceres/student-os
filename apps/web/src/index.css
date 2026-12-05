@@ -175,6 +175,21 @@
     color var(--m-in) var(--m-ease);
 }
 
+/* Tarjeta deslizable de un quehacer (spec 014): vuelve a su sitio con una transicion corta; mientras se arrastra sigue al dedo. */
+.chore-swipe {
+  transition:
+    transform var(--m-panel) var(--m-ease-enter),
+    background-color var(--m-in) var(--m-ease);
+}
+.chore-swipe[data-dragging='true'] {
+  transition: none;
+  will-change: transform;
+}
+.chore-swipe:focus-within {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
 /* Equal left and right content edges */
 .t-wrap {
   width: min(100% - 32px, 1280px);
@@ -617,6 +632,11 @@ html:not([data-motion="off"]) .t-btn:active {
   /* Navegación: sin movimiento, solo cambios de color y opacidad */
   .nav-motion {
     transition-property: opacity, background-color, color !important;
+  }
+
+  /* Quehaceres deslizables: el cambio de estado es inmediato y la tarjeta no anima su desplazamiento */
+  .chore-swipe {
+    transition-property: background-color !important;
   }
 
   .t-card-lift:hover,

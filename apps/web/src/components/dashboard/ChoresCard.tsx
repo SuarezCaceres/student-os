@@ -3,6 +3,7 @@ import { CalendarRange, CloudRain, History, ListChecks, Plus, SlidersHorizontal,
 import type { ChoreHardReason } from '../../types';
 import type { UseChoresResult } from '../../hooks/useChores';
 import { CHORE_HARD_REASON_LABELS } from '../../utils/chores';
+import { ChoreSwipeList } from './ChoreSwipeList';
 import { ChoresChart } from './ChoresChart';
 import { ChoresEditor } from './ChoresEditor';
 import { ChoresHistory } from './ChoresHistory';
@@ -82,7 +83,8 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
   // aun queda un nivel mas alto por alcanzar. Sin niveles configurados, mientras quede algun quehacer.
   // Un dia dificil o sin quehaceres no se destaca: no se presiona a nadie.
   const goalPending = goal === null ? summary.level === null : (summary.remaining ?? 0) > 0;
-  const featured = !hard && applicableCount > 0 && !summary.allDone && goalPending;
+  // Sin quehaceres pendientes (todos cumplidos o no cumplidos) ya no hay nada que destacar.
+  const featured = !hard && applicableCount > 0 && !summary.allResolved && goalPending;
   // Meta cumplida al cargar: la lista queda plegada (franja compacta). Si la persona esta marcando en este
   // momento no se pliega sola, para que pueda deshacer un error; en un dia dificil tampoco se pliega.
   const collapsedByDefault = !hard && applicableCount > 0 && !featured;
@@ -179,26 +181,7 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
           </div>
         )
       ) : !listOpen ? null : (
-        <ul id={listId} aria-label="Quehaceres de hoy" className="mt-3 grid grid-cols-1 lg:grid-cols-2 lg:gap-x-8">
-          {summary.items.map(({ chore, done }) => (
-            <li key={chore.id} className="border-b border-[var(--line)] last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
-              <label className="flex items-center gap-3 min-h-[44px] py-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="m-check"
-                  checked={done}
-                  onChange={() => {
-                    setListOverride(true);
-                    chores.toggle(chore.id);
-                  }}
-                />
-                <span className={`text-[15px] ${done ? 'text-[var(--muted)] line-through' : 'text-[var(--ink)]'}`}>
-                  {chore.name}
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        <ChoreSwipeList chores={chores} id={listId} onInteract={() => setListOverride(true)} />
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">

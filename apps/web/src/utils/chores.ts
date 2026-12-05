@@ -182,6 +182,15 @@ export type ChoreDayStatus = 'hard' | 'none' | 'level' | 'all-done' | 'resolved'
 /** Estado de un quehacer en el dia: sin resolver, cumplido o no cumplido (spec 014). */
 export type ChoreItemState = 'pending' | 'done' | 'skipped';
 
+/**
+ * A donde lleva cada gesto desde cada estado (spec 014): derecha cumple, izquierda no cumple, y el sentido contrario
+ * deshace. Repetir el sentido en un estado final no cambia nada.
+ */
+export function nextStateAfterSwipe(state: ChoreItemState, direction: 'left' | 'right'): ChoreItemState {
+  if (direction === 'right') return state === 'skipped' ? 'pending' : 'done';
+  return state === 'done' ? 'pending' : 'skipped';
+}
+
 /** Mensaje cuando no queda nada pendiente pero algo quedo sin cumplir: sin tono de fallo. */
 export const RESOLVED_MESSAGE = 'Listo por hoy. Lo que no pudiste, mañana será otro día.';
 
