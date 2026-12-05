@@ -217,7 +217,7 @@
       "id": "014",
       "nombre": "quehaceres-deslizables",
       "spec": "docs/specs/014-quehaceres-deslizables/spec.md",
-      "estado": "spec",
+      "estado": "plan",
       "criterios": [
         { "id": "C1", "descripcion": "Cada quehacer de hoy es una tarjeta con icono, nombre y estado, y ninguna tarjeta pendiente usa el verde de cumplido", "pasa": false },
         { "id": "C2", "descripcion": "Los cinco quehaceres base tienen un icono de su tema y uno propio sin coincidencia tiene un icono generico", "pasa": false },

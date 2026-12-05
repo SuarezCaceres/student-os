@@ -1,6 +1,6 @@
 # Spec · 014 · Quehaceres deslizables con ilustración y motivo
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobada** por el humano el 2026-12-05 (con las elecciones 🧭 y las propuestas de «Preguntas abiertas» por defecto)
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > Origen: pedido del humano con un diseño de referencia (tarjetas de color con ilustración y contador de progreso) y una interacción de deslizar: derecha = cumplido (verde y check), izquierda = no cumplido (con motivo, sin pop-up).
 > Depende de la rama `feat/quehaceres-destacados` (PR #28), que mueve y destaca la misma tarjeta. Si el PR #28 entra primero, esta rama se actualiza sobre `main`.
