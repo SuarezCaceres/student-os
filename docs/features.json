@@ -236,6 +236,29 @@
         { "id": "C15", "descripcion": "De 320 a 1440 px no hay desplazamiento horizontal, los botones miden al menos 44x44 px y arrastrar en vertical sigue desplazando la pagina", "pasa": false },
         { "id": "C16", "descripcion": "No hay dependencias nuevas y los cambios del contrato y del adaptador de sync son solo aditivos", "pasa": false }
       ]
+    },
+    {
+      "id": "015",
+      "nombre": "pestana-quehaceres",
+      "spec": "docs/specs/015-pestana-quehaceres/spec.md",
+      "estado": "spec",
+      "criterios": [
+        { "id": "C1", "descripcion": "La barra tiene 7 pestanas (6 sin gym) con Quehaceres justo despues de Resumen en las dos barras, aria-current y objetivos de al menos 44x44", "pasa": false },
+        { "id": "C2", "descripcion": "El Resumen no contiene la tarjeta de quehaceres ni sus tarjetas deslizables", "pasa": false },
+        { "id": "C3", "descripcion": "La pestana Quehaceres muestra arriba la grafica Tu semana sin pulsar nada, sobre la lista de pendientes", "pasa": false },
+        { "id": "C4", "descripcion": "Deslizar a la derecha un pendiente lo saca de la lista, los siguientes suben, el contador sube y aparece en Cumplidos hoy", "pasa": false },
+        { "id": "C5", "descripcion": "Deslizar a la izquierda un pendiente lo saca de la lista, no suma al contador y aparece en No cumplidos con sus motivos, sin dialogos", "pasa": false },
+        { "id": "C6", "descripcion": "El motivo se elige en la seccion No cumplidos y la lista de pendientes no cambia de tamano ni de posicion", "pasa": false },
+        { "id": "C7", "descripcion": "Las secciones muestran su cantidad y se pliegan con aria-expanded; Cumplidos empieza plegada y No cumplidos se abre sola al marcar uno", "pasa": false },
+        { "id": "C8", "descripcion": "Deshacer desde cualquiera de las secciones devuelve el quehacer a pendientes en su posicion original", "pasa": false },
+        { "id": "C9", "descripcion": "Un deslizamiento que no llega al umbral devuelve la tarjeta y no cambia la lista", "pasa": false },
+        { "id": "C10", "descripcion": "Casilla y boton No cumplido hacen lo mismo que el gesto con teclado y lector, el foco pasa a un lugar logico y se anuncia en aria-live", "pasa": false },
+        { "id": "C11", "descripcion": "Sin pendientes hoy se muestra un mensaje amable en lugar de la lista, sin lenguaje de fallo", "pasa": false },
+        { "id": "C12", "descripcion": "Al iniciar sesion se abre Quehaceres si hay pendientes y Resumen si no, una sola vez y sin pisar una pestana ya elegida", "pasa": false },
+        { "id": "C13", "descripcion": "De 320 a 1440 px sin desplazamiento horizontal con 7 pestanas, controles de 44x44 y ultimo contenido sobre la barra inferior", "pasa": false },
+        { "id": "C14", "descripcion": "Sin cambios en contrato, sync ni dependencias, y la logica de metas, dia dificil, historial, editor y grafica se comporta como antes", "pasa": false },
+        { "id": "C15", "descripcion": "Con prefers-reduced-motion no hay animaciones de movimiento al resolver un quehacer ni al abrir las secciones", "pasa": false }
+      ]
     }
   ]
 }
