@@ -14,6 +14,7 @@ import {
   sessionFor,
   syncBadgeText,
   userKey,
+  clickLogout,
 } from './support/harness';
 
 /**
@@ -32,7 +33,7 @@ test.describe('2. login con sesion en la nube', () => {
 
     // Modo app (no landing): navbar principal y badge de sync.
     await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menú de perfil' })).toBeVisible();
     await expect.poll(() => syncBadgeText(page), { timeout: 20_000 }).toMatch(/Sincroniz/);
     // Ya no hay importador: no se pregunta que hacer con los datos (spec 009).
     await expect(page.getByText('¿Subimos tus datos a la nube?')).toHaveCount(0);
@@ -171,8 +172,8 @@ test.describe('2. login con sesion en la nube', () => {
     const context = await newContext(browser, { session: s });
     const page = await context.newPage();
     await gotoApp(page);
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(page.getByRole('button', { name: 'Menú de perfil' })).toBeVisible({ timeout: 30_000 });
+    await clickLogout(page);
     await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), s.storageKey), { timeout: 10_000 }).toBeNull();
     await expect(page.getByRole('button', { name: /Continuar con Google/i }).first()).toBeVisible({ timeout: 8_000 });
     expect(API).toContain(String(PORTS.api));
@@ -185,8 +186,8 @@ test.describe('2. login con sesion en la nube', () => {
     const page = await context.newPage();
     const tap = new PageTap(page);
     await gotoApp(page);
-    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(page.getByRole('button', { name: 'Menú de perfil' })).toBeVisible({ timeout: 30_000 });
+    await clickLogout(page);
     await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), s.storageKey), { timeout: 10_000 }).toBeNull();
     // Sin sesion de nube no queda indicador de sync ni nuevas llamadas autenticadas tras recargar.
     const callsBefore = tap.calls.length;

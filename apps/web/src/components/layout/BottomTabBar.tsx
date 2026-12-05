@@ -29,7 +29,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       aria-label="Navegación móvil"
       // Con el teclado abierto se oculta y se saca del orden de tabulacion.
       inert={keyboardOpen}
-      className={`nav-motion md:hidden fixed inset-x-2 min-[360px]:inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
+      className={`nav-motion md:hidden fixed inset-x-2 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
         keyboardOpen ? 'translate-y-[calc(100%+32px)] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
     >
@@ -56,7 +56,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                   ? `${tab.shortLabel}: ${gymScheduleAlertCount} alerta${gymScheduleAlertCount > 1 ? 's' : ''} de horario`
                   : undefined
               }
-              className={`nav-motion relative min-w-0 min-h-[56px] rounded-full px-0.5 flex flex-col items-center justify-center gap-1 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-1 active:scale-[0.96] ${
+              className={`nav-motion relative min-w-0 min-h-[56px] rounded-full px-0 flex flex-col items-center justify-center gap-1 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-1 active:scale-[0.96] ${
                 isActive
                   ? 'bg-[var(--glass-active-bg)] text-[var(--glass-active-ink)]'
                   : 'text-[var(--glass-ink-muted)] hover:text-[var(--glass-ink)]'
@@ -77,7 +77,10 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                   />
                 )}
               </span>
-              <span className="text-xs font-medium leading-none truncate max-w-full">{tab.shortLabel}</span>
+              {/* Bajo 360 px solo iconos: 6 etiquetas no caben sin recortarse (el nombre sigue para lectores de pantalla) */}
+              <span className="max-[359px]:sr-only text-xs font-medium leading-none tracking-[-0.01em] truncate max-w-full">
+                {tab.shortLabel}
+              </span>
             </button>
           );
         })}

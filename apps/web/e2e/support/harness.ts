@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
-import type { Browser, BrowserContext, Page, Request, Response } from '@playwright/test';
+import type { Browser, BrowserContext, Locator, Page, Request, Response } from '@playwright/test';
 import { DATABASE_URL, PORTS } from '../../../api/test/e2e-harness/config.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -245,6 +245,21 @@ export async function bootDevice(
 /** Espera (con poll) a que el servidor tenga un registro vivo cuyo JSON contenga `needle`. */
 export async function serverHas(userId: string, collection: string, needle: string): Promise<boolean> {
   return (await syncRecordsOf(userId, collection)).some((r) => r.deletedAt === null && JSON.stringify(r.data ?? '').includes(needle));
+}
+
+/** Abre el menu de perfil (avatar de la barra superior) y espera a que sea visible. */
+export async function openProfileMenu(page: Page): Promise<Locator> {
+  const trigger = page.getByRole('button', { name: 'Menú de perfil' });
+  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+  const menu = page.getByRole('group', { name: 'Opciones de cuenta' });
+  await menu.waitFor({ state: 'visible' });
+  return menu;
+}
+
+/** «Cerrar sesion» vive en el menu de perfil (spec 013): lo abre y pulsa la opcion. */
+export async function clickLogout(page: Page): Promise<void> {
+  const menu = await openProfileMenu(page);
+  await menu.getByRole('button', { name: 'Cerrar sesión' }).click();
 }
 
 export type TabName = 'Resumen' | 'Kanban' | 'Universidad' | 'Gym' | 'Horario' | 'Aprendizaje';
