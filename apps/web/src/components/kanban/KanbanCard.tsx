@@ -5,13 +5,19 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Flag,
+  Hourglass,
   Plus,
   GripVertical,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import type { KanbanItem, KanbanStatus, Category, Priority, KanbanChecklistItem } from '../../types';
+import type { KanbanItem, KanbanStatus, Priority, KanbanChecklistItem } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../utils/kanbanOptions';
+import { CategoryBadge, PriorityBadge } from './KanbanBadges';
+import { KanbanCardMenu } from './KanbanCardMenu';
+import { KanbanFieldSelect } from './KanbanFieldSelect';
 
 export interface KanbanCardProps {
   item: KanbanItem;
@@ -19,9 +25,17 @@ export interface KanbanCardProps {
   onUpdateStatus: (id: string, newStatus: KanbanStatus) => void;
   onDeleteItem: (id: string) => void;
   onUpdateItem: (updated: KanbanItem) => void;
-  getCategoryBadge: (cat: Category) => React.ReactNode;
-  getPriorityBadge: (p: Priority) => React.ReactNode;
 }
+
+const StatusValue: React.FC<{ id: KanbanStatus }> = ({ id }) => {
+  const option = STATUS_OPTIONS.find((o) => o.id === id);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: option?.dotColor }} aria-hidden="true" />
+      <span>{option?.label ?? id}</span>
+    </span>
+  );
+};
 
 export const KanbanCard: React.FC<KanbanCardProps> = ({
   item,
@@ -29,12 +43,21 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
   onUpdateStatus,
   onDeleteItem,
   onUpdateItem,
-  getCategoryBadge,
-  getPriorityBadge,
 }) => {
   const [showChecklist, setShowChecklist] = useState(false);
   const [newSubtaskText, setNewSubtaskText] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  // Qué desplegables o menús están abiertos. Mientras haya uno, la tarjeta no se arrastra y sube de capa (spec 016, C6).
+  const [openPopovers, setOpenPopovers] = useState<Record<string, boolean>>({});
+  const popoverOpen = Object.values(openPopovers).some(Boolean);
+  const trackPopover = (key: string) => (open: boolean) => setOpenPopovers((prev) => ({ ...prev, [key]: open }));
+
+  const handlePriorityChange = (priority: Priority) => onUpdateItem({ ...item, priority });
+
+  const handleStatusChange = (next: KanbanStatus) => {
+    if (next === 'done') triggerConfetti();
+    onUpdateStatus(item.id, next);
+  };
 
   const checklist = item.checklist || [];
   const totalSubtasks = checklist.length;
@@ -74,7 +97,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
 
   return (
     <article
-      draggable
+      draggable={!popoverOpen}
       onDragStart={(e) => {
         setIsDragging(true);
         e.dataTransfer.setData('text/plain', item.id);
@@ -82,33 +105,26 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
       }}
       onDragEnd={() => setIsDragging(false)}
       style={isDragging ? { borderColor: 'var(--action)' } : undefined}
-      className={`t-card t-card-lift group p-4 cursor-grab active:cursor-grabbing ${
-        isDragging ? 'opacity-50 scale-[0.985] border-[var(--action)]' : ''
-      }`}
+      className={`t-card t-card-lift group relative p-4 cursor-grab active:cursor-grabbing ${
+        popoverOpen ? 'z-20' : ''
+      } ${isDragging ? 'opacity-50 scale-[0.985] border-[var(--action)]' : ''}`}
     >
-      {/* Top Row: Grip, Category & Priority Badges, Delete */}
+      {/* Top Row: Grip, Category Badge, Actions menu */}
       <div className="flex items-start justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           <GripVertical
             className="w-4 h-4 text-[var(--muted)] shrink-0"
             aria-hidden="true"
           />
-          {getCategoryBadge(item.category)}
-          {getPriorityBadge(item.priority)}
+          <CategoryBadge category={item.category} />
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDeleteItem(item.id);
-          }}
-          className="t-btn t-btn-ghost t-btn-icon -mr-1.5 -mt-1.5 text-[var(--muted)] hover:text-[var(--danger)] sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 shrink-0"
-          aria-label={`Eliminar tarea: ${item.title}`}
-          title="Eliminar tarea"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        <KanbanCardMenu
+          label={`Acciones de la tarea: ${item.title}`}
+          deleteLabel={`Eliminar tarea: ${item.title}`}
+          onDelete={() => onDeleteItem(item.id)}
+          onOpenChange={trackPopover('menu')}
+        />
       </div>
 
       {/* Title */}
@@ -136,6 +152,30 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
           ))}
         </div>
       )}
+
+      {/* Priority & Status: editable rows (spec 016) */}
+      <div className="mt-2.5 -mb-1">
+        <KanbanFieldSelect
+          label="Prioridad"
+          icon={<Flag className="w-4 h-4" aria-hidden="true" />}
+          value={item.priority}
+          options={PRIORITY_OPTIONS}
+          onChange={handlePriorityChange}
+          renderValue={(p) => <PriorityBadge priority={p} />}
+          renderOption={(o) => <PriorityBadge priority={o.id} />}
+          onOpenChange={trackPopover('priority')}
+        />
+        <KanbanFieldSelect
+          label="Estado"
+          icon={<Hourglass className="w-4 h-4" aria-hidden="true" />}
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={handleStatusChange}
+          renderValue={(id) => <StatusValue id={id} />}
+          renderOption={(o) => <StatusValue id={o.id} />}
+          onOpenChange={trackPopover('status')}
+        />
+      </div>
 
       {/* Subtasks Progress Bar & Toggle */}
       {totalSubtasks > 0 ? (

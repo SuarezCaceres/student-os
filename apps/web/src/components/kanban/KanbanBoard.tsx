@@ -152,52 +152,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     onUpdateStatus(itemId, targetStatus);
   };
 
-  const getCategoryBadge = (cat: Category) => {
-    switch (cat) {
-      case 'universidad':
-        return (
-          <span className="t-badge t-badge-accent">
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Uni</span>
-          </span>
-        );
-      case 'trabajo':
-        return (
-          <span className="t-badge t-badge-ok">
-            <Briefcase className="w-3.5 h-3.5" />
-            <span>Trabajo</span>
-          </span>
-        );
-      case 'gym':
-        return (
-          <span className="t-badge t-badge-gym">
-            <Dumbbell className="w-3.5 h-3.5" />
-            <span>Gym</span>
-          </span>
-        );
-      case 'personal':
-        return (
-          <span className="t-badge text-[var(--ink)]">
-            <User className="w-3.5 h-3.5" />
-            <span>Personal</span>
-          </span>
-        );
-    }
-  };
-
-  const getPriorityBadge = (p: Priority) => {
-    switch (p) {
-      case 'urgente':
-        return <span className="t-badge t-badge-urgent">Urgente</span>;
-      case 'alta':
-        return <span className="t-badge t-badge-danger">Alta</span>;
-      case 'media':
-        return <span className="t-badge t-badge-warn">Media</span>;
-      case 'baja':
-        return <span className="t-badge">Baja</span>;
-    }
-  };
-
   const mobileColumnOptions: SegmentOption<KanbanStatus>[] = COLUMNS.map((col) => ({
     id: col.id,
     label: col.label,
@@ -410,8 +364,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       onUpdateStatus={onUpdateStatus}
                       onDeleteItem={onDeleteItem}
                       onUpdateItem={handleUpdateItemSafe}
-                      getCategoryBadge={getCategoryBadge}
-                      getPriorityBadge={getPriorityBadge}
                     />
                   ))
                 )}

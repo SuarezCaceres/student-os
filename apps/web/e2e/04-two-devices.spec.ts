@@ -195,7 +195,9 @@ test.describe('4. PC y movil con el mismo usuario', () => {
 
   test('4d. BORRAR en el PC (entrega, tarea, ejercicio) y verlo desaparecer en el movil', async () => {
     await openTab(desktop, 'Kanban');
-    await desktop.getByRole('button', { name: `Eliminar tarea: ${TASK}` }).click();
+    // Spec 016: «Eliminar» vive en el menú «⋯» de la tarjeta.
+    await desktop.getByRole('button', { name: `Acciones de la tarea: ${TASK}` }).click();
+    await desktop.getByRole('menuitem', { name: `Eliminar tarea: ${TASK}` }).click();
     await openTab(desktop, 'Universidad');
     await desktop.getByLabel(`Eliminar ${ASSIGN}`).click();
     await openTab(desktop, 'Gym');
