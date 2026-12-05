@@ -41,6 +41,9 @@ function Harness({ initial, onState }: { initial: AppState; onState?: (state: Ap
 const openEditor = () => fireEvent.click(screen.getByRole('button', { name: 'Editar quehaceres y metas' }));
 const nameInput = (name: string) => screen.getByLabelText(`Nombre de ${name}`) as HTMLInputElement;
 const todayBox = (name: string) => screen.queryByRole('checkbox', { name });
+/** Un quehacer ya cumplido hoy vive en la sección «Cumplidos hoy» (spec 015): se reconoce por su botón «Deshacer». */
+const doneRow = (name: string) => screen.queryByRole('button', { name: `Deshacer: ${name}` });
+const openDoneSection = (count: number) => fireEvent.click(screen.getByRole('button', { name: `Cumplidos hoy (${count})` }));
 const daysGroup = (name: string) => screen.getByRole('group', { name: `Días de ${name}` });
 const addChore = (name: string) => {
   fireEvent.change(screen.getByLabelText('Nuevo quehacer'), { target: { value: name } });
@@ -70,8 +73,9 @@ describe('ChoresEditor: lista de quehaceres', () => {
     openEditor();
     fireEvent.change(nameInput('Ducharme'), { target: { value: 'Ducha rápida' } });
     fireEvent.blur(nameInput('Ducharme'));
-    expect(todayBox('Ducha rápida')).toBeTruthy();
-    expect(todayBox('Ducharme')).toBeNull();
+    openDoneSection(1);
+    expect(doneRow('Ducha rápida')).toBeTruthy();
+    expect(doneRow('Ducharme')).toBeNull();
     expect(latest?.chores?.find((chore) => chore.id === 'chore-base-3')?.name).toBe('Ducha rápida');
     expect(latest?.choreDays?.[0].completed[0].name).toBe('Ducharme'); // C11
   });
@@ -81,14 +85,15 @@ describe('ChoresEditor: lista de quehaceres', () => {
     const done = { date: TODAY, hard: false, completed: [{ choreId: 'chore-base-2', name: 'Pasear al perro' }] };
     render(<Harness initial={baseState({ choreDays: [done] })} onState={(state) => (latest = state)} />);
     openEditor();
+    openDoneSection(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar Pasear al perro' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(todayBox('Pasear al perro')).toBeTruthy(); // cancelar no borra
+    expect(doneRow('Pasear al perro')).toBeTruthy(); // cancelar no borra
 
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar Pasear al perro' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sí, eliminar Pasear al perro' }));
-    expect(todayBox('Pasear al perro')).toBeNull();
+    expect(doneRow('Pasear al perro')).toBeNull();
     expect(latest?.chores?.some((chore) => chore.id === 'chore-base-2')).toBe(false);
     expect(latest?.choreDays?.[0].completed).toHaveLength(1);
   });
@@ -302,5 +307,77 @@ describe('ChoresEditor: foco al eliminar un quehacer', () => {
     fireEvent.click(confirm);
     expect(screen.queryByLabelText('Nombre de Ducharme')).toBeNull();
     expect(document.activeElement).toBe(screen.getByLabelText('Nuevo quehacer'));
+  });
+});
+
+describe('ChoresEditor: icono de cada quehacer (spec 014, C3)', () => {
+  const iconButton = (name: string) => screen.getByRole('button', { name: new RegExp(`^Icono de ${name}:`) });
+  const pickerOf = (name: string) => screen.getByRole('group', { name: `Elegir icono de ${name}` });
+  const cardIcon = (name: string) =>
+    screen.getAllByTestId('chore-card').find((card) => card.textContent?.includes(name))?.querySelector('span[aria-hidden="true"] svg.lucide');
+
+  it('cada quehacer muestra su icono automático y dice que es automático', () => {
+    render(<Harness initial={baseState()} />);
+    openEditor();
+    expect(iconButton('Tender la cama').getAttribute('aria-label')).toBe('Icono de Tender la cama: Cama (automático)');
+    expect(iconButton('Pasear al perro').getAttribute('aria-label')).toBe('Icono de Pasear al perro: Perro (automático)');
+    expect(iconButton('Tender la cama').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('elegir otro icono lo cambia en la tarjeta y se conserva al recargar', () => {
+    let latest: AppState | undefined;
+    const { unmount } = render(<Harness initial={baseState()} onState={(state) => (latest = state)} />);
+    openEditor();
+    fireEvent.click(iconButton('Tender la cama'));
+    expect(iconButton('Tender la cama').getAttribute('aria-expanded')).toBe('true');
+    const group = pickerOf('Tender la cama');
+    expect(within(group).getAllByRole('button')).toHaveLength(13); // Automático + 12 iconos
+    expect(within(group).getByRole('button', { name: 'Automático' }).getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Ejercicio' }));
+    expect(within(pickerOf('Tender la cama')).getByRole('button', { name: 'Ejercicio' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(pickerOf('Tender la cama')).getByRole('button', { name: 'Automático' }).getAttribute('aria-pressed')).toBe('false');
+    expect(iconButton('Tender la cama').getAttribute('aria-label')).toBe('Icono de Tender la cama: Ejercicio');
+    expect(cardIcon('Tender la cama')?.getAttribute('class')).toContain('lucide-dumbbell');
+    expect(latest?.chores?.find((chore) => chore.id === 'chore-base-1')?.icon).toBe('dumbbell');
+
+    unmount();
+    cleanup();
+    render(<Harness initial={latest!} />);
+    expect(cardIcon('Tender la cama')?.getAttribute('class')).toContain('lucide-dumbbell');
+  });
+
+  it('«Automático» vuelve al icono por el nombre y quita el campo guardado', () => {
+    let latest: AppState | undefined;
+    render(<Harness initial={baseState()} onState={(state) => (latest = state)} />);
+    openEditor();
+    fireEvent.click(iconButton('Ducharme'));
+    fireEvent.click(within(pickerOf('Ducharme')).getByRole('button', { name: 'Ropa' }));
+    expect(cardIcon('Ducharme')?.getAttribute('class')).toContain('lucide-shirt');
+    fireEvent.click(within(pickerOf('Ducharme')).getByRole('button', { name: 'Automático' }));
+    expect(cardIcon('Ducharme')?.getAttribute('class')).toContain('lucide-shower-head');
+    expect('icon' in latest!.chores!.find((chore) => chore.id === 'chore-base-3')!).toBe(false);
+  });
+
+  it('renombrar un quehacer con icono elegido conserva el icono; sin elegir, el automático sigue al nombre', () => {
+    render(<Harness initial={baseState()} />);
+    openEditor();
+    fireEvent.click(iconButton('Ducharme'));
+    fireEvent.click(within(pickerOf('Ducharme')).getByRole('button', { name: 'Estudio' }));
+    fireEvent.change(nameInput('Ducharme'), { target: { value: 'Ducha fría' } });
+    fireEvent.blur(nameInput('Ducharme'));
+    expect(cardIcon('Ducha fría')?.getAttribute('class')).toContain('lucide-book-open');
+
+    fireEvent.change(nameInput('Tender la cama'), { target: { value: 'Ir al gym' } });
+    fireEvent.blur(nameInput('Tender la cama'));
+    expect(cardIcon('Ir al gym')?.getAttribute('class')).toContain('lucide-dumbbell');
+  });
+
+  it('el selector se maneja con teclado: son botones con nombre y estado', () => {
+    render(<Harness initial={baseState()} />);
+    openEditor();
+    fireEvent.click(iconButton('Tender la cama'));
+    const names = within(pickerOf('Tender la cama')).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    expect(names).toEqual(['Automático', 'Cama', 'Perro', 'Ducha', 'Limpieza', 'Proyectos', 'Estudio', 'Ejercicio', 'Comida', 'Compras', 'Ropa', 'Basura', 'General']);
   });
 });

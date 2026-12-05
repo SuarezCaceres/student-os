@@ -90,3 +90,55 @@ describe('ChoresHistory', () => {
     expect(screen.getByRole('button', { name: 'Ver más' }).className).toMatch(/min-h-\[44px\]/);
   });
 });
+
+describe('ChoresHistory: no cumplidos (spec 014, C11)', () => {
+  const skippedDay = (date: string, extra: Partial<ChoreDay> = {}): ChoreDay =>
+    day(date, ['Ducharme'], {
+      skipped: [
+        { choreId: 'a', name: 'Pasear al perro', reason: 'cansado' },
+        { choreId: 'b', name: 'Tender la cama' },
+      ],
+      ...extra,
+    });
+
+  it('muestra los no cumplidos con su nombre copiado y su motivo, en una lista aparte', () => {
+    render(<ChoresHistory history={[skippedDay('2026-11-24')]} today={TODAY} />);
+    const entry = entries()[0];
+    const skipped = within(entry).getByRole('list', { name: /^No cumplidos el / });
+    expect(within(skipped).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Pasear al perro · cansado', 'Tender la cama']);
+    // Lo cumplido sigue en su lista y el contador de la fecha solo cuenta lo cumplido.
+    expect(within(entry).getByText('1 quehacer')).toBeTruthy();
+    expect(within(entry).getByText('Ducharme')).toBeTruthy();
+  });
+
+  it('un día con solo no cumplidos también se lista, sin contador de quehaceres', () => {
+    const only = day('2026-11-24', [], { skipped: [{ choreId: 'a', name: 'Pasear al perro', reason: 'enfermo' }] });
+    render(<ChoresHistory history={[only]} today={TODAY} />);
+    expect(entries()).toHaveLength(1);
+    expect(within(entries()[0]).queryByText(/quehacer/)).toBeNull();
+    expect(within(entries()[0]).getByText('Pasear al perro')).toBeTruthy();
+  });
+
+  it('el tono es amable: nada de fallo, incumplimiento o castigo', () => {
+    render(<ChoresHistory history={[skippedDay('2026-11-24')]} today={TODAY} />);
+    expect(screen.getByTestId('chores-history').textContent).not.toMatch(/fall|incumpl|perdi|castig|\bmal\b/i);
+    expect(screen.getByText('Sin cumplir ese día')).toBeTruthy();
+  });
+
+  it('un día sin no cumplidos no muestra esa lista (datos de antes de la 014)', () => {
+    render(<ChoresHistory history={[day('2026-11-24', ['Ducharme'])]} today={TODAY} />);
+    expect(screen.queryByText('Sin cumplir ese día')).toBeNull();
+    expect(screen.queryByRole('list', { name: /^No cumplidos/ })).toBeNull();
+  });
+
+  it('muestra el nombre original aunque el quehacer ya no exista y un nombre vacío como «sin nombre»', () => {
+    const odd = day('2026-11-24', [], { skipped: [{ choreId: 'x', name: '   ' }] });
+    render(<ChoresHistory history={[odd]} today={TODAY} />);
+    expect(screen.getByText('Quehacer sin nombre')).toBeTruthy();
+  });
+
+  it('un día difícil con no cumplidos conserva su etiqueta amable', () => {
+    render(<ChoresHistory history={[skippedDay('2026-11-24', { hard: true, reason: 'cansado' })]} today={TODAY} />);
+    expect(within(entries()[0]).getByText('Día difícil · cansado')).toBeTruthy();
+  });
+});

@@ -22,7 +22,10 @@ import {
   needsChoreSeed,
   normalizeChoreLevels,
   removeChore,
+  RESOLVED_MESSAGE,
   setChoreCompleted,
+  setChoreSkipReason,
+  setChoreSkipped,
   setHardDay,
   summarizeChoreDay,
   updateChore,
@@ -547,5 +550,190 @@ describe('edicion de niveles (C6)', () => {
 
   it('permite no tener niveles', () => {
     expect(normalizeChoreLevels([])).toEqual({ ok: true, value: [] });
+  });
+});
+
+describe('no cumplidos con motivo (spec 014: C7, C9, C10, C11)', () => {
+  const list = choresOf(5);
+  const state = (choreDays: ChoreDay[]) => ({ chores: list, choreDays, choreSettings: SETTINGS });
+  const summary = (choreDays: ChoreDay[]) => summarizeChoreDay(state(choreDays), MONDAY);
+
+  it('marca como no cumplido copiando el nombre, sin motivo, y es idempotente', () => {
+    const once = setChoreSkipped([], list[0], MONDAY, true);
+    expect(once).toEqual([{ date: MONDAY, completed: [], skipped: [{ choreId: 'c1', name: 'Quehacer c1' }], hard: false }]);
+    expect(setChoreSkipped(once, list[0], MONDAY, true)).toBe(once);
+  });
+
+  it('deshacer lo vuelve a pendiente y un día sin nada no deja registro ni la clave `skipped` vacía', () => {
+    const skipped = setChoreSkipped([], list[0], MONDAY, true);
+    expect(setChoreSkipped(skipped, list[0], MONDAY, false)).toEqual([]);
+    expect(setChoreSkipped([], list[0], MONDAY, false)).toEqual([]);
+
+    const withDone = setChoreCompleted(skipped, list[1], MONDAY, true);
+    const back = setChoreSkipped(withDone, list[0], MONDAY, false);
+    expect(back).toEqual([{ date: MONDAY, completed: [{ choreId: 'c2', name: 'Quehacer c2' }], hard: false }]);
+    expect('skipped' in back[0]).toBe(false);
+  });
+
+  it('exclusión mutua: cumplir saca de no cumplidos y no cumplir saca de cumplidos (C9)', () => {
+    const done = setChoreCompleted([], list[0], MONDAY, true);
+    const toSkipped = setChoreSkipped(done, list[0], MONDAY, true);
+    expect(toSkipped[0].completed).toEqual([]);
+    expect(toSkipped[0].skipped).toEqual([{ choreId: 'c1', name: 'Quehacer c1' }]);
+
+    const backToDone = setChoreCompleted(toSkipped, list[0], MONDAY, true);
+    expect(backToDone[0].completed).toEqual([{ choreId: 'c1', name: 'Quehacer c1' }]);
+    expect('skipped' in backToDone[0]).toBe(false);
+    // Desmarcar un cumplido que no esta cumplido (pero si no cumplido) no lo toca.
+    expect(setChoreCompleted(toSkipped, list[0], MONDAY, false)).toBe(toSkipped);
+  });
+
+  it('el motivo se guarda, se cambia, se quita con `undefined` y solo vale si ya esta no cumplido (C7)', () => {
+    const skipped = setChoreSkipped([], list[0], MONDAY, true);
+    const tired = setChoreSkipReason(skipped, 'c1', MONDAY, 'cansado');
+    expect(tired[0].skipped).toEqual([{ choreId: 'c1', name: 'Quehacer c1', reason: 'cansado' }]);
+    expect(setChoreSkipReason(tired, 'c1', MONDAY, 'cansado')).toBe(tired);
+    expect(setChoreSkipReason(tired, 'c1', MONDAY, 'enfermo')[0].skipped?.[0].reason).toBe('enfermo');
+
+    const cleared = setChoreSkipReason(tired, 'c1', MONDAY, undefined);
+    expect(cleared[0].skipped).toEqual([{ choreId: 'c1', name: 'Quehacer c1' }]);
+    expect('reason' in cleared[0].skipped![0]).toBe(false);
+
+    expect(setChoreSkipReason(skipped, 'c2', MONDAY, 'otro')).toBe(skipped); // c2 no esta no cumplido
+    expect(setChoreSkipReason([], 'c1', MONDAY, 'otro')).toEqual([]);
+  });
+
+  it('marcar de nuevo un no cumplido conserva su motivo', () => {
+    const tired = setChoreSkipReason(setChoreSkipped([], list[0], MONDAY, true), 'c1', MONDAY, 'agobiado');
+    expect(setChoreSkipped(tired, list[0], MONDAY, true)).toBe(tired);
+    // Pasar por cumplido y volver a no cumplido empieza sin motivo.
+    const again = setChoreSkipped(setChoreCompleted(tired, list[0], MONDAY, true), list[0], MONDAY, true);
+    expect(again[0].skipped).toEqual([{ choreId: 'c1', name: 'Quehacer c1' }]);
+  });
+
+  it('no muta la entrada ni los demás días', () => {
+    const other: ChoreDay = { date: '2026-11-20', completed: [{ choreId: 'c9', name: 'Viejo' }], hard: false };
+    const input = Object.freeze([Object.freeze(other)]);
+    const next = setChoreSkipped(input, list[0], MONDAY, true);
+    expect(next).toHaveLength(2);
+    expect(next.find((d) => d.date === '2026-11-20')).toBe(other);
+  });
+
+  it('el resumen da el estado de cada quehacer y el motivo', () => {
+    let days = setChoreCompleted([], list[0], MONDAY, true);
+    days = setChoreSkipped(days, list[1], MONDAY, true);
+    days = setChoreSkipReason(days, 'c2', MONDAY, 'enfermo');
+    const s = summary(days);
+    expect(s.items.map((i) => i.state)).toEqual(['done', 'skipped', 'pending', 'pending', 'pending']);
+    expect(s.items.map((i) => i.done)).toEqual([true, false, false, false, false]);
+    expect(s.items[1].skipReason).toBe('enfermo');
+    expect(s.items[0]).not.toHaveProperty('skipReason');
+    expect(s).toMatchObject({ completedCount: 1, skippedCount: 1, pendingCount: 3, applicableCount: 5 });
+  });
+
+  it('un no cumplido no suma al contador, al nivel ni al mensaje (C10)', () => {
+    const base = summary(markFirst(list, 2, MONDAY));
+    let days = markFirst(list, 2, MONDAY);
+    days = setChoreSkipped(days, list[2], MONDAY, true);
+    const s = summary(days);
+    expect(s.completedCount).toBe(base.completedCount);
+    expect(s.level).toEqual(base.level);
+    expect(s.message).toBe(base.message.replace(/de \d+/, `de ${s.goal}`));
+    expect(s.status).toBe('progress');
+  });
+
+  it('un no cumplido baja la meta alcanzable: con 5 quehaceres y 1 no cumplido, la meta de 5 pasa a 4', () => {
+    const days = setChoreSkipped(markFirst(list, 3, MONDAY), list[3], MONDAY, true);
+    const s = summary(days);
+    expect(s.nextLevel?.min).toBe(5);
+    expect(s.goal).toBe(4);
+    expect(s.remaining).toBe(1);
+  });
+
+  it('sin nada pendiente y con algo no cumplido, el día queda «resuelto» con tono amable y sin hablar de fallo', () => {
+    let days = markFirst(list, 4, MONDAY);
+    days = setChoreSkipped(days, list[4], MONDAY, true);
+    const s = summary(days);
+    expect(s).toMatchObject({ allResolved: true, allDone: false, pendingCount: 0, remaining: 0 });
+    expect(s.status).toBe('resolved');
+    expect(s.message).toBe(RESOLVED_MESSAGE);
+    expect(s.message).not.toMatch(/fall|no cumpl|incumpl|perd|mal\b/i);
+  });
+
+  it('todos cumplidos sigue siendo `all-done` y no `resolved`; todos no cumplidos no suma nada', () => {
+    const allDone = summarizeChoreDay({ chores: choresOf(2), choreDays: markFirst(choresOf(2), 2, MONDAY), choreSettings: SETTINGS }, MONDAY);
+    expect(allDone).toMatchObject({ allDone: true, allResolved: true, status: 'all-done', message: ALL_DONE_MESSAGE });
+
+    let days: ChoreDay[] = [];
+    for (const c of choresOf(2)) days = setChoreSkipped(days, c, MONDAY, true);
+    const none = summarizeChoreDay({ chores: choresOf(2), choreDays: days, choreSettings: SETTINGS }, MONDAY);
+    expect(none).toMatchObject({ completedCount: 0, skippedCount: 2, pendingCount: 0, allResolved: true, status: 'resolved' });
+  });
+
+  it('el día difícil manda sobre «resuelto» y no se toca al marcar no cumplidos', () => {
+    const hard = setHardDay([], MONDAY, true, 'cansado');
+    const days = setChoreSkipped(hard, list[0], MONDAY, true);
+    expect(days[0]).toMatchObject({ hard: true, reason: 'cansado' });
+    expect(summary(days).status).toBe('hard');
+  });
+
+  it('un id en cumplidos y no cumplidos a la vez (conflicto de sync) cuenta como cumplido', () => {
+    const conflicted: ChoreDay = {
+      date: MONDAY,
+      completed: [{ choreId: 'c1', name: 'Quehacer c1' }],
+      skipped: [{ choreId: 'c1', name: 'Quehacer c1' }],
+      hard: false,
+    };
+    const s = summary([conflicted]);
+    expect(s.items[0].state).toBe('done');
+    expect(s.skippedCount).toBe(0);
+    // El cierre del día lo normaliza.
+    expect(closeChoreDay([conflicted], MONDAY)).toEqual([
+      { date: MONDAY, completed: [{ choreId: 'c1', name: 'Quehacer c1' }], hard: false },
+    ]);
+  });
+
+  it('el cierre del día quita no cumplidos repetidos, conserva un día solo con no cumplidos y no cambia lo limpio', () => {
+    const dup: ChoreDay = {
+      date: MONDAY,
+      completed: [],
+      skipped: [
+        { choreId: 'c1', name: 'A', reason: 'otro' },
+        { choreId: 'c1', name: 'A' },
+      ],
+      hard: false,
+    };
+    const closed = closeChoreDay([dup], MONDAY);
+    expect(closed).toEqual([{ date: MONDAY, completed: [], skipped: [{ choreId: 'c1', name: 'A', reason: 'otro' }], hard: false }]);
+    expect(closeChoreDay(closed, MONDAY)).toBe(closed);
+  });
+
+  it('un quehacer no cumplido que luego se borra o renombra conserva el nombre original en el historial', () => {
+    const days = setChoreSkipped([], { id: 'c1', name: 'Pasear al perro' }, MONDAY, true);
+    const renamed = summarizeChoreDay({ chores: [chore('c1', { name: 'Sacar a Rocky' })], choreDays: days, choreSettings: SETTINGS }, MONDAY);
+    expect(renamed.items[0].state).toBe('skipped');
+    expect(days[0].skipped?.[0].name).toBe('Pasear al perro');
+  });
+
+  it('los no cumplidos no cambian la gráfica semanal (C11)', () => {
+    const done = (date: string, n: number): ChoreDay => ({
+      date,
+      completed: Array.from({ length: n }, (_, i) => ({ choreId: `c${i + 1}`, name: `Q${i + 1}` })),
+      hard: false,
+    });
+    const history = [done('2026-11-22', 4), done('2026-11-21', 6), done('2026-11-20', 2)];
+    const withSkips: ChoreDay[] = history.map((d) => ({ ...d, skipped: [{ choreId: 'c9', name: 'Otro', reason: 'cansado' }] }));
+    // Un día anterior con SOLO no cumplidos tampoco debe adelantar el inicio del historial ni sumar muestras.
+    withSkips.push({ date: '2026-11-10', completed: [], skipped: [{ choreId: 'c9', name: 'Otro' }], hard: false });
+    expect(computeWeekdayStats({ chores: choresOf(10), choreDays: withSkips }, MONDAY)).toEqual(
+      computeWeekdayStats({ chores: choresOf(10), choreDays: history }, MONDAY),
+    );
+  });
+
+  it('los datos de antes de la spec 014 (sin `skipped`) se comportan igual', () => {
+    const old: ChoreDay[] = markFirst(list, 2, MONDAY);
+    const s = summary(old);
+    expect(s).toMatchObject({ completedCount: 2, skippedCount: 0, pendingCount: 3, allResolved: false });
+    expect(s.items.map((i) => i.state)).toEqual(['done', 'done', 'pending', 'pending', 'pending']);
   });
 });

@@ -133,8 +133,10 @@ export type {
   ChoreCompletion,
   ChoreDay,
   ChoreHardReason,
+  ChoreIcon,
   ChoreLevel,
   ChoreSettings,
+  ChoreSkipped,
 } from '@student-os/shared';
 
 export type ResourceType = 'youtube' | 'tiktok' | 'instagram' | 'articulo' | 'documentacion' | 'libro' | 'texto';

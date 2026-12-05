@@ -8,7 +8,7 @@ import {
   MAX_CHORE_LEVEL_MIN,
   MAX_CHORE_NAME_LENGTH,
 } from '@student-os/shared';
-import type { Chore, ChoreDay, ChoreHardReason, ChoreLevel, ChoreSettings, DayOfWeek } from '../types';
+import type { Chore, ChoreDay, ChoreHardReason, ChoreIcon, ChoreLevel, ChoreSettings, ChoreSkipped, DayOfWeek } from '../types';
 import { getLocalIsoDate } from './gymAttendance';
 import { ORDERED_DAYS } from './routineGenerator';
 
@@ -20,7 +20,9 @@ import { ORDERED_DAYS } from './routineGenerator';
  *  - El orden del arreglo `chores` NO es semantico (el sync aplica por id): se ordena siempre por `order`.
  *  - Un quehacer con `days` vacio no aplica ningun dia (queda "en pausa"); la UI debe exigir al menos un dia.
  *  - Un `ChoreDay` solo existe si pasó algo (algo marcado o dia dificil); un dia sin registro equivale a 0.
- *  - El nombre se COPIA en `completed`: renombrar o borrar un quehacer no cambia el pasado (C11).
+ *  - El nombre se COPIA en `completed` y en `skipped`: renombrar o borrar un quehacer no cambia el pasado (C11).
+ *  - Un quehacer del dia esta en UNO de tres estados: pendiente, cumplido (`completed`) o no cumplido (`skipped`, spec 014).
+ *    Un no cumplido NO suma a la meta ni cuenta como fallo: solo se registra, con un motivo opcional.
  */
 
 export { MAX_CHORES, MAX_CHORE_NAME_LENGTH };
@@ -175,11 +177,21 @@ export function getNextLevel(levels: ReadonlyArray<ChoreLevel>, count: number): 
   return sortLevels(levels).find((level) => count < level.min) ?? null;
 }
 
-export type ChoreDayStatus = 'hard' | 'none' | 'level' | 'all-done' | 'progress';
+export type ChoreDayStatus = 'hard' | 'none' | 'level' | 'all-done' | 'resolved' | 'progress';
+
+/** Estado de un quehacer en el dia: sin resolver, cumplido o no cumplido (spec 014). */
+export type ChoreItemState = 'pending' | 'done' | 'skipped';
+
+/** Mensaje cuando no queda nada pendiente pero algo quedo sin cumplir: sin tono de fallo. */
+export const RESOLVED_MESSAGE = 'Listo por hoy. Lo que no pudiste, mañana será otro día.';
 
 export interface ChoreDayItem {
   chore: Chore;
+  /** Cumplido hoy. Equivale a `state === 'done'`. */
   done: boolean;
+  state: ChoreItemState;
+  /** Motivo del no cumplido, si lo hay (solo con `state === 'skipped'`). */
+  skipReason?: ChoreHardReason;
 }
 
 export interface ChoreDaySummary {
@@ -190,6 +202,10 @@ export interface ChoreDaySummary {
   /** Completados en el dia (incluye los de quehaceres que luego se borraron o ya no aplican: no se pierden). */
   completedCount: number;
   applicableCount: number;
+  /** Quehaceres que aplican hoy y siguen sin resolver (ni cumplidos ni no cumplidos). */
+  pendingCount: number;
+  /** Quehaceres que aplican hoy y se marcaron como no cumplidos. */
+  skippedCount: number;
   hard: boolean;
   reason?: ChoreHardReason;
   /** Nivel mas alto alcanzado, o `null`. */
@@ -202,6 +218,8 @@ export interface ChoreDaySummary {
   remaining: number | null;
   /** Todos los quehaceres que aplican hoy estan hechos (y hay al menos uno). */
   allDone: boolean;
+  /** No queda ninguno pendiente (cumplidos o no cumplidos) y hay al menos uno que aplica hoy. */
+  allResolved: boolean;
   status: ChoreDayStatus;
   /** Mensaje de animo listo para mostrar. En un dia dificil NUNCA habla de meta incumplida (C8). */
   message: string;
@@ -215,16 +233,28 @@ export function summarizeChoreDay(
   const applicable = getChoresForDate(state.chores, date);
   const record = findChoreDay(state.choreDays, date);
   const doneIds = new Set((record?.completed ?? []).map((entry) => entry.choreId));
-  const items = applicable.map((chore) => ({ chore, done: doneIds.has(chore.id) }));
+  // Si por un conflicto de sync un id esta en las dos listas, manda «cumplido».
+  const skippedById = new Map((record?.skipped ?? []).filter((entry) => !doneIds.has(entry.choreId)).map((entry) => [entry.choreId, entry]));
+  const items: ChoreDayItem[] = applicable.map((chore) => {
+    const skippedEntry = skippedById.get(chore.id);
+    if (doneIds.has(chore.id)) return { chore, done: true, state: 'done' };
+    if (skippedEntry) return { chore, done: false, state: 'skipped', ...(skippedEntry.reason ? { skipReason: skippedEntry.reason } : {}) };
+    return { chore, done: false, state: 'pending' };
+  });
   const completedCount = doneIds.size;
+  const skippedCount = items.filter((item) => item.state === 'skipped').length;
+  const pendingCount = items.filter((item) => item.state === 'pending').length;
   const levels = state.choreSettings?.levels ?? [];
   const level = getReachedLevel(levels, completedCount);
   const nextLevel = getNextLevel(levels, completedCount);
   const allDone = applicable.length > 0 && items.every((item) => item.done);
+  const allResolved = applicable.length > 0 && pendingCount === 0;
   const hard = record?.hard ?? false;
 
-  // Con menos quehaceres aplicables que la meta, la meta real es completar todos (C7).
-  const goal = nextLevel ? Math.min(nextLevel.min, Math.max(applicable.length, completedCount)) : null;
+  // Con menos quehaceres alcanzables que la meta, la meta real es completar todos los que quedan (C7).
+  // Un no cumplido ya no se puede cumplir hoy: no cuenta como alcanzable, pero tampoco como fallo.
+  const reachable = applicable.length - skippedCount;
+  const goal = nextLevel ? Math.min(nextLevel.min, Math.max(reachable, completedCount)) : null;
   const remaining = goal === null ? null : Math.max(0, goal - completedCount);
   const firstMin = sortLevels(levels)[0]?.min;
   const belowFirstGoal = firstMin === undefined || applicable.length < firstMin;
@@ -243,6 +273,9 @@ export function summarizeChoreDay(
   } else if (allDone && belowFirstGoal) {
     status = 'all-done';
     message = ALL_DONE_MESSAGE;
+  } else if (allResolved && skippedCount > 0) {
+    status = 'resolved';
+    message = RESOLVED_MESSAGE;
   } else {
     status = 'progress';
     message = goal === null ? `Llevas ${completedCount}` : `Llevas ${completedCount} de ${goal}`;
@@ -254,6 +287,8 @@ export function summarizeChoreDay(
     items,
     completedCount,
     applicableCount: applicable.length,
+    pendingCount,
+    skippedCount,
     hard,
     reason: record?.reason,
     level,
@@ -261,6 +296,7 @@ export function summarizeChoreDay(
     goal,
     remaining,
     allDone,
+    allResolved,
     status,
     message,
   };
@@ -268,9 +304,15 @@ export function summarizeChoreDay(
 
 // --- Historial: marcar, dia dificil y cierre ----------------------------------------
 
-/** Quita un registro de dia que quedo sin nada que recordar (ni marcas ni dia dificil). */
+/** Quita un registro de dia que quedo sin nada que recordar (ni marcas ni no cumplidos ni dia dificil). */
 function dropIfEmpty(choreDays: ChoreDay[], date: string): ChoreDay[] {
-  return choreDays.filter((day) => day.date !== date || day.completed.length > 0 || day.hard);
+  return choreDays.filter((day) => day.date !== date || day.completed.length > 0 || (day.skipped?.length ?? 0) > 0 || day.hard);
+}
+
+/** Copia del dia con `skipped` cambiado; la clave se omite si queda vacia (los datos viejos no la traen). */
+function withSkipped(day: ChoreDay, skipped: ChoreSkipped[]): ChoreDay {
+  const { skipped: _omit, ...rest } = day;
+  return skipped.length > 0 ? { ...rest, skipped } : rest;
 }
 
 function upsertDay(choreDays: ReadonlyArray<ChoreDay>, next: ChoreDay): ChoreDay[] {
@@ -292,13 +334,66 @@ export function setChoreCompleted(
   const days = choreDays ?? [];
   const current = findChoreDay(days, date);
   const isDone = current?.completed.some((entry) => entry.choreId === chore.id) ?? false;
-  if (isDone === done) return days as ChoreDay[];
+  const wasSkipped = current?.skipped?.some((entry) => entry.choreId === chore.id) ?? false;
+  if (isDone === done && !(done && wasSkipped)) return days as ChoreDay[];
 
   const base: ChoreDay = current ?? { date, completed: [], hard: false };
   const completed = done
-    ? [...base.completed, { choreId: chore.id, name: chore.name }]
+    ? [...base.completed.filter((entry) => entry.choreId !== chore.id), { choreId: chore.id, name: chore.name }]
     : base.completed.filter((entry) => entry.choreId !== chore.id);
-  return upsertDay(days, { ...base, completed });
+  // Cumplir un quehacer lo saca de «no cumplidos»: nunca esta en los dos a la vez (C9).
+  const skipped = done ? (base.skipped ?? []).filter((entry) => entry.choreId !== chore.id) : (base.skipped ?? []);
+  return upsertDay(days, withSkipped({ ...base, completed }, skipped));
+}
+
+/**
+ * Marca o desmarca un quehacer como NO cumplido en `date` (spec 014). Copia el nombre actual.
+ * Al marcarlo se saca de «cumplidos». Si ya estaba no cumplido no cambia nada (conserva su motivo).
+ * Devuelve la MISMA referencia si no hay cambio. No cuenta como fallo ni toca el dia dificil.
+ */
+export function setChoreSkipped(
+  choreDays: ReadonlyArray<ChoreDay> | undefined,
+  chore: Pick<Chore, 'id' | 'name'>,
+  date: string,
+  skipped: boolean,
+): ChoreDay[] {
+  const days = choreDays ?? [];
+  const current = findChoreDay(days, date);
+  const wasSkipped = current?.skipped?.some((entry) => entry.choreId === chore.id) ?? false;
+  const wasDone = current?.completed.some((entry) => entry.choreId === chore.id) ?? false;
+  if (skipped ? wasSkipped && !wasDone : !wasSkipped) return days as ChoreDay[];
+
+  const base: ChoreDay = current ?? { date, completed: [], hard: false };
+  const others = (base.skipped ?? []).filter((entry) => entry.choreId !== chore.id);
+  if (!skipped) return upsertDay(days, withSkipped(base, others));
+  const previous = base.skipped?.find((entry) => entry.choreId === chore.id);
+  const entry: ChoreSkipped = previous?.reason ? { choreId: chore.id, name: chore.name, reason: previous.reason } : { choreId: chore.id, name: chore.name };
+  return upsertDay(
+    days,
+    withSkipped({ ...base, completed: base.completed.filter((item) => item.choreId !== chore.id) }, [...others, entry]),
+  );
+}
+
+/**
+ * Cambia el motivo de un quehacer ya no cumplido (spec 014). `undefined` lo quita. Si el quehacer no esta
+ * como no cumplido no hace nada. Devuelve la MISMA referencia si no hay cambio.
+ */
+export function setChoreSkipReason(
+  choreDays: ReadonlyArray<ChoreDay> | undefined,
+  choreId: string,
+  date: string,
+  reason: ChoreHardReason | undefined,
+): ChoreDay[] {
+  const days = choreDays ?? [];
+  const current = findChoreDay(days, date);
+  const entry = current?.skipped?.find((item) => item.choreId === choreId);
+  if (!current || !entry || entry.reason === reason) return days as ChoreDay[];
+  const { reason: _omit, ...rest } = entry;
+  const next: ChoreSkipped = reason ? { ...rest, reason } : rest;
+  return upsertDay(
+    days,
+    withSkipped(current, (current.skipped ?? []).map((item) => (item.choreId === choreId ? next : item))),
+  );
 }
 
 /**
@@ -334,8 +429,17 @@ export function closeChoreDay(choreDays: ReadonlyArray<ChoreDay> | undefined, da
   if (!current) return days as ChoreDay[];
   const seen = new Set<string>();
   const completed = current.completed.filter((entry) => !seen.has(entry.choreId) && seen.add(entry.choreId));
-  if (completed.length === current.completed.length && (completed.length > 0 || current.hard)) return days as ChoreDay[];
-  return upsertDay(days, { ...current, completed });
+  // Un no cumplido repetido, o que tambien figura como cumplido, sobra: manda «cumplido» (spec 014).
+  const seenSkipped = new Set<string>();
+  const skipped = (current.skipped ?? []).filter(
+    (entry) => !seen.has(entry.choreId) && !seenSkipped.has(entry.choreId) && seenSkipped.add(entry.choreId),
+  );
+  const clean =
+    completed.length === current.completed.length &&
+    skipped.length === (current.skipped?.length ?? 0) &&
+    (completed.length > 0 || skipped.length > 0 || current.hard);
+  if (clean) return days as ChoreDay[];
+  return upsertDay(days, withSkipped({ ...current, completed }, skipped));
 }
 
 // --- Estadistica semanal ------------------------------------------------------------
@@ -375,7 +479,8 @@ export function computeWeekdayStats(
   today: string,
   weeks: number = CHART_WEEKS,
 ): WeekdayStats {
-  const days = state.choreDays ?? [];
+  // Un dia con SOLO no cumplidos equivale a un dia sin registro (como era antes de la 014): no cambia la grafica (C11).
+  const days = (state.choreDays ?? []).filter((day) => day.completed.length > 0 || day.hard || (day.skipped?.length ?? 0) === 0);
   const sums = new Map<DayOfWeek, { total: number; samples: number }>(ORDERED_DAYS.map((d) => [d, { total: 0, samples: 0 }]));
   const byDate = new Map(days.map((day) => [day.date, day]));
   const firstDate = days.reduce<string | null>((min, day) => (min === null || day.date < min ? day.date : min), null);
@@ -478,7 +583,7 @@ export function addChore(
 export function updateChore(
   chores: ReadonlyArray<Chore> | undefined,
   id: string,
-  changes: { name?: string; days?: ReadonlyArray<DayOfWeek> },
+  changes: { name?: string; days?: ReadonlyArray<DayOfWeek>; icon?: ChoreIcon | null },
 ): ChoreEditResult<Chore[]> {
   const list = chores ?? [];
   const target = list.find((chore) => chore.id === id);
@@ -494,7 +599,16 @@ export function updateChore(
     days = uniqueDays(changes.days);
     if (days.length === 0) return { ok: false, error: 'no-days' };
   }
-  return { ok: true, value: list.map((chore) => (chore.id === id ? { ...chore, name, days } : chore)) };
+  return {
+    ok: true,
+    value: list.map((chore) => {
+      if (chore.id !== id) return chore;
+      const { icon: currentIcon, ...rest } = chore;
+      // `icon: null` vuelve al icono automatico (se quita la clave); `undefined` lo deja como esta (spec 014).
+      const icon = changes.icon === undefined ? currentIcon : (changes.icon ?? undefined);
+      return icon ? { ...rest, name, days, icon } : { ...rest, name, days };
+    }),
+  };
 }
 
 export function removeChore(chores: ReadonlyArray<Chore> | undefined, id: string): ChoreEditResult<Chore[]> {

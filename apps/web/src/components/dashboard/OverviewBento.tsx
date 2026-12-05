@@ -54,8 +54,6 @@ import { YoutubeIcon } from '../common/YoutubeIcon';
 import type { NavTab } from '../layout/Navbar';
 import { AssignmentDetailModal } from '../university/AssignmentDetailModal';
 import { BackupModal } from './BackupModal';
-import type { UseChoresResult } from '../../hooks/useChores';
-import { ChoresCard } from './ChoresCard';
 import { EmptyHint } from '../common/EmptyHint';
 import { DailyHabitsCard } from './DailyHabitsCard';
 
@@ -78,11 +76,9 @@ export interface OverviewBentoProps {
     tab?: 'university' | 'gym' | 'kanban' | 'calendar' | 'learning'
   ) => void;
   onHabitsChange: (habits: DailyHabits) => void;
-  /** Quehaceres diarios (spec 012): estado y acciones de `useChores`. Sin él no se muestra la tarjeta. */
-  chores?: UseChoresResult;
   /**
-   * Saludo y resumen del dia (`StatsHero`). Se recibe aqui para que un solo contenedor decida el orden:
-   * en movil los quehaceres van primero (el saludo ocupa casi toda la pantalla y los taparia); en escritorio, debajo.
+   * Saludo y resumen del dia (`StatsHero`): se pinta primero y el resto del Resumen debajo.
+   * Los quehaceres ya no viven aqui: tienen su propia pestaña (spec 015).
    */
   hero?: React.ReactNode;
   onSaveReflection?: (reflection: WeeklyReflection) => void;
@@ -132,7 +128,6 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
   onUpdateKanbanStatus,
   onOpenQuickAdd,
   onHabitsChange,
-  chores,
   hero,
   onSaveReflection,
   onRestoreState,
@@ -437,11 +432,8 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Orden visual: movil = quehaceres, saludo, resto; escritorio = saludo, quehaceres, resto. */}
-      {hero && <div className="order-2 md:order-1">{hero}</div>}
-      {/* Quehaceres diarios: lo primero que se ve al entrar; destacada mientras falten quehaceres (ver ChoresCard) */}
-      {chores && <div className="order-1 md:order-2"><ChoresCard chores={chores} /></div>}
-      <div className="order-3 space-y-6">
+      {hero && <div>{hero}</div>}
+      <div className="space-y-6">
       {isAccountEmpty && (
         <EmptyHint
           title="Tu espacio está listo"

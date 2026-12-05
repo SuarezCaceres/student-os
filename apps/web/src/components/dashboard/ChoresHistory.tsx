@@ -12,8 +12,8 @@ export interface ChoresHistoryProps {
 /** Cuántos días se muestran de golpe; «Ver más» suma otros tantos. */
 export const HISTORY_PAGE_SIZE = 14;
 
-/** Un día solo se lista si pasó algo: algo completado o un día difícil (un registro vacío no aporta nada). */
-const hasSomethingToShow = (day: ChoreDay): boolean => day.completed.length > 0 || day.hard;
+/** Un día solo se lista si pasó algo: algo completado, algo no cumplido o un día difícil (un registro vacío no aporta nada). */
+const hasSomethingToShow = (day: ChoreDay): boolean => day.completed.length > 0 || (day.skipped?.length ?? 0) > 0 || day.hard;
 
 /**
  * Historial de quehaceres (spec 012, C11): días pasados, solo lectura. Muestra los nombres COPIADOS en cada registro, así
@@ -64,6 +64,19 @@ export const ChoresHistory: React.FC<ChoresHistoryProps> = ({ history, today }) 
                     </li>
                   ))}
                 </ul>
+              )}
+              {day.skipped && day.skipped.length > 0 && (
+                <div className="mt-1.5">
+                  <p className="text-[12px] text-[var(--muted)]">Sin cumplir ese día</p>
+                  <ul aria-label={`No cumplidos el ${formatShortDateEs(day.date)}`} className="mt-0.5 space-y-0.5">
+                    {day.skipped.map((entry, index) => (
+                      <li key={`${entry.choreId}-${index}`} className="text-[13px] text-[var(--muted)]">
+                        {entry.name.trim() || 'Quehacer sin nombre'}
+                        {entry.reason && <span> · {CHORE_HARD_REASON_LABELS[entry.reason].toLowerCase()}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </li>
           );

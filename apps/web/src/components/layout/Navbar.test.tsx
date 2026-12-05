@@ -35,15 +35,72 @@ describe('Navbar: pestana Gym opcional (spec 011, C3)', () => {
   });
 });
 
+describe('Navbar: barra superior de escritorio con 7 pestañas (spec 015, C1)', () => {
+  const desktopTabs = () => within(screen.getByRole('tablist', { name: 'Vistas principales' })).getAllByRole('tab');
+
+  it('con el gym activo hay 7 pestañas y «Quehaceres» es la segunda', () => {
+    render(<Navbar {...baseProps} />);
+    const tabs = desktopTabs();
+    expect(tabs).toHaveLength(7);
+    expect(tabs.map((t) => t.textContent).slice(0, 3)).toEqual(['Resumen', 'Quehaceres', 'Kanban']);
+  });
+
+  it('con el gym desactivado hay 6 pestañas y no existe «Gym»', () => {
+    render(<Navbar {...baseProps} gymEnabled={false} />);
+    const tabs = desktopTabs();
+    expect(tabs).toHaveLength(6);
+    expect(tabs.map((t) => t.textContent)).not.toContain('Gym');
+    expect(tabs[1].textContent).toBe('Quehaceres');
+  });
+
+  it('«Quehaceres» queda seleccionada cuando está activa y pulsarla la activa', () => {
+    const setActiveTab = vi.fn();
+    render(<Navbar {...baseProps} activeTab="chores" setActiveTab={setActiveTab} />);
+    const selected = desktopTabs().filter((t) => t.getAttribute('aria-selected') === 'true');
+    expect(selected).toHaveLength(1);
+    expect(selected[0].textContent).toBe('Quehaceres');
+    fireEvent.click(desktopTabs()[0]);
+    expect(setActiveTab).toHaveBeenCalledWith('overview');
+  });
+});
+
 describe('Navbar: barra inferior flotante (spec 013, C2 y C3)', () => {
   const mobileNav = () => screen.getByRole('navigation', { name: 'Navegación móvil' });
 
-  it('con el gym activo hay 6 pestañas y con el gym desactivado hay 5', () => {
+  it('con el gym activo hay 7 pestañas y con el gym desactivado hay 6 (spec 015, C1)', () => {
     const { rerender } = render(<Navbar {...baseProps} />);
-    expect(within(mobileNav()).getAllByRole('button')).toHaveLength(6);
+    expect(within(mobileNav()).getAllByRole('button')).toHaveLength(7);
     rerender(<Navbar {...baseProps} gymEnabled={false} />);
-    expect(within(mobileNav()).getAllByRole('button')).toHaveLength(5);
+    expect(within(mobileNav()).getAllByRole('button')).toHaveLength(6);
     expect(within(mobileNav()).queryByText('Gym')).toBeNull();
+  });
+
+  it('«Quehaceres» es la segunda pestaña y su nombre accesible es completo (spec 015, C1)', () => {
+    render(<Navbar {...baseProps} />);
+    const buttons = within(mobileNav()).getAllByRole('button');
+    expect(buttons[0].textContent).toBe('Resumen');
+    expect(buttons[1].getAttribute('aria-label')).toBe('Quehaceres');
+    expect(within(mobileNav()).getByRole('button', { name: 'Quehaceres' })).toBe(buttons[1]);
+  });
+
+  it('«Quehaceres» lleva aria-current cuando está activa y pulsarla la activa (spec 015, C1)', () => {
+    const setActiveTab = vi.fn();
+    render(<Navbar {...baseProps} activeTab="chores" setActiveTab={setActiveTab} />);
+    const current = within(mobileNav()).getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page');
+    expect(current).toHaveLength(1);
+    expect(current[0].getAttribute('aria-label')).toBe('Quehaceres');
+    fireEvent.click(within(mobileNav()).getByRole('button', { name: 'Resumen' }));
+    expect(setActiveTab).toHaveBeenCalledWith('overview');
+    fireEvent.click(within(mobileNav()).getByRole('button', { name: 'Quehaceres' }));
+    expect(setActiveTab).toHaveBeenCalledWith('chores');
+  });
+
+  it('bajo 420 px la etiqueta queda solo para lectores de pantalla y la barra pasa a 7 columnas', () => {
+    render(<Navbar {...baseProps} />);
+    const labels = Array.from(mobileNav().querySelectorAll('button span.truncate'));
+    expect(labels).toHaveLength(7);
+    for (const l of labels) expect(l.className).toContain('max-[420px]:sr-only');
+    expect(mobileNav().firstElementChild?.className).toContain('grid-cols-7');
   });
 
   it('solo la pestaña activa lleva aria-current y usa el material de cristal', () => {

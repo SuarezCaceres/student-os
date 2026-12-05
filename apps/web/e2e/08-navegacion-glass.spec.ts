@@ -3,6 +3,7 @@ import {
   bootDevice,
   evidence,
   openProfileMenu,
+  openTab,
   relevantConsoleErrors,
   sessionFor,
   userKey,
@@ -13,6 +14,8 @@ import {
 /**
  * Escenario 8 - Navegacion «liquid glass» (spec 013): barra superior y barra inferior flotantes, menu de perfil,
  * margenes que no tapan contenido, respaldos opacos y sin movimiento. Cubre C1, C2, C4, C5, C7, C8, C10 y C11.
+ * Spec 015: 7 pestañas con gym (la nueva «Quehaceres» es la segunda); se comprueba el recuento, el orden, los 44 px y los anchos (C1 y C13).
+ * Ojo: con quehaceres pendientes la app abre sola «Quehaceres» al cargar (spec 015, C12), asi que los tests que parten de «Resumen» lo eligen antes.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -70,9 +73,11 @@ test.describe('8. navegacion liquid glass', () => {
     expect(vh - (pill.y + pill.height), 'separada del borde inferior').toBeGreaterThanOrEqual(8);
     await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeHidden();
 
+    // La pestaña inicial puede ser «Quehaceres» (spec 015): se elige «Resumen» a mano antes de comprobar la activa.
+    await openTab(page, 'Resumen');
     const buttons = bottomNav(page).getByRole('button');
-    expect(await buttons.count()).toBe(6);
-    for (let i = 0; i < 6; i++) {
+    expect(await buttons.count()).toBe(7);
+    for (let i = 0; i < 7; i++) {
       const b = await boxOf(buttons.nth(i));
       expect(b.width, `ancho del boton ${i}`).toBeGreaterThanOrEqual(MIN_TOUCH);
       expect(b.height, `alto del boton ${i}`).toBeGreaterThanOrEqual(MIN_TOUCH);
@@ -83,6 +88,28 @@ test.describe('8. navegacion liquid glass', () => {
     await bottomNav(page).getByRole('button', { name: 'Kanban' }).click();
     await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveText('Kanban');
     await bottomNav(page).getByRole('button', { name: 'Resumen' }).click();
+  });
+
+  test('8b2. spec 015, C1: «Quehaceres» es la segunda pestaña en las dos barras y lleva aria-current al abrirla', async () => {
+    const { page } = mobile;
+    await openTab(page, 'Resumen');
+    const buttons = bottomNav(page).getByRole('button');
+    await expect(buttons.nth(0)).toHaveAccessibleName('Resumen');
+    await expect(buttons.nth(1)).toHaveAccessibleName('Quehaceres');
+    await expect(buttons.nth(2)).toHaveAccessibleName('Kanban');
+    await buttons.nth(1).click();
+    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveAccessibleName('Quehaceres');
+    await openTab(page, 'Resumen');
+
+    const tabs = desktop.page.getByRole('tablist', { name: 'Vistas principales' }).getByRole('tab');
+    expect(await tabs.count()).toBe(7);
+    await expect(tabs.nth(0)).toHaveText('Resumen');
+    await expect(tabs.nth(1)).toHaveText('Quehaceres');
+    await expect(tabs.nth(2)).toHaveText('Kanban');
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await openTab(desktop.page, 'Resumen');
   });
 
   test('8c. C7: el primer contenido no queda bajo la barra superior y el ultimo queda sobre la barra inferior', async () => {
@@ -155,9 +182,11 @@ test.describe('8. navegacion liquid glass', () => {
     await expect(page.getByRole('button', { name: 'Menú de perfil' })).toBeFocused();
   });
 
-  test('8g. C11: sin desplazamiento horizontal ni controles recortados de 320 a 1440 px', async () => {
+  test('8g. C11 y spec 015 C13: con las 7 pestañas, sin desplazamiento horizontal ni controles recortados ni menores de 44 px de 320 a 1536 px', async () => {
     const { page } = desktop;
-    for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await openTab(page, 'Resumen');
+    // 1280 y 1536 son los cortes de la barra superior (etiquetas inactivas hasta 1280 px; a 1536 px aparece ademas el indicador de semana).
+    for (const width of [320, 349, 350, 360, 390, 419, 420, 768, 1024, 1279, 1280, 1440, 1536]) {
       await page.setViewportSize({ width, height: 800 });
       await page.waitForTimeout(150);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -178,23 +207,46 @@ test.describe('8. navegacion liquid glass', () => {
         const clipped = await tablist.evaluate((el) => el.scrollWidth - el.clientWidth);
         expect(clipped, `pestañas recortadas dentro del control a ${width}px`).toBeLessThanOrEqual(0);
         const tabs = tablist.getByRole('tab');
+        expect(await tabs.count(), `pestañas a ${width}px`).toBe(7);
         for (let i = 0; i < (await tabs.count()); i++) {
           const b = await boxOf(tabs.nth(i));
           expect(b.x, `pestaña ${i} a ${width}px`).toBeGreaterThanOrEqual(pill.x);
           expect(b.x + b.width, `pestaña ${i} a ${width}px`).toBeLessThanOrEqual(pill.x + pill.width);
+          expect(b.width, `ancho de la pestaña ${i} a ${width}px`).toBeGreaterThanOrEqual(MIN_TOUCH);
+          expect(b.height, `alto de la pestaña ${i} a ${width}px`).toBeGreaterThanOrEqual(MIN_TOUCH);
+        }
+        // La pestaña activa siempre muestra su etiqueta; desde 1280 px la muestran todas (sin recortar).
+        const labelWidths = await tablist.evaluate((el) =>
+          Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).map((tab) => {
+            const label = tab.querySelectorAll<HTMLElement>(':scope > span')[1];
+            return { selected: tab.getAttribute('aria-selected') === 'true', width: label?.getBoundingClientRect().width ?? 0, clipped: label ? label.scrollWidth > label.clientWidth : false };
+          }),
+        );
+        for (const [i, l] of labelWidths.entries()) {
+          if (l.selected || width >= 1280) expect(l.width, `etiqueta de la pestaña ${i} a ${width}px`).toBeGreaterThan(8);
+          // Las colapsadas (solo para lectores de pantalla, 1 px) se saltan: su texto desborda a proposito.
+          if (l.width > 8) expect(l.clipped, `etiqueta recortada ${i} a ${width}px`).toBe(false);
         }
       } else {
         const bar = await boxOf(bottomPill(page));
         expect(bar.x, `barra inferior a ${width}px`).toBeGreaterThanOrEqual(0);
         expect(bar.x + bar.width).toBeLessThanOrEqual(width);
         const buttons = bottomNav(page).getByRole('button');
+        expect(await buttons.count(), `botones de la barra inferior a ${width}px`).toBe(7);
         for (let i = 0; i < (await buttons.count()); i++) {
           const b = await boxOf(buttons.nth(i));
           expect(b.width, `boton ${i} a ${width}px`).toBeGreaterThanOrEqual(MIN_TOUCH);
+          expect(b.height, `alto del boton ${i} a ${width}px`).toBeGreaterThanOrEqual(MIN_TOUCH);
           expect(b.x).toBeGreaterThanOrEqual(bar.x);
           expect(b.x + b.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
         }
-        // Las etiquetas visibles no se truncan (bajo 360 px pasan a solo iconos).
+        // Bajo 420 px la barra es solo iconos (etiquetas solo para lectores de pantalla); desde 420 px se ven las 7.
+        const visibleLabels = await bottomNav(page).evaluate(
+          (nav) =>
+            Array.from(nav.querySelectorAll<HTMLElement>('button span.truncate')).filter((el) => getComputedStyle(el).position !== 'absolute').length,
+        );
+        expect(visibleLabels, `etiquetas visibles a ${width}px`).toBe(width >= 420 ? 7 : 0);
+        // Las etiquetas visibles no se truncan (bajo 420 px pasan a solo iconos).
         const truncated = await bottomNav(page).evaluate((nav) =>
           Array.from(nav.querySelectorAll<HTMLElement>('button span.truncate'))
             .filter((el) => getComputedStyle(el).position !== 'absolute')

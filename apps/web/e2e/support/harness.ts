@@ -262,7 +262,7 @@ export async function clickLogout(page: Page): Promise<void> {
   await menu.getByRole('button', { name: 'Cerrar sesión' }).click();
 }
 
-export type TabName = 'Resumen' | 'Kanban' | 'Universidad' | 'Gym' | 'Horario' | 'Aprendizaje';
+export type TabName = 'Resumen' | 'Quehaceres' | 'Kanban' | 'Universidad' | 'Gym' | 'Horario' | 'Aprendizaje';
 
 /** Va a una pestana de la app (navbar de escritorio o menu movil). */
 export async function openTab(page: Page, name: TabName): Promise<void> {
@@ -270,8 +270,8 @@ export async function openTab(page: Page, name: TabName): Promise<void> {
   if (width >= 768) {
     await page.getByRole('navigation', { name: 'Navegación principal' }).getByText(name, { exact: true }).first().click();
   } else {
-    // En movil algunas etiquetas van abreviadas ("Uni", "Aprender").
-    const short: Record<TabName, string> = { Resumen: 'Resumen', Kanban: 'Kanban', Universidad: 'Uni', Gym: 'Gym', Horario: 'Horario', Aprendizaje: 'Aprend' };
+    // En movil algunas etiquetas van abreviadas ("Uni", "Aprender", "Quehac."), pero el nombre accesible es el completo.
+    const short: Record<TabName, string> = { Resumen: 'Resumen', Quehaceres: 'Quehac', Kanban: 'Kanban', Universidad: 'Uni', Gym: 'Gym', Horario: 'Horario', Aprendizaje: 'Aprend' };
     await page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('button', { name: new RegExp(`^${short[name]}`) }).first().click();
   }
 }

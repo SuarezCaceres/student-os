@@ -96,6 +96,8 @@ test.describe('5. gym opcional', () => {
     const b = await bootDevice(browser, session, { kind: 'desktop' });
     try {
       await expect(gymTab(b.page)).toHaveCount(0);
+      // Con quehaceres pendientes la app abre «Quehaceres» (spec 015, C12): el aviso vive en el Resumen.
+      await openTab(b.page, 'Resumen');
       await expect(b.page.getByTestId('gym-disabled-notice')).toBeVisible();
 
       await b.page.getByRole('button', { name: 'Reactivar' }).click();
@@ -127,6 +129,7 @@ test.describe('5. gym opcional', () => {
     await page.getByRole('navigation', { name: 'Navegación principal' }).waitFor({ state: 'visible', timeout: 30_000 });
     await waitSynced(page, 40_000);
     await expect(gymTab(page)).toBeVisible();
+    await openTab(page, 'Resumen'); // abre «Quehaceres» al iniciar (spec 015): sin esto la ausencia del aviso seria vacua
     await expect(page.getByTestId('gym-disabled-notice')).toHaveCount(0);
     expect(await preference(other.userId)).toBeUndefined();
     expect(tap.pageErrors).toEqual([]);

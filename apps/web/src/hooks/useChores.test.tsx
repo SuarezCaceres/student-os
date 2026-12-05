@@ -207,6 +207,88 @@ describe('useChores', () => {
     });
   });
 
+  describe('no cumplidos, motivo e icono (spec 014)', () => {
+    it('marca un quehacer como no cumplido sin sumar al contador, y deshacer lo deja pendiente', () => {
+      const { result } = setup();
+      act(() => result.current.chores.setSkipped('chore-base-2', true));
+      const s = result.current.chores.summary;
+      expect(s.skippedCount).toBe(1);
+      expect(s.completedCount).toBe(0);
+      expect(s.pendingCount).toBe(4);
+      expect(s.items[1].state).toBe('skipped');
+
+      act(() => result.current.chores.setSkipped('chore-base-2', false));
+      expect(result.current.chores.summary.items[1].state).toBe('pending');
+      expect(result.current.state.choreDays ?? []).toEqual([]); // un día sin nada no deja registro
+    });
+
+    it('cumplir y no cumplir se excluyen entre sí', () => {
+      const { result } = setup();
+      act(() => result.current.chores.setDone('chore-base-1', true));
+      act(() => result.current.chores.setSkipped('chore-base-1', true));
+      expect(result.current.chores.summary.items[0].state).toBe('skipped');
+      expect(result.current.chores.summary.completedCount).toBe(0);
+      act(() => result.current.chores.toggle('chore-base-1'));
+      expect(result.current.chores.summary.items[0].state).toBe('done');
+      expect(result.current.chores.summary.skippedCount).toBe(0);
+    });
+
+    it('el motivo se pone, se cambia y se quita; sin estar no cumplido no hace nada', () => {
+      const { result } = setup();
+      act(() => result.current.chores.setSkipReason('chore-base-1', 'cansado'));
+      expect(result.current.state.choreDays ?? []).toEqual([]);
+
+      act(() => result.current.chores.setSkipped('chore-base-1', true));
+      act(() => result.current.chores.setSkipReason('chore-base-1', 'cansado'));
+      expect(result.current.chores.summary.items[0].skipReason).toBe('cansado');
+      act(() => result.current.chores.setSkipReason('chore-base-1', 'enfermo'));
+      expect(result.current.chores.summary.items[0].skipReason).toBe('enfermo');
+      act(() => result.current.chores.setSkipReason('chore-base-1', undefined));
+      expect(result.current.chores.summary.items[0].skipReason).toBeUndefined();
+      expect(result.current.chores.summary.items[0].state).toBe('skipped');
+    });
+
+    it('un id que no existe no crea nada', () => {
+      const { result } = setup();
+      act(() => result.current.chores.setSkipped('no-existe', true));
+      expect(result.current.state.choreDays ?? []).toEqual([]);
+    });
+
+    it('el icono se elige, se guarda en el quehacer y `null` vuelve al automático', () => {
+      const { result } = setup();
+      let outcome: ReturnType<typeof result.current.chores.setIcon> | undefined;
+      act(() => {
+        outcome = result.current.chores.setIcon('chore-base-1', 'dog');
+      });
+      expect(outcome).toMatchObject({ ok: true, value: { id: 'chore-base-1', icon: 'dog' } });
+      expect(result.current.chores.chores[0].icon).toBe('dog');
+      expect(result.current.state.chores?.find((c) => c.id === 'chore-base-1')?.icon).toBe('dog');
+
+      act(() => {
+        result.current.chores.setIcon('chore-base-1', null);
+      });
+      expect('icon' in result.current.chores.chores[0]).toBe(false);
+      act(() => {
+        outcome = result.current.chores.setIcon('nope', 'bed');
+      });
+      expect(outcome).toEqual({ ok: false, error: 'not-found' });
+    });
+
+    it('renombrar o cambiar los días no pierde el icono elegido', () => {
+      const { result } = setup();
+      act(() => {
+        result.current.chores.setIcon('chore-base-1', 'book');
+      });
+      act(() => {
+        result.current.chores.rename('chore-base-1', 'Leer un rato');
+      });
+      act(() => {
+        result.current.chores.setDays('chore-base-1', ['Lunes']);
+      });
+      expect(result.current.chores.chores[0]).toMatchObject({ name: 'Leer un rato', days: ['Lunes'], icon: 'book' });
+    });
+  });
+
   describe('cambio de dia (C10)', () => {
     it('a medianoche local la tarjeta pasa al dia nuevo sin recargar y el anterior queda guardado', () => {
       vi.setSystemTime(new Date(2026, 10, 23, 23, 59, 30));

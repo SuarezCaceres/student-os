@@ -550,3 +550,89 @@ describe('calendarAdapter con el motor de sync: quehaceres entre dos dispositivo
     expect(a.holder.current.choreDays).toEqual([DAY_1, DAY_2]);
   });
 });
+
+// --- Quehaceres deslizables (spec 014): `icon` y `skipped` viajan sin cambiar el adaptador ---------
+
+describe('calendarAdapter: icono y no cumplidos de los quehaceres (spec 014)', () => {
+  const ICON_CHORE: Chore = { ...CHORE_A, icon: 'bed' };
+  const SKIPPED_DAY: ChoreDay = {
+    date: '2026-11-14',
+    completed: [{ choreId: 'chore-base-1', name: 'Tender la cama' }],
+    skipped: [
+      { choreId: 'chore-abc', name: 'Pasear al perro', reason: 'cansado' },
+      { choreId: 'chore-xyz', name: 'Ducharme' },
+    ],
+    hard: false,
+  };
+  const NEW_STATE: AppState = { ...BASE, chores: [ICON_CHORE, CHORE_B], choreDays: [SKIPPED_DAY], choreSettings: SETTINGS };
+
+  it('select emite el icono y los no cumplidos tal cual y cumple el contrato de shared', () => {
+    const out = calendarAdapter.select(NEW_STATE);
+    const chore = out.find((r) => r.id === ICON_CHORE.id);
+    const day = out.find((r) => r.id === choreDayRecordId(SKIPPED_DAY.date));
+    expect(chore?.data).toEqual({ kind: 'chore', value: ICON_CHORE });
+    expect(day?.data).toEqual({ kind: 'choreDay', value: SKIPPED_DAY });
+    for (const r of out) expect(CalendarRecordDataSchema.safeParse(r.data).success).toBe(true);
+  });
+
+  it('round-trip: icono y no cumplidos (con y sin motivo) se reconstruyen idénticos', () => {
+    const records = calendarAdapter.select(NEW_STATE).map((r) => live(r.id, JSON.parse(JSON.stringify(r.data))));
+    const rebuilt = calendarAdapter.apply(BASE, records);
+    expect(byOrder(rebuilt.chores)).toEqual([ICON_CHORE, CHORE_B]);
+    expect(rebuilt.choreDays).toEqual([SKIPPED_DAY]);
+  });
+
+  it('un quehacer y un día guardados antes de la 014 (sin campos nuevos) siguen aplicándose igual', () => {
+    const next = calendarAdapter.apply(BASE, [choreRec(CHORE_A), choreDayRec(DAY_1)]);
+    expect(next.chores).toEqual([CHORE_A]);
+    expect(next.choreDays).toEqual([DAY_1]);
+    expect('icon' in next.chores![0]).toBe(false);
+    expect('skipped' in next.choreDays![0]).toBe(false);
+  });
+
+  it('un icono o un motivo inválidos no entran ni cambian el estado', () => {
+    const bad: SyncRecord[] = [
+      live('chore-base-1', { kind: 'chore', value: { ...CHORE_A, icon: 'rocket' } }),
+      live('chore-day-2026-11-14', {
+        kind: 'choreDay',
+        value: { ...SKIPPED_DAY, skipped: [{ choreId: 'a', name: 'A', reason: 'flojera' }] },
+      }),
+    ];
+    const state: AppState = { ...CHORES_STATE };
+    expect(calendarAdapter.apply(state, bad)).toBe(state);
+  });
+
+  it('A marca no cumplido con motivo y cambia un icono: B lo recibe y no hay eco', async () => {
+    const server = new FakeServer();
+    const clock = { t: Date.parse('2026-11-14T10:00:00Z') };
+    const now = () => clock.t;
+    const start: AppState = { ...EMPTY_STATE, calendarBlocks: [] };
+    const a = createDevice({ server, now, initial: start, adapters: [calendarAdapter] });
+    const b = createDevice({ server, now, initial: start, adapters: [calendarAdapter] });
+    await a.start();
+    await b.start();
+
+    clock.t += 1000;
+    a.edit((s) => ({ ...s, chores: [ICON_CHORE, CHORE_B], choreDays: [SKIPPED_DAY], choreSettings: SETTINGS }));
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    expect(byOrder(b.holder.current.chores)).toEqual([ICON_CHORE, CHORE_B]);
+    expect(b.holder.current.choreDays).toEqual([SKIPPED_DAY]);
+
+    // B quita el motivo de un no cumplido y A lo ve.
+    clock.t += 1000;
+    const withoutReason: ChoreDay = {
+      ...SKIPPED_DAY,
+      skipped: [{ choreId: 'chore-abc', name: 'Pasear al perro' }, SKIPPED_DAY.skipped![1]],
+    };
+    b.edit((s) => ({ ...s, choreDays: [withoutReason] }));
+    await b.engine.syncNow();
+    await a.engine.syncNow();
+    expect(a.holder.current.choreDays).toEqual([withoutReason]);
+
+    const pushes = server.pushCount;
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    expect(server.pushCount).toBe(pushes);
+  });
+});

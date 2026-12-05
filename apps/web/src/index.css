@@ -175,6 +175,38 @@
     color var(--m-in) var(--m-ease);
 }
 
+/* Barra superior con 7 pestañas (spec 015): 7 etiquetas no caben a 1024 px (~720 px de pestañas frente a ~640 px libres),
+   así que las inactivas quedan solo con icono (su texto sigue para lectores de pantalla) hasta 1280 px. SegmentedControl ya lo hace
+   bajo 1024 px con `max-lg:sr-only`; esto extiende el corte a 1280 px sin tocar el componente. Orden dentro del botón: icono, etiqueta, insignia. */
+@media (max-width: 1279.98px) {
+  .nav-tabs-collapse [role='tab'][aria-selected='false'] > span:nth-child(2) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
+/* Tarjeta deslizable de un quehacer (spec 014): vuelve a su sitio con una transicion corta; mientras se arrastra sigue al dedo. */
+.chore-swipe {
+  transition:
+    transform var(--m-panel) var(--m-ease-enter),
+    background-color var(--m-in) var(--m-ease);
+}
+.chore-swipe[data-dragging='true'] {
+  transition: none;
+  will-change: transform;
+}
+.chore-swipe:focus-within {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
 /* Equal left and right content edges */
 .t-wrap {
   width: min(100% - 32px, 1280px);
@@ -617,6 +649,11 @@ html:not([data-motion="off"]) .t-btn:active {
   /* Navegación: sin movimiento, solo cambios de color y opacidad */
   .nav-motion {
     transition-property: opacity, background-color, color !important;
+  }
+
+  /* Quehaceres deslizables: el cambio de estado es inmediato y la tarjeta no anima su desplazamiento */
+  .chore-swipe {
+    transition-property: background-color !important;
   }
 
   .t-card-lift:hover,

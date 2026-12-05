@@ -1,9 +1,10 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { UseChoresResult } from '../../hooks/useChores';
-import type { Chore } from '../../types';
+import type { Chore, ChoreIcon } from '../../types';
 import { CHORE_EDIT_ERROR_MESSAGES, hasDuplicateChoreName, MAX_CHORE_NAME_LENGTH } from '../../utils/chores';
 import { ChoreDayToggles } from './ChoreDayToggles';
+import { ChoreIconPicker } from './ChoreIconPicker';
 
 export interface ChoreEditorRowProps {
   chore: Chore;
@@ -51,6 +52,11 @@ export const ChoreEditorRow: React.FC<ChoreEditorRowProps> = ({ chore, chores, o
 
   const changeDays = (days: Chore['days']) => {
     const result = chores.setDays(chore.id, days);
+    setError(result.ok ? null : CHORE_EDIT_ERROR_MESSAGES[result.error]);
+  };
+
+  const changeIcon = (icon: ChoreIcon | null) => {
+    const result = chores.setIcon(chore.id, icon);
     setError(result.ok ? null : CHORE_EDIT_ERROR_MESSAGES[result.error]);
   };
 
@@ -130,6 +136,7 @@ export const ChoreEditorRow: React.FC<ChoreEditorRowProps> = ({ chore, chores, o
         </p>
       )}
 
+      <ChoreIconPicker chore={chore} onChange={changeIcon} />
       <ChoreDayToggles label={`Días de ${chore.name}`} value={chore.days} onChange={changeDays} />
     </li>
   );
