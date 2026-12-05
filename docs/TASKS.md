@@ -5,7 +5,6 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
-- [ ] **Spec 013 en revisión** (rama `feat/013-liquid-glass-navegacion`): navegación «liquid glass» (píldora superior, barra inferior flotante en móvil y menú de perfil). 12 de 12 criterios con prueba. **Falta:** que el humano lo pruebe en el móvil con la URL de preview del PR y lo fusione. Cambio de interfaz: «Cerrar sesión», tema, restaurar datos y portal ahora están en el menú del avatar.
 - [ ] **Spec 010 en revisión** (rama `feat/010-entorno-de-trabajo-por-usuario`, PR apilado sobre la 009): C2 y C5 a C9 con prueba; C1 es manual y espera a producción (A3) y a la verificación de Google (A4).
 - [ ] **Spec 009 en revisión** (rama `feat/009-login-google-calendar-automatico`, sin subir) · agente + humano. Código completo; falta la revisión final y el PR. **No fusionar hasta que producción (A3) esté configurada.**
 
