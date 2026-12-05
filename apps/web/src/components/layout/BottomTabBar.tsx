@@ -38,12 +38,12 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       aria-label="Navegación móvil"
       // Con el teclado abierto se oculta y se saca del orden de tabulacion.
       inert={keyboardOpen}
-      className={`nav-motion md:hidden fixed inset-x-2 max-[349px]:inset-x-0.5 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
+      className={`nav-motion md:hidden fixed inset-x-2 max-[350px]:inset-x-0.5 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
         keyboardOpen ? 'translate-y-[calc(100%+32px)] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
     >
       <div
-        className={`glass rounded-full p-1 grid items-stretch gap-0.5 max-[349px]:p-0.5 max-[349px]:gap-0 ${
+        className={`glass rounded-full p-1 grid items-stretch gap-0.5 max-[350px]:p-0.5 max-[350px]:gap-0 ${
           gymEnabled ? 'grid-cols-7' : 'grid-cols-6'
         }`}
       >
@@ -90,7 +90,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 )}
               </span>
               {/* Bajo 420 px solo iconos: 7 etiquetas no caben sin recortarse (el nombre sigue para lectores de pantalla) */}
-              <span className="max-[419px]:sr-only text-xs font-medium leading-none tracking-[-0.01em] truncate max-w-full">
+              <span className="max-[420px]:sr-only text-xs font-medium leading-none tracking-[-0.01em] truncate max-w-full">
                 {tab.shortLabel}
               </span>
             </button>

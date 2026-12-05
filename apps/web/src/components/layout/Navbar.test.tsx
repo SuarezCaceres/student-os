@@ -99,7 +99,7 @@ describe('Navbar: barra inferior flotante (spec 013, C2 y C3)', () => {
     render(<Navbar {...baseProps} />);
     const labels = Array.from(mobileNav().querySelectorAll('button span.truncate'));
     expect(labels).toHaveLength(7);
-    for (const l of labels) expect(l.className).toContain('max-[419px]:sr-only');
+    for (const l of labels) expect(l.className).toContain('max-[420px]:sr-only');
     expect(mobileNav().firstElementChild?.className).toContain('grid-cols-7');
   });
 
