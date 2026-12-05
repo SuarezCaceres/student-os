@@ -5,6 +5,7 @@ import {
   Dumbbell,
   CalendarDays,
   BookOpen,
+  ListChecks,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -22,6 +23,9 @@ export interface NavTabDef {
 /** Fuente unica de las pestañas de la app: el orden y los nombres no se duplican entre barras. */
 export const NAV_TABS: NavTabDef[] = [
   { id: 'overview', label: 'Resumen', shortLabel: 'Resumen', Icon: LayoutDashboard },
+  // Spec 015: los quehaceres diarios tienen su propia pestaña, justo después de «Resumen».
+  // «Quehac.» en la barra inferior: con 7 columnas entre 420 y ~480 px «Quehaceres» (~62 px a 12 px) no cabe en ~55 px y se truncaría.
+  { id: 'chores', label: 'Quehaceres', shortLabel: 'Quehac.', Icon: ListChecks },
   { id: 'kanban', label: 'Kanban', shortLabel: 'Kanban', Icon: KanbanSquare },
   { id: 'university', label: 'Universidad', shortLabel: 'Uni', Icon: GraduationCap },
   { id: 'gym', label: 'Gym', shortLabel: 'Gym', Icon: Dumbbell },

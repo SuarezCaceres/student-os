@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initialData } from '../../data/initialData';
 import { useChores } from '../../hooks/useChores';
@@ -107,21 +107,15 @@ describe('ChoresChart dentro de la tarjeta', () => {
     return <ChoresCard chores={chores} />;
   }
 
-  it('se despliega con «Ver tu semana» y se oculta con «Ocultar tu semana»', () => {
+  it('spec 015: se ve al abrir la tarjeta, sin ningún botón para abrirla ni cerrarla', () => {
     render(<Harness choreDays={history} />);
-    expect(screen.queryByTestId('chores-chart')).toBeNull();
-    const toggle = screen.getByRole('button', { name: 'Ver tu semana' });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(toggle);
-    expect(screen.getByRole('button', { name: 'Ocultar tu semana' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('chores-chart')).toBeTruthy();
     expect(screen.getByTestId('chores-best-day').textContent).toBe('Tu mejor día: Martes');
-    fireEvent.click(screen.getByRole('button', { name: 'Ocultar tu semana' }));
-    expect(screen.queryByTestId('chores-chart')).toBeNull();
+    expect(screen.queryByRole('button', { name: /tu semana/i })).toBeNull();
   });
 
-  it('un usuario nuevo ve el estado vacío al abrir su semana', () => {
+  it('un usuario nuevo ve el estado vacío de su semana al abrir, sin pulsar nada', () => {
     render(<Harness choreDays={[]} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ver tu semana' }));
     expect(screen.getByTestId('chores-chart-empty')).toBeTruthy();
   });
 });

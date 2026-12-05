@@ -95,7 +95,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         </div>
 
-        {/* Pestañas (escritorio y tablet); en movil las muestra la barra inferior */}
+        {/* Pestañas (escritorio y tablet); en movil las muestra la barra inferior.
+            Spec 015, 7 pestañas: las etiquetas inactivas se colapsan a solo icono bajo 1280 px (`nav-tabs-collapse`, index.css; el control
+            ya lo hace bajo 1024 px) porque 7 etiquetas no caben a 1024 px. Cada pestaña mide al menos 44 x 44 px; con iconos a 44 px
+            las 6 inactivas + la activa (~120 px) ocupan ~420 px de los ~490 px libres a 768 px. */}
         <nav className="hidden md:flex items-center min-w-0" aria-label="Navegación principal">
           <SegmentedControl
             options={desktopOptions}
@@ -104,7 +107,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             size="sm"
             collapseInactiveBelowLg
             ariaLabel="Vistas principales"
-            className="max-w-full"
+            className="max-w-full nav-tabs-collapse [&_[role=tab]]:min-h-[44px] [&_[role=tab]]:min-w-[44px]"
           />
         </nav>
 

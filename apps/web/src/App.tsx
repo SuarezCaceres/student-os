@@ -6,6 +6,7 @@ import { syncStore } from './sync/syncStore';
 import { useSyncedAppState } from './hooks/useSyncedAppState';
 import { useHasSynced } from './hooks/useHasSynced';
 import { useChores } from './hooks/useChores';
+import { useStartTab } from './hooks/useStartTab';
 import { isSyncConfigured } from './services/supabase';
 import { useAuthState } from './components/auth/useAuthState';
 import { SyncStatusBadge } from './components/sync/SyncStatusBadge';
@@ -33,6 +34,7 @@ import { Navbar } from './components/layout/Navbar';
 import type { NavTab } from './components/layout/Navbar';
 import { StatsHero } from './components/layout/StatsHero';
 import { OverviewBento } from './components/dashboard/OverviewBento';
+import { ChoresCard } from './components/dashboard/ChoresCard';
 import { KanbanBoard } from './components/kanban/KanbanBoard';
 import { UniversityView } from './components/university/UniversityView';
 import { GymTracker } from './components/gym/GymTracker';
@@ -1380,6 +1382,20 @@ export const App: React.FC = () => {
   const hasSynced = useHasSynced();
   const chores = useChores(state, setState, { syncReady: !isSyncConfigured() || hasSynced });
 
+  // Pestaña inicial (spec 015, C12): al cargar los quehaceres se abre «Quehaceres» una sola vez si queda algo pendiente hoy.
+  // `selectTab` marca que la persona ya eligio pestaña para no pisarla; los cambios automaticos (p. ej. al desactivar el gym) usan `setActiveTab`.
+  const { markNavigated } = useStartTab(
+    { ready: chores.ready, pendingCount: chores.summary.pendingCount, hard: chores.summary.hard },
+    () => setActiveTab('chores'),
+  );
+  const selectTab = useCallback(
+    (tab: NavTab) => {
+      markNavigated();
+      setActiveTab(tab);
+    },
+    [markNavigated],
+  );
+
   const handleRestoreState = useCallback((restored: AppState) => {
     setState(restored);
   }, [setState]);
@@ -1475,7 +1491,7 @@ export const App: React.FC = () => {
           text: `Quitaste tu entrenamiento del ${targetBlock.day} de tu horario. Ve a Gym para reprogramarlo o cambiar tu plan.`,
           actionLabel: 'Ir a Gym',
           onAction: () => {
-            setActiveTab('gym');
+            selectTab('gym');
             setGoogleActionBanner(null);
           },
         });
@@ -1520,7 +1536,7 @@ export const App: React.FC = () => {
         });
       }
     },
-    [isGoogleConnected, refreshGoogleCalendarWeek, setState, weekDates]
+    [isGoogleConnected, refreshGoogleCalendarWeek, selectTab, setState, weekDates]
   );
 
   const handleDeleteGoogleEvent = useCallback(
@@ -1587,7 +1603,7 @@ export const App: React.FC = () => {
             text: `Quitaste tu sesión de Gym${evWeekday ? ` del ${evWeekday}` : ''} esta semana. Ve a Gym para reprogramarla o ajustar tu horario fijo.`,
             actionLabel: 'Ir a Gym',
             onAction: () => {
-              setActiveTab('gym');
+              selectTab('gym');
               setGoogleActionBanner(null);
             },
           });
@@ -1605,7 +1621,7 @@ export const App: React.FC = () => {
         });
       }
     },
-    [isGoogleConnected, refreshGoogleCalendarWeek, setState, weekDates]
+    [isGoogleConnected, refreshGoogleCalendarWeek, selectTab, setState, weekDates]
   );
 
   const clearSingleGymDaySeriesFromMonday = useCallback(
@@ -2352,7 +2368,7 @@ export const App: React.FC = () => {
       {/* Top Navbar */}
       <Navbar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={selectTab}
         isDark={isDark}
         toggleTheme={toggleTheme}
         onOpenQuickAdd={(tab) => handleOpenQuickAdd(tab || 'university')}
@@ -2467,7 +2483,7 @@ export const App: React.FC = () => {
                     todayDateIso={getLocalIsoDate()}
                     missingGymScheduleCount={missingScheduledGymDays.length}
                     onOpenQuickAddWithTab={(tab) => handleOpenQuickAdd(tab)}
-                    onNavigateTab={setActiveTab}
+                    onNavigateTab={selectTab}
                   />
                 }
                 state={visibleState}
@@ -2478,19 +2494,20 @@ export const App: React.FC = () => {
                 todayDateIso={getLocalIsoDate()}
                 attendanceLogs={state.gymAttendanceLogs}
                 missingScheduledGymDays={missingScheduledGymDays}
-                onNavigateTab={setActiveTab}
+                onNavigateTab={selectTab}
                 onToggleGymSet={handleToggleGymSet}
                 onUpdateUniStatus={handleUpdateUniStatus}
                 onUpdateAssignment={handleUpdateAssignment}
                 onUpdateKanbanStatus={handleUpdateKanbanStatus}
                 onOpenQuickAdd={handleOpenQuickAdd}
                 onHabitsChange={handleHabitsChange}
-                chores={chores}
                 onSaveReflection={handleSaveReflection}
                 onRestoreState={handleRestoreState}
               />
             </>
           )}
+
+          {activeTab === 'chores' && <ChoresCard chores={chores} />}
 
           {activeTab === 'kanban' && (
             <KanbanBoard
@@ -2573,7 +2590,7 @@ export const App: React.FC = () => {
               gymRoutines={state.gymRoutines}
               weeklyReflections={state.weeklyReflections}
               onSaveReflection={handleSaveReflection}
-              onNavigateTab={setActiveTab}
+              onNavigateTab={selectTab}
             />
           )}
         </div>

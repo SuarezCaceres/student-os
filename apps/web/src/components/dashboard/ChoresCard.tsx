@@ -1,36 +1,42 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { CalendarRange, CloudRain, History, ListChecks, Plus, SlidersHorizontal, Undo2 } from 'lucide-react';
-import type { ChoreHardReason } from '../../types';
+import { CloudRain, History, Plus, SlidersHorizontal, Undo2 } from 'lucide-react';
 import type { UseChoresResult } from '../../hooks/useChores';
-import { CHORE_HARD_REASON_LABELS } from '../../utils/chores';
+import type { ChoreDayItem } from '../../utils/chores';
+import { choreColorAt } from '../../utils/choreVisuals';
+import { ChoreResolvedSections } from './ChoreResolvedSections';
 import { ChoreSwipeList } from './ChoreSwipeList';
+import type { ResolveTarget } from './choreListTypes';
+import { ChoresOffline, ChoresSkeleton } from './ChoresCardStates';
 import { ChoresChart } from './ChoresChart';
 import { ChoresEditor } from './ChoresEditor';
+import { ChoresHardPanel } from './ChoresHardPanel';
 import { ChoresHistory } from './ChoresHistory';
 
 export interface ChoresCardProps {
-  /** Estado y acciones de los quehaceres (`useChores`), que `App` pasa por `OverviewBento`. */
+  /** Estado y acciones de los quehaceres (`useChores`), que `App` pasa a la pestaña «Quehaceres». */
   chores: UseChoresResult;
 }
 
 /** Tiempo de espera de la primera sincronización antes de dejar de mostrar el esqueleto. */
 const SYNC_WAIT_MS = 8_000;
 
-const HARD_REASONS = Object.keys(CHORE_HARD_REASON_LABELS) as ChoreHardReason[];
-
+/**
+ * Contenido de la pestaña «Quehaceres» (spec 015), de arriba abajo: encabezado, gráfica «Tu semana» (siempre visible),
+ * mensaje y barra de meta, «Hoy no puedo», pendientes y secciones de resueltos. Todo se deriva de `summary`: aquí no hay
+ * lógica de metas ni de estados, solo presentación y el anuncio `aria-live` de cada cambio.
+ */
 export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
   const { ready, summary, stats, history, today } = chores;
-  const chartId = useId();
-  const listId = `${chartId}-list`;
-  // La eleccion manual (o marcar algo) vale solo para el dia en que se hizo: al cambiar de dia vuelve a automatico.
-  const [override, setOverride] = useState<{ day: string; open: boolean } | null>(null);
-  const listOverride = override && override.day === today ? override.open : null;
-  const setListOverride = (open: boolean) => setOverride({ day: today, open });
+  const baseId = useId();
+  const listId = `${baseId}-list`;
+  const headingId = `${baseId}-pending`;
   const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const [isChartOpen, setIsChartOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  // Estable: ModalShell reengancha su efecto (y roba el foco) si `onClose` cambia en cada render.
+  // «No cumplidos» se abre sola al marcar uno (para poder elegir el motivo) y se puede volver a plegar.
+  const [skippedOpen, setSkippedOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
   const [waitedTooLong, setWaitedTooLong] = useState(false);
+  // Estable: ModalShell reengancha su efecto (y roba el foco) si `onClose` cambia en cada render.
   const closeEditor = useCallback(() => setIsEditorOpen(false), []);
 
   // Sin red o con la API caída `ready` puede tardar indefinidamente: tras un tiempo se explica en vez de seguir cargando.
@@ -41,68 +47,45 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
     return () => clearTimeout(timer);
   }, [ready]);
 
-  if (!ready && waitedTooLong) {
-    return (
-      <div className="t-card p-6" data-testid="chores-offline">
-        <h3 className="text-base font-medium text-[var(--ink)]">Quehaceres</h3>
-        <p role="status" className="text-[13px] text-[var(--muted)] mt-2">
-          Sin conexión: tus quehaceres aparecerán cuando se sincronice tu cuenta
-        </p>
-      </div>
-    );
-  }
+  if (!ready) return waitedTooLong ? <ChoresOffline /> : <ChoresSkeleton />;
 
-  if (!ready) {
-    return (
-      <div
-        className="t-card p-6"
-        role="status"
-        aria-busy="true"
-        aria-label="Cargando quehaceres"
-        data-testid="chores-skeleton"
-      >
-        <div className="h-5 w-32 rounded-full bg-[var(--surface-2)] motion-safe:animate-pulse" />
-        <div className="h-3 w-48 rounded-full bg-[var(--surface-2)] mt-2 motion-safe:animate-pulse" />
-        <div className="mt-6 space-y-4">
-          {[0, 1, 2, 3].map((n) => (
-            <div key={n} className="h-5 rounded-full bg-[var(--surface-2)] motion-safe:animate-pulse" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  const { applicableCount, completedCount, hard, goal, status } = summary;
+  const { applicableCount, completedCount, pendingCount, hard, goal, status } = summary;
   const total = Math.max(applicableCount, completedCount);
   const showBar = !hard && applicableCount > 0;
   // Con todos los niveles alcanzados (`goal` nulo) la barra queda llena; nunca se divide entre cero.
   const percent = goal === null ? 100 : Math.min(100, Math.round((completedCount / Math.max(1, goal)) * 100));
   const reached = status === 'level' || status === 'all-done';
 
-  // Destacada mientras falte meta por cumplir (arriba del resumen, ancha y con acento): hay quehaceres por hacer y
-  // aun queda un nivel mas alto por alcanzar. Sin niveles configurados, mientras quede algun quehacer.
-  // Un dia dificil o sin quehaceres no se destaca: no se presiona a nadie.
-  const goalPending = goal === null ? summary.level === null : (summary.remaining ?? 0) > 0;
-  // Sin quehaceres pendientes (todos cumplidos o no cumplidos) ya no hay nada que destacar.
-  const featured = !hard && applicableCount > 0 && !summary.allResolved && goalPending;
-  // Meta cumplida al cargar: la lista queda plegada (franja compacta). Si la persona esta marcando en este
-  // momento no se pliega sola, para que pueda deshacer un error; en un dia dificil tampoco se pliega.
-  const collapsedByDefault = !hard && applicableCount > 0 && !featured;
-  const listOpen = listOverride ?? !collapsedByDefault;
+  const pending = summary.items.filter((item) => item.state === 'pending');
+  const done = summary.items.filter((item) => item.state === 'done');
+  const skipped = summary.items.filter((item) => item.state === 'skipped');
+  // El color sale de la posición en la lista COMPLETA, no en la de hoy: no cambia de un día a otro.
+  const position = new Map(chores.chores.map((chore, index) => [chore.id, index]));
+  const colorOf = (choreId: string) => choreColorAt(position.get(choreId) ?? 0);
+
+  const resolve = (item: ChoreDayItem, next: ResolveTarget) => {
+    const { id, name } = item.chore;
+    if (next === 'done') {
+      chores.setDone(id, true);
+    } else {
+      chores.setSkipped(id, true);
+      setSkippedOpen(true);
+    }
+    setAnnouncement(`${name}: pasó a ${next === 'done' ? 'Cumplidos hoy' : 'No cumplidos'}`);
+  };
+
+  const undo = (item: ChoreDayItem) => {
+    const { id, name } = item.chore;
+    if (item.state === 'done') chores.setDone(id, false);
+    else chores.setSkipped(id, false);
+    setAnnouncement(`${name}: de nuevo pendiente`);
+  };
 
   return (
-    <div
-      className={`t-card flex flex-col ${
-        featured
-          ? 'p-6 sm:p-7 border-[var(--action)] bg-[color-mix(in_oklab,var(--action)_6%,var(--surface))] shadow-[0_0_0_3px_color-mix(in_oklab,var(--action)_16%,transparent)]'
-          : 'p-6'
-      }`}
-      data-testid="chores-card"
-      data-featured={featured ? 'true' : 'false'}
-    >
+    <div className="t-card flex flex-col p-6" data-testid="chores-card">
       <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-[var(--line)]">
         <div className="min-w-0">
-          <h3 className={`font-medium text-[var(--ink)] ${featured ? 'text-xl tracking-[-0.02em]' : 'text-base'}`}>Quehaceres</h3>
+          <h3 className="text-base font-medium text-[var(--ink)]">Quehaceres</h3>
           <p className="text-[13px] text-[var(--muted)] mt-0.5">{summary.dayOfWeek} · reinicio diario</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -126,9 +109,13 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
         </div>
       </div>
 
+      <div className="pt-4 pb-4 border-b border-[var(--line)]">
+        <ChoresChart stats={stats} />
+      </div>
+
       <p
         aria-live="polite"
-        className={`text-[15px] font-medium mt-3.5 ${hard ? 'text-[var(--ink)]' : reached ? 'text-[var(--ok)]' : 'text-[var(--ink)]'}`}
+        className={`text-[15px] font-medium mt-3.5 ${reached ? 'text-[var(--ok)]' : 'text-[var(--ink)]'}`}
         data-testid="chores-message"
       >
         {summary.message}
@@ -150,26 +137,7 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
         </div>
       )}
 
-      {hard && (
-        <div className="mt-3 rounded-[12px] bg-[var(--surface-2)] p-3.5" data-testid="chores-hard-panel">
-          <p className="text-[13px] text-[var(--muted)]" id={`${chartId}-reason`}>
-            ¿Quieres contar qué pasó? Es opcional.
-          </p>
-          <div role="group" aria-labelledby={`${chartId}-reason`} className="flex flex-wrap gap-2 mt-2">
-            {HARD_REASONS.map((reason) => (
-              <button
-                key={reason}
-                type="button"
-                aria-pressed={summary.reason === reason}
-                onClick={() => chores.markHardDay(summary.reason === reason ? undefined : reason)}
-                className={`t-btn px-3.5 text-[13px] ${summary.reason === reason ? 't-btn-primary' : 't-btn-secondary'}`}
-              >
-                {CHORE_HARD_REASON_LABELS[reason]}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {hard && <ChoresHardPanel reason={summary.reason} onReason={chores.markHardDay} />}
 
       {applicableCount === 0 ? (
         !hard && (
@@ -180,9 +148,32 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
             </button>
           </div>
         )
-      ) : !listOpen ? null : (
-        <ChoreSwipeList chores={chores} id={listId} onInteract={() => setListOverride(true)} />
+      ) : (
+        <>
+          <h4 id={headingId} tabIndex={-1} className="mt-5 text-[15px] font-medium text-[var(--ink)] outline-none">
+            Pendientes
+          </h4>
+          {/* Siempre montada: sin pendientes no pinta nada, pero su efecto es el que lleva el foco al encabezado. */}
+          <ChoreSwipeList items={pending} colorOf={colorOf} listId={listId} headingId={headingId} onResolve={resolve} />
+          {pendingCount === 0 && (
+            <p className="mt-2 text-[14px] text-[var(--muted)]" data-testid="chores-nothing-pending">
+              No te queda nada pendiente hoy.
+            </p>
+          )}
+          <ChoreResolvedSections
+            done={done}
+            skipped={skipped}
+            skippedOpen={skippedOpen}
+            onSkippedOpenChange={setSkippedOpen}
+            onUndo={undo}
+            onReason={(item, reason) => chores.setSkipReason(item.chore.id, reason)}
+          />
+        </>
       )}
+
+      <div aria-live="polite" className="sr-only" data-testid="chores-announcement">
+        {announcement}
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {hard ? (
@@ -196,50 +187,20 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
             <span>Hoy no puedo</span>
           </button>
         )}
-        <div className="flex flex-wrap items-center gap-2 ml-auto">
-          {applicableCount > 0 && (
-            <button
-              type="button"
-              aria-expanded={listOpen}
-              aria-controls={listId}
-              onClick={() => setListOverride(!listOpen)}
-              className="t-btn t-btn-ghost px-3 text-[13px]"
-            >
-              <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{listOpen ? 'Ocultar quehaceres' : 'Ver quehaceres'}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            aria-expanded={isHistoryOpen}
-            aria-controls={`${chartId}-history`}
-            onClick={() => setIsHistoryOpen((open) => !open)}
-            className="t-btn t-btn-ghost px-3 text-[13px]"
-          >
-            <History className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isHistoryOpen ? 'Ocultar historial' : 'Ver historial'}</span>
-          </button>
-          <button
-            type="button"
-            aria-expanded={isChartOpen}
-            aria-controls={`${chartId}-chart`}
-            onClick={() => setIsChartOpen((open) => !open)}
-            className="t-btn t-btn-ghost px-3 text-[13px]"
-          >
-            <CalendarRange className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isChartOpen ? 'Ocultar tu semana' : 'Ver tu semana'}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-expanded={isHistoryOpen}
+          aria-controls={`${baseId}-history`}
+          onClick={() => setIsHistoryOpen((open) => !open)}
+          className="t-btn t-btn-ghost px-3 text-[13px] ml-auto"
+        >
+          <History className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{isHistoryOpen ? 'Ocultar historial' : 'Ver historial'}</span>
+        </button>
       </div>
 
-      {isChartOpen && (
-        <div id={`${chartId}-chart`} className="mt-4 pt-4 border-t border-[var(--line)]">
-          <ChoresChart stats={stats} />
-        </div>
-      )}
-
       {isHistoryOpen && (
-        <div id={`${chartId}-history`} className="mt-4 pt-4 border-t border-[var(--line)]">
+        <div id={`${baseId}-history`} className="mt-4 pt-4 border-t border-[var(--line)]">
           <ChoresHistory history={history} today={today} />
         </div>
       )}
