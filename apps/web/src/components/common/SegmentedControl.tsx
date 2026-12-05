@@ -17,6 +17,8 @@ export interface SegmentedControlProps<T extends string> {
   ariaLabel: string;
   fullWidth?: boolean;
   size?: 'sm' | 'md';
+  /** Bajo 1024 px las pestañas inactivas muestran solo el icono (su texto sigue disponible para lectores de pantalla). */
+  collapseInactiveBelowLg?: boolean;
   className?: string;
 }
 
@@ -27,6 +29,7 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   fullWidth = false,
   size = 'md',
+  collapseInactiveBelowLg = false,
   className = '',
 }: SegmentedControlProps<T>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -118,7 +121,9 @@ export function SegmentedControl<T extends string>({
                 <span className="hidden sm:inline">{opt.label}</span>
               </>
             ) : (
-              <span>{opt.label}</span>
+              <span className={collapseInactiveBelowLg && opt.icon && !isActive ? 'max-lg:sr-only' : undefined}>
+                {opt.label}
+              </span>
             )}
             {opt.badge !== undefined && (
               <span

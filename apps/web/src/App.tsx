@@ -2369,7 +2369,7 @@ export const App: React.FC = () => {
       {logoutPhase === 'saving' && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-[13px] text-[var(--ink)] shadow-lg"
+          className="fixed bottom-[var(--bottom-bar-h)] md:bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-[13px] text-[var(--ink)] shadow-lg"
         >
           Guardando tus cambios antes de salir…
         </div>
@@ -2578,7 +2578,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* Pie: legal (requisito de Google) y cuenta en la nube (solo se muestra con la nube configurada) */}
-      <footer className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 md:pb-10 lg:px-8">
+      <footer className="mx-auto max-w-7xl px-4 pb-[var(--bottom-bar-h)] pt-6 sm:px-6 md:pb-10 lg:px-8">
         <div className="flex flex-col gap-4 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center sm:justify-between">
           <LegalLinks />
           <AccountPanel onAccountDeleted={finishLogout} onClearLocalData={resetState} />

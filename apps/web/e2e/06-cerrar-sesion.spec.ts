@@ -12,6 +12,7 @@ import {
   syncRecordsOf,
   userKey,
   waitSynced,
+  clickLogout,
   type TestSession,
 } from './support/harness';
 
@@ -38,7 +39,6 @@ async function addTask(page: Page, title: string): Promise<void> {
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
 }
 
-const logoutButton = (page: Page) => page.getByRole('button', { name: 'Cerrar sesión' }).first();
 const landingButton = (page: Page) => page.getByRole('button', { name: /Continuar con Google/i }).first();
 
 test.describe('6. cerrar sesion y cuentas nuevas', () => {
@@ -49,7 +49,7 @@ test.describe('6. cerrar sesion y cuentas nuevas', () => {
 
     // Se escribe y se sale al instante: el cambio aun esta esperando al debounce del motor.
     await addTask(page, task);
-    await logoutButton(page).click();
+    await clickLogout(page);
     await expect(landingButton(page)).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => serverHas(session.userId, 'kanban', task), { timeout: 15_000 }).toBe(true);
 
@@ -72,7 +72,7 @@ test.describe('6. cerrar sesion y cuentas nuevas', () => {
 
     await context.setOffline(true);
     await addTask(page, task);
-    await logoutButton(page).click();
+    await clickLogout(page);
 
     const dialog = page.getByRole('dialog', { name: /Hay cambios sin guardar en tu cuenta/ });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
@@ -88,7 +88,7 @@ test.describe('6. cerrar sesion y cuentas nuevas', () => {
     await expect(page.getByRole('heading', { name: task })).toBeVisible();
 
     // Cerrar igualmente: sale y lo que no se pudo subir no esta en el servidor.
-    await logoutButton(page).click();
+    await clickLogout(page);
     await page.getByRole('dialog').getByRole('button', { name: 'Cerrar sesión de todos modos' }).click();
     await expect(landingButton(page)).toBeVisible({ timeout: 30_000 });
     expect(await serverHas(session.userId, 'kanban', task)).toBe(false);
@@ -98,7 +98,7 @@ test.describe('6. cerrar sesion y cuentas nuevas', () => {
   test('6c. con conexion y sin cambios pendientes sale directo, sin aviso', async ({ browser }) => {
     const session = await sessionFor(userKey('s6c'));
     const { context, page } = await openDevice(browser, session);
-    await logoutButton(page).click();
+    await clickLogout(page);
     await expect(landingButton(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('dialog', { name: /Hay cambios sin guardar/ })).toHaveCount(0);
     await context.close();
