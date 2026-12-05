@@ -1,23 +1,13 @@
 import React, { useState } from 'react';
-import {
-  Trash2,
-  ArrowRight,
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Flag,
-  Hourglass,
-  Plus,
-  GripVertical,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
-import type { KanbanItem, KanbanStatus, Priority, KanbanChecklistItem } from '../../types';
+import { ArrowRight, ArrowLeft, CheckCircle2, Clock, Flag, Hourglass, GripVertical } from 'lucide-react';
+import type { KanbanItem, KanbanStatus, Priority } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../utils/kanbanOptions';
 import { CategoryBadge, PriorityBadge } from './KanbanBadges';
 import { KanbanCardMenu } from './KanbanCardMenu';
+import { KanbanAssignees } from './KanbanAssignees';
 import { KanbanFieldSelect } from './KanbanFieldSelect';
+import { KanbanSubtasks } from './KanbanSubtasks';
 
 export interface KanbanCardProps {
   item: KanbanItem;
@@ -44,8 +34,6 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
   onDeleteItem,
   onUpdateItem,
 }) => {
-  const [showChecklist, setShowChecklist] = useState(false);
-  const [newSubtaskText, setNewSubtaskText] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   // Qué desplegables o menús están abiertos. Mientras haya uno, la tarjeta no se arrastra y sube de capa (spec 016, C6).
   const [openPopovers, setOpenPopovers] = useState<Record<string, boolean>>({});
@@ -57,42 +45,6 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
   const handleStatusChange = (next: KanbanStatus) => {
     if (next === 'done') triggerConfetti();
     onUpdateStatus(item.id, next);
-  };
-
-  const checklist = item.checklist || [];
-  const totalSubtasks = checklist.length;
-  const doneSubtasks = checklist.filter((s) => s.done).length;
-  const progressPercent = totalSubtasks > 0 ? Math.round((doneSubtasks / totalSubtasks) * 100) : 0;
-
-  const handleToggleSubtask = (subtaskId: string) => {
-    const updatedChecklist = checklist.map((s) =>
-      s.id === subtaskId ? { ...s, done: !s.done } : s
-    );
-    onUpdateItem({ ...item, checklist: updatedChecklist });
-  };
-
-  const handleAddSubtask = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newSubtaskText.trim();
-    if (!trimmed) return;
-
-    const newSubtask: KanbanChecklistItem = {
-      id: `sub-${Date.now()}`,
-      text: trimmed,
-      done: false,
-    };
-
-    onUpdateItem({
-      ...item,
-      checklist: [...checklist, newSubtask],
-    });
-    setNewSubtaskText('');
-    setShowChecklist(true);
-  };
-
-  const handleDeleteSubtask = (subtaskId: string) => {
-    const updatedChecklist = checklist.filter((s) => s.id !== subtaskId);
-    onUpdateItem({ ...item, checklist: updatedChecklist });
   };
 
   return (
@@ -177,113 +129,15 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
         />
       </div>
 
-      {/* Subtasks Progress Bar & Toggle */}
-      {totalSubtasks > 0 ? (
-        <div className="mt-3">
-          <button
-            type="button"
-            onClick={() => setShowChecklist((prev) => !prev)}
-            aria-expanded={showChecklist}
-            className="w-full min-h-[38px] flex items-center justify-between gap-2 text-[13px] font-medium text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span>Subtareas</span>
-              <span className="t-num text-[var(--ink)]">
-                {doneSubtasks}/{totalSubtasks}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1 t-num">
-              <span>{progressPercent}%</span>
-              {showChecklist ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </span>
-          </button>
+      <KanbanSubtasks
+        checklist={item.checklist ?? []}
+        onChange={(checklist) => onUpdateItem({ ...item, checklist })}
+      />
 
-          <div className="w-full h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden mt-1">
-            <div
-              className="h-full rounded-full transition-[width] duration-200"
-              style={{
-                width: `${progressPercent}%`,
-                backgroundColor: progressPercent === 100 ? 'var(--ok)' : 'var(--action)',
-              }}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="mt-2">
-          <button
-            type="button"
-            onClick={() => setShowChecklist((prev) => !prev)}
-            aria-expanded={showChecklist}
-            className="inline-flex items-center gap-1.5 min-h-[38px] text-[13px] font-medium text-[var(--muted)] hover:text-[var(--action)] transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{showChecklist ? 'Ocultar subtareas' : 'Agregar subtareas'}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Expandable Subtasks (clean top border, no nested box) */}
-      {showChecklist && (
-        <div className="border-t border-[var(--line)] pt-3 mt-3 space-y-2">
-          {checklist.map((sub) => (
-            <div
-              key={sub.id}
-              className="flex items-center justify-between gap-2 min-h-[38px]"
-            >
-              <label className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer py-1 text-[14px]">
-                <input
-                  type="checkbox"
-                  checked={sub.done}
-                  onChange={() => handleToggleSubtask(sub.id)}
-                  className="m-check"
-                />
-                <span
-                  className={
-                    sub.done
-                      ? 'line-through text-[var(--muted)] break-words'
-                      : 'text-[var(--ink)] break-words'
-                  }
-                >
-                  {sub.text}
-                </span>
-              </label>
-
-              <button
-                type="button"
-                onClick={() => handleDeleteSubtask(sub.id)}
-                className="t-btn t-btn-ghost t-btn-icon text-[var(--muted)] hover:text-[var(--danger)] shrink-0"
-                aria-label={`Eliminar subtarea: ${sub.text}`}
-                title="Eliminar subtarea"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-
-          <form onSubmit={handleAddSubtask} className="flex items-center gap-2 pt-1">
-            <input
-              type="text"
-              placeholder="Escribe una subtarea..."
-              value={newSubtaskText}
-              onChange={(e) => setNewSubtaskText(e.target.value)}
-              className="t-input min-h-[44px] py-2 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={!newSubtaskText.trim()}
-              className="t-btn t-btn-secondary t-btn-icon shrink-0"
-              aria-label="Sumar subtarea"
-              title="Sumar subtarea"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-      )}
+      <KanbanAssignees
+        assignees={item.assignees}
+        onChange={(assignees) => onUpdateItem({ ...item, assignees })}
+      />
 
       {/* Card Footer: Date & Stage Movement */}
       <div className="pt-3 mt-3 border-t border-[var(--line)] flex items-center justify-between gap-2">

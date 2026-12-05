@@ -166,3 +166,27 @@ describe('KanbanCard: menú «⋯» (spec 016, C9)', () => {
     expect(onDeleteItem).toHaveBeenCalledExactlyOnceWith('k-1');
   });
 });
+
+describe('KanbanCard: subtareas y asignados llegan a onUpdateItem (spec 016, C7 y C8)', () => {
+  it('añadir una persona guarda la tarea con `assignees` y no toca la prioridad', () => {
+    const { item, onUpdateItem } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir persona' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre de la persona' }), { target: { value: 'Chloe' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir persona' }));
+    expect(onUpdateItem).toHaveBeenCalledExactlyOnceWith({ ...item, assignees: ['Chloe'] });
+  });
+
+  it('quitar a la última persona deja la tarea sin la clave `assignees` con valor', () => {
+    const { onUpdateItem } = setup({ assignees: ['Chloe'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar a Chloe' }));
+    expect(onUpdateItem.mock.calls[0][0].assignees).toBeUndefined();
+  });
+
+  it('marcar una subtarea guarda la lista nueva', () => {
+    const checklist = [{ id: 's1', text: 'Redactar', done: false }];
+    const { item, onUpdateItem } = setup({ checklist });
+    fireEvent.click(screen.getByRole('button', { name: 'Subtareas: 0 de 1, 0%' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Redactar' }));
+    expect(onUpdateItem).toHaveBeenCalledExactlyOnceWith({ ...item, checklist: [{ id: 's1', text: 'Redactar', done: true }] });
+  });
+});
