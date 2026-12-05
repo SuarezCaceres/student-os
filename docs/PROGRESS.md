@@ -17,6 +17,12 @@
 - **Pendiente:** que el humano lo vea en un móvil real. Decisión de diseño por si no gusta: con la meta cumplida la franja sigue arriba (no vuelve a su sitio antiguo).
 - **Problemas:** mi primera aserción «empieza dentro de la primera pantalla» pasaba aunque en móvil la tarjeta apenas asomaba bajo el saludo; se endureció a «el primer quehacer queda por encima de la barra inferior».
 
+## 2026-12-05 · Claude Code · docs/013-hecho
+- **Hecho:** el humano fusionó el PR #26 (spec 013) en la rama principal. Funcionalidad 013 → `hecho` en `features.json` y fuera de «En curso» en `TASKS.md`. Stack simulado apagado (`stack.mjs --clean`).
+- **Verificación:** solo documentación; el código ya pasó `./scripts/check.sh` completo en el PR #26.
+- **Pendiente:** prueba en un móvil real (Safari/iOS: desenfoque, teclado virtual, área segura); si algo falla, abrir una tarea. Borrar la rama remota `feat/013-liquid-glass-navegacion` (solo con tu confirmación).
+- **Problemas:** ninguno.
+
 ## 2026-12-05 · Claude Code · feat/013-liquid-glass-navegacion
 - **Hecho:** spec 013 (aprobada) y plan (aprobado). Tokens `--glass-*` y clase `.glass` en `index.css` (fallback opaco sin `backdrop-filter` y con `prefers-reduced-transparency`); `Navbar` partido en `TopBar`, `BottomTabBar`, `ProfileMenu`, `navTabs.ts` y `useHideOnTextFocus.ts`; píldora superior flotante, barra inferior flotante en móvil, menú de perfil en portal (tema, restaurar datos, portal, semana y cerrar sesión). Márgenes en `App.tsx` (pie, aviso de cierre) y `RestTimerFloating` según `--bottom-bar-h`. Pruebas: `glassTokens.test.ts` (contraste), `Navbar.test.tsx`, `ProfileMenu.test.tsx` y E2E `08-navegacion-glass` (10 pruebas). `02-login` y `06-cerrar-sesion` usan el ayudante `clickLogout` porque «Cerrar sesión» ahora vive en el menú. Revisión independiente (skill `revisor`): sin bloqueantes; corregidos `aria-haspopup` incorrecto, el orden de foco al salir con Tab y el cierre del menú por `resize` de la barra de direcciones.
 - **Verificación:** `./scripts/check.sh` completo pasa con `E2E_PORT_OFFSET=700` (lint, tipos, unitarias, integración y 47 E2E). Sin dependencias nuevas; sin cambios en `src/sync/`, API, `shared` ni cuenta.
