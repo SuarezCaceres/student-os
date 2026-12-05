@@ -192,6 +192,26 @@
         { "id": "C14", "descripcion": "Quehaceres, historial y dias dificiles se conservan al cerrar sesion y entrar desde otro dispositivo", "pasa": true },
         { "id": "C15", "descripcion": "Un usuario que marca quehaceres no afecta a otro usuario", "pasa": true }
       ]
+    },
+    {
+      "id": "013",
+      "nombre": "liquid-glass-navegacion",
+      "spec": "docs/specs/013-liquid-glass-navegacion/spec.md",
+      "estado": "spec",
+      "criterios": [
+        { "id": "C1", "descripcion": "En movil la barra superior es una pildora separada de los bordes con marca y Agregar, sin tema, restaurar ni cerrar sesion directos", "pasa": false },
+        { "id": "C2", "descripcion": "En movil la navegacion inferior es una pildora flotante con una pestana por seccion, la activa con aria-current y resaltada, y botones de al menos 44x44 px", "pasa": false },
+        { "id": "C3", "descripcion": "Con el gym activado hay 6 pestanas en la barra inferior; con el gym desactivado hay 5 y no existe Gym en ninguna barra", "pasa": false },
+        { "id": "C4", "descripcion": "En escritorio (768 px o mas) la barra superior es una pildora flotante con pestanas segmentadas y no hay barra inferior", "pasa": false },
+        { "id": "C5", "descripcion": "El avatar abre el menu de perfil con nombre, correo, tema, restaurar datos, portal y cerrar sesion; se cierra con Escape o al pulsar fuera y devuelve el foco al avatar", "pasa": false },
+        { "id": "C6", "descripcion": "Cerrar sesion desde el menu de perfil arranca el mismo flujo de cierre de hoy sin tocar el motor de sync", "pasa": false },
+        { "id": "C7", "descripcion": "Al llegar al final de la pagina el ultimo contenido queda sobre la barra inferior (con area segura) y el primero no queda tapado por la barra superior", "pasa": false },
+        { "id": "C8", "descripcion": "Sin backdrop-filter o con prefers-reduced-transparency las barras y el menu usan fondo opaco con el mismo contraste", "pasa": false },
+        { "id": "C9", "descripcion": "En tema claro y oscuro el texto de las barras cumple 4.5:1 y los iconos y el foco 3:1 sobre el peor fondo posible", "pasa": false },
+        { "id": "C10", "descripcion": "Con prefers-reduced-motion no hay animaciones de movimiento al cambiar de pestana ni al abrir el menu", "pasa": false },
+        { "id": "C11", "descripcion": "En 320, 360, 390, 768, 1024 y 1440 px no hay desplazamiento horizontal ni controles de navegacion recortados", "pasa": false },
+        { "id": "C12", "descripcion": "No hay dependencias nuevas ni cambios en src/sync y las pruebas E2E existentes siguen pasando en movil y escritorio", "pasa": false }
+      ]
     }
   ]
 }
