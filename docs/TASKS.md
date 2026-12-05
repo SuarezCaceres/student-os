@@ -5,6 +5,7 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
+- [ ] **Specs 014 y 015 en revisión** (rama `feat/014-quehaceres-deslizables`, un solo PR): quehaceres como tarjetas deslizables con icono (014) y su propia pestaña «Quehaceres» con pendientes primero y resueltos en secciones plegables (015). `check.sh` completo pasa. **Al desplegar: API antes que la web** (014 añade `icon` y `skipped` al contrato). Pendiente del humano: probarlo en un móvil real (Safari/iOS: gesto de deslizar y «atrás» desde el borde) y fusionar. Decisión tuya abierta: el caso límite «quehacer borrado mientras está resuelto» (su fila desaparece de las secciones; ver notas del cierre en la spec 015). Criterios 014 C4, C5 y C9 siguen en `pasa: false` porque la 015 los reemplaza a propósito.
 - [ ] **Spec 010 en revisión** (rama `feat/010-entorno-de-trabajo-por-usuario`, PR apilado sobre la 009): C2 y C5 a C9 con prueba; C1 es manual y espera a producción (A3) y a la verificación de Google (A4).
 - [ ] **Spec 009 en revisión** (rama `feat/009-login-google-calendar-automatico`, sin subir) · agente + humano. Código completo; falta la revisión final y el PR. **No fusionar hasta que producción (A3) esté configurada.**
 

@@ -85,3 +85,10 @@ Algunas pruebas de la 012, la 013 y la PR de quehaceres destacados asumen que la
 - 🧭 **Cumplidos plegados por defecto:** solo «No cumplidos» se abre al marcar uno.
 - 🧭 **Posición de la pestaña:** justo después de «Resumen» (segunda).
 - **Pestaña inicial mientras cargan los quehaceres:** se queda en «Resumen» y salta una vez a «Quehaceres» si hay pendientes (puede verse un cambio breve). La alternativa es esperar a que carguen antes de mostrar nada.
+
+## Notas del cierre (2026-12-05)
+- **Regla añadida en el plan, no pedida en la spec:** con un día difícil («Hoy no puedo») la app **no** salta a «Quehaceres» al iniciar sesión (no se presiona a nadie). Cubierta por `chooseStartTab` y `useStartTab`.
+- **La pestaña inicial espera a la primera sincronización** (`hasSynced`): con la caché local el estado de hoy puede estar desactualizado (p. ej. todo ya resuelto en otro dispositivo). Sin red no se decide y la app se queda en «Resumen».
+- **Caso límite NO implementado:** «quehacer borrado o renombrado mientras está resuelto». Hoy la fila resuelta de un quehacer **borrado** o que ya no aplica hoy desaparece de «Cumplidos hoy» (y de «No cumplidos»), aunque el contador sí lo cuenta (comportamiento heredado de las specs 012 y 014). Implementarlo exige exponer esas filas desde `summarizeChoreDay` (campo nuevo) y ocultarles «Deshacer». Queda como tarea de seguimiento a decisión del humano.
+- **Criterios de la spec 014 que esta spec reemplaza a propósito:** C4 (tarjeta verde con check), C5 (tarjeta gris con motivos en la misma tarjeta) y C9 (deslizar en sentido contrario para deshacer). Siguen en `pasa: false` en `features.json` porque su texto ya no describe el producto; los cubren C4, C5, C6 y C8 de esta spec.
+- **Menor:** «una sola vez» vale por carga de página: cerrar sesión y volver a entrar sin recargar conserva la pestaña anterior.

@@ -1,6 +1,6 @@
 # Plan · 014 · Quehaceres deslizables con ilustración y motivo
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobado** por el humano el 2026-12-05 e implementado en `feat/014-quehaceres-deslizables` (apilado con la spec 015, que cambia su disposición: ver `docs/specs/015-pestana-quehaceres/`)
 > Spec aprobada por el humano el 2026-12-05 con mis elecciones 🧭 por defecto: umbral del 35 %, solo las cuatro opciones de motivo, dos columnas en escritorio y rama apilada sobre el PR #28.
 
 ## Enfoque

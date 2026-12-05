@@ -316,6 +316,16 @@ test.describe('9. quehaceres deslizables', () => {
 
       const outside = await card(a.page).evaluate((el, vw) => Array.from(el.querySelectorAll('[data-testid="chore-card"], [data-testid="chore-resolved-row"]')).filter((c) => c.getBoundingClientRect().right > vw + 0.5).length, width);
       expect(outside, `tarjetas o filas fuera de pantalla a ${width} px`).toBe(0);
+
+      // En móvil, al llegar al final de la pestaña (con las secciones desplegadas) el último contenido queda sobre la barra inferior.
+      if (width < 768) {
+        await a.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await a.page.waitForTimeout(150);
+        const bar = (await a.page.getByRole('navigation', { name: 'Navegación móvil' }).locator('.glass').first().boundingBox())!;
+        const last = (await a.page.locator('footer > div').last().boundingBox())!;
+        expect(last.y + last.height, `el final de la pestaña queda sobre la barra inferior a ${width} px`).toBeLessThanOrEqual(bar.y);
+        await a.page.evaluate(() => window.scrollTo(0, 0));
+      }
     }
     await a.page.setViewportSize({ width: 1440, height: 960 });
   });

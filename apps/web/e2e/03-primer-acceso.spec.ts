@@ -65,6 +65,8 @@ test.describe('3. primer acceso sin importador', () => {
     expect(Object.keys(stored.weeklyReflections ?? {})).toEqual([]);
     // Y en pantalla no hay rastro de los datos de ejemplo de Mateo.
     await expect(page.getByText('Mateo')).toHaveCount(0);
+    // Con quehaceres pendientes la app abre «Quehaceres» (spec 015, C12): el Resumen se abre a proposito.
+    await openTab(page, 'Resumen');
     // Cada modulo vacio explica que hacer primero (spec 010, C5).
     await expect(page.getByRole('note').filter({ hasText: 'Tu espacio está listo' })).toBeVisible();
     for (const [tab, guide] of [

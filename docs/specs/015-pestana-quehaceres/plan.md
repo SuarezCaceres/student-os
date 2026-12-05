@@ -1,6 +1,6 @@
 # Plan · 015 · Pestaña «Quehaceres», pendientes primero y resueltos aparte
 
-> Estado: **aprobado** por el humano el 2026-12-05 (incluido el uso de agentes en paralelo)
+> Estado: **aprobado** por el humano el 2026-12-05 (incluido el uso de agentes en paralelo) e implementado en `feat/014-quehaceres-deslizables`
 > Spec aprobada por el humano el 2026-12-05 con mis elecciones 🧭 por defecto (gráfica abierta arriba, sin animación de salida, «Cumplidos» plegada y «No cumplidos» que se abre sola, pestaña en segundo lugar).
 > Solo presentación y navegación: **sin cambios de contrato, sync, API, migraciones ni dependencias**.
 

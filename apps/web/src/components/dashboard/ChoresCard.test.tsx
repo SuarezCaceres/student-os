@@ -702,6 +702,23 @@ describe('ChoresCard: anuncio aria-live de cada cambio (spec 015, C10)', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Pendientes' }));
     expect(announcement()).toBe('Único: pasó a Cumplidos hoy');
   });
+
+  it('C10: al deshacer con el foco en «Deshacer», el foco pasa a la casilla del quehacer que vuelve a pendientes', () => {
+    render(<Harness initial={stateWith({ choreDays: [doneDay(2)] })} />);
+    fireEvent.click(sectionButton('Cumplidos hoy', 2));
+    const undo = undoButton(PERRO);
+    undo.focus();
+    fireEvent.click(undo);
+    expect(document.activeElement).toBe(checkbox(PERRO));
+  });
+
+  it('C10: al deshacer con el ratón (el foco no estaba en la fila) no se mueve el foco', () => {
+    render(<Harness initial={stateWith({ choreDays: [doneDay(2)] })} />);
+    fireEvent.click(sectionButton('Cumplidos hoy', 2));
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.click(undoButton(PERRO));
+    expect(document.activeElement).not.toBe(checkbox(PERRO));
+  });
 });
 
 describe('ChoresCard: nada pendiente (spec 015, C11)', () => {

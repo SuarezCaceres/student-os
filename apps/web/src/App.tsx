@@ -1383,9 +1383,11 @@ export const App: React.FC = () => {
   const chores = useChores(state, setState, { syncReady: !isSyncConfigured() || hasSynced });
 
   // Pestaña inicial (spec 015, C12): al cargar los quehaceres se abre «Quehaceres» una sola vez si queda algo pendiente hoy.
+  // Se decide con los datos YA sincronizados: `chores.ready` es cierto desde el primer render con la caché local, y lo
+  // marcado hoy en otro dispositivo aún no está (se mostraría «Quehaceres» con todo ya resuelto).
   // `selectTab` marca que la persona ya eligio pestaña para no pisarla; los cambios automaticos (p. ej. al desactivar el gym) usan `setActiveTab`.
   const { markNavigated } = useStartTab(
-    { ready: chores.ready, pendingCount: chores.summary.pendingCount, hard: chores.summary.hard },
+    { ready: chores.ready && (!isSyncConfigured() || hasSynced), pendingCount: chores.summary.pendingCount, hard: chores.summary.hard },
     () => setActiveTab('chores'),
   );
   const selectTab = useCallback(

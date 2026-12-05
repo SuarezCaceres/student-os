@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { CloudRain, History, Plus, SlidersHorizontal, Undo2 } from 'lucide-react';
 import type { UseChoresResult } from '../../hooks/useChores';
 import type { ChoreDayItem } from '../../utils/chores';
@@ -36,6 +36,9 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
   const [skippedOpen, setSkippedOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [waitedTooLong, setWaitedTooLong] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Id del quehacer que se acaba de deshacer con el foco dentro de su fila: esa fila desaparece, así que el foco pasa a su casilla.
+  const focusAfterUndo = useRef<string | null>(null);
   // Estable: ModalShell reengancha su efecto (y roba el foco) si `onClose` cambia en cada render.
   const closeEditor = useCallback(() => setIsEditorOpen(false), []);
 
@@ -46,6 +49,18 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
     const timer = setTimeout(() => setWaitedTooLong(true), SYNC_WAIT_MS);
     return () => clearTimeout(timer);
   }, [ready]);
+
+  // Al deshacer, la fila resuelta se desmonta y el foco caería en `body`: se lleva a la casilla del quehacer que reaparece.
+  useEffect(() => {
+    const id = focusAfterUndo.current;
+    if (!id) return;
+    const target = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-testid="chore-card"]') ?? []).find((el) => el.dataset.choreId === id);
+    const input = target?.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    if (input) {
+      input.focus();
+      focusAfterUndo.current = null;
+    }
+  }, [summary.items]);
 
   if (!ready) return waitedTooLong ? <ChoresOffline /> : <ChoresSkeleton />;
 
@@ -76,13 +91,14 @@ export const ChoresCard: React.FC<ChoresCardProps> = ({ chores }) => {
 
   const undo = (item: ChoreDayItem) => {
     const { id, name } = item.chore;
+    if (rootRef.current?.contains(document.activeElement)) focusAfterUndo.current = id;
     if (item.state === 'done') chores.setDone(id, false);
     else chores.setSkipped(id, false);
     setAnnouncement(`${name}: de nuevo pendiente`);
   };
 
   return (
-    <div className="t-card flex flex-col p-6" data-testid="chores-card">
+    <div ref={rootRef} className="t-card flex flex-col p-6" data-testid="chores-card">
       <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-[var(--line)]">
         <div className="min-w-0">
           <h3 className="text-base font-medium text-[var(--ink)]">Quehaceres</h3>
