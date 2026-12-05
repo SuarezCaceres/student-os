@@ -217,7 +217,7 @@
       "id": "014",
       "nombre": "quehaceres-deslizables",
       "spec": "docs/specs/014-quehaceres-deslizables/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Cada quehacer de hoy es una tarjeta con icono, nombre y estado, y ninguna tarjeta pendiente usa el verde de cumplido", "pasa": true },
         { "id": "C2", "descripcion": "Los cinco quehaceres base tienen un icono de su tema y uno propio sin coincidencia tiene un icono generico", "pasa": true },
@@ -241,7 +241,7 @@
       "id": "015",
       "nombre": "pestana-quehaceres",
       "spec": "docs/specs/015-pestana-quehaceres/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "La barra tiene 7 pestanas (6 sin gym) con Quehaceres justo despues de Resumen en las dos barras, aria-current y objetivos de al menos 44x44", "pasa": true },
         { "id": "C2", "descripcion": "El Resumen no contiene la tarjeta de quehaceres ni sus tarjetas deslizables", "pasa": true },

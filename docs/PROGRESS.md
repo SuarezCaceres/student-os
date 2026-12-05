@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-05 · Claude Code · docs/014-015-hecho
+- **Hecho:** el humano fusionó el PR #29 (specs 014 y 015) en la rama principal. Funcionalidades 014 y 015 → `hecho` en `features.json`; fuera de «En curso» en `TASKS.md`, con el seguimiento en M8. Stack simulado apagado (`stack.mjs --clean`).
+- **Verificación:** solo documentación; el código ya pasó `./scripts/check.sh` completo en el PR #29.
+- **Pendiente:** ver M8 en `docs/TASKS.md` (prueba en móvil real, caso del quehacer borrado mientras está resuelto, y desplegar API antes que la web). Borrar las ramas remotas `feat/014-quehaceres-deslizables` y `feat/013-liquid-glass-navegacion` solo con tu confirmación.
+- **Problemas:** ninguno.
+
 ## 2026-12-05 · Claude Code · feat/014-quehaceres-deslizables
 - **Hecho:** spec 014 (tarjetas de quehaceres de color con icono, deslizar a la derecha = cumplido, a la izquierda = no cumplido con motivo, iconos editables; contrato aditivo `Chore.icon?` y `ChoreDay.skipped?`) y spec 015 (pestaña «Quehaceres» tras «Resumen», gráfica «Tu semana» arriba, lista solo de pendientes, «Cumplidos hoy» y «No cumplidos» plegables con «Deshacer» y motivo en la fila, y pestaña inicial según haya pendientes). La 015 se hizo con tres agentes en paralelo (navegación y Resumen / lista de pendientes / vista y secciones) sobre archivos disjuntos y contratos fijados antes en `choreListTypes.ts` y `startTab.ts`; la integración, los E2E y la verificación las hice yo. Revisión independiente (skill `revisor`, subagente): sin bloqueantes; corregidos la pestaña inicial con caché caliente (ahora espera a la primera sincronización) y el foco tras «Deshacer»; añadido al E2E el final de página sobre la barra inferior.
 - **Verificación:** `./scripts/check.sh` completo pasa con `E2E_PORT_OFFSET=800` (tipos, lint, 732 unitarias web, 58 de `shared`, 170 de integración y 61 E2E). Los E2E 03 y 05 se adaptaron (abren «Resumen» a propósito porque ahora se inicia en «Quehaceres»); el 07 y el 09 se reescribieron; el 08 amplía anchos de 320 a 1536 px. Tras el último ajuste se volvió a ejecutar solo el E2E 09 (12 de 12), no el `check.sh` entero.
