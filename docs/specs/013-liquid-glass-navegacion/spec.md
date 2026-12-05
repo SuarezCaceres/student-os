@@ -1,6 +1,6 @@
 # Spec · 013 · Navegación «liquid glass» y diseño móvil
 
-> Estado: **aprobada** por el humano el 2026-12-05 (con las elecciones 🧭 y las propuestas de «Preguntas abiertas» aceptadas)
+> Estado: **implementada, en revisión** (aprobada por el humano el 2026-12-05) (con las elecciones 🧭 y las propuestas de «Preguntas abiertas» aceptadas)
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > Origen: pedido del humano con una captura de referencia (barra superior flotante en forma de píldora y barra inferior flotante con la pestaña activa resaltada).
 > Las decisiones marcadas con 🧭 son **elecciones del agente**; revísalas, son fáciles de cambiar antes de implementar.
@@ -56,7 +56,8 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 - Nombre muy largo o sin avatar: se recorta con puntos suspensivos y se usa la inicial como avatar.
 - Pestañas con aviso (gym con alertas, semana de aprendizaje pendiente): el punto de aviso se ve sobre el cristal con contraste suficiente.
 - Teclado virtual abierto en móvil: la barra inferior no debe tapar el campo que se edita 🧭 (se oculta mientras hay un campo con foco en móvil).
-- Pantalla muy estrecha (320 px) con 6 pestañas: las etiquetas se acortan («Uni», «Aprender», como hoy), nunca se desbordan.
+- Pantalla muy estrecha con 6 pestañas: las etiquetas se acortan («Uni», «Aprender», como hoy) y, **bajo 360 px, la barra inferior pasa a solo iconos** (el nombre sigue disponible para lectores de pantalla), porque seis etiquetas no caben sin recortarse. Nunca se desbordan.
+- Entre 768 y 1023 px las pestañas inactivas de la barra superior muestran solo el icono y la activa conserva su etiqueta; desde 1024 px se ven todas (ajuste hecho tras la preview de 768 px, donde las etiquetas completas quedaban cortadas).
 - Rotación a horizontal en móvil: la píldora inferior no ocupa más del ancho disponible ni tapa contenido de forma permanente.
 - Hoja del menú abierta y cambio de tamaño de ventana: se cierra o se recoloca sin quedar fuera de pantalla.
 

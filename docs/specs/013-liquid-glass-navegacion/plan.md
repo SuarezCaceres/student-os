@@ -1,6 +1,6 @@
 # Plan · 013 · Navegación «liquid glass» y diseño móvil
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobado** por el humano el 2026-12-05 e implementado en `feat/013-liquid-glass-navegacion`
 > Spec aprobada por el humano el 2026-12-05, con las elecciones del agente aceptadas: corte en 768 px, insignia «Semana N» y «Portal» dentro del menú de perfil.
 
 ## Enfoque

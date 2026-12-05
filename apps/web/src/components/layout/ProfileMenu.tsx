@@ -60,7 +60,13 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close(true);
     };
-    const onResize = () => close(false);
+    // Solo el ancho: en movil, al ocultarse la barra de direcciones, `resize` se dispara sin que cambie el diseño.
+    let lastWidth = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      close(false);
+    };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('resize', onResize);
@@ -71,6 +77,16 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
       window.removeEventListener('resize', onResize);
     };
   }, [open, close]);
+
+  // El menu va en un portal al final del body: salir con Tab lo cierra y devuelve el foco al avatar.
+  const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab') return;
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button'));
+    const leaving = e.shiftKey ? document.activeElement === items[0] : document.activeElement === items[items.length - 1];
+    if (!leaving) return;
+    e.preventDefault();
+    close(true);
+  };
 
   const run = (action: () => void) => () => {
     close(false);
@@ -87,7 +103,6 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
         type="button"
         onClick={() => (open ? close(true) : setOpen(true))}
         aria-label="Menú de perfil"
-        aria-haspopup="true"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         className="nav-motion shrink-0 w-11 h-11 rounded-full flex items-center justify-center overflow-hidden cursor-pointer border border-[var(--glass-border)] bg-[var(--action)] text-[var(--action-ink)] text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-2 active:scale-[0.96]"
@@ -107,6 +122,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
             id={menuId}
             role="group"
             aria-label="Opciones de cuenta"
+            onKeyDown={onMenuKeyDown}
             style={{ top: pos.top, right: pos.right }}
             className="glass nav-motion modal-panel-enter fixed z-50 w-[min(320px,calc(100vw-24px))] rounded-[28px] p-2"
           >

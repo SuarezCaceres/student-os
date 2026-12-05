@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-05 · Claude Code · feat/013-liquid-glass-navegacion
+- **Hecho:** spec 013 (aprobada) y plan (aprobado). Tokens `--glass-*` y clase `.glass` en `index.css` (fallback opaco sin `backdrop-filter` y con `prefers-reduced-transparency`); `Navbar` partido en `TopBar`, `BottomTabBar`, `ProfileMenu`, `navTabs.ts` y `useHideOnTextFocus.ts`; píldora superior flotante, barra inferior flotante en móvil, menú de perfil en portal (tema, restaurar datos, portal, semana y cerrar sesión). Márgenes en `App.tsx` (pie, aviso de cierre) y `RestTimerFloating` según `--bottom-bar-h`. Pruebas: `glassTokens.test.ts` (contraste), `Navbar.test.tsx`, `ProfileMenu.test.tsx` y E2E `08-navegacion-glass` (10 pruebas). `02-login` y `06-cerrar-sesion` usan el ayudante `clickLogout` porque «Cerrar sesión» ahora vive en el menú. Revisión independiente (skill `revisor`): sin bloqueantes; corregidos `aria-haspopup` incorrecto, el orden de foco al salir con Tab y el cierre del menú por `resize` de la barra de direcciones.
+- **Verificación:** `./scripts/check.sh` completo pasa con `E2E_PORT_OFFSET=700` (lint, tipos, unitarias, integración y 47 E2E). Sin dependencias nuevas; sin cambios en `src/sync/`, API, `shared` ni cuenta.
+- **Pendiente:** que el humano lo pruebe en un móvil real (Safari/iOS: `-webkit-backdrop-filter`, teclado virtual, área segura) con la preview de Vercel y haga el merge. Sin prueba E2E: teclado virtual (solo unitaria) y rotación a horizontal. Sin refracción real del cristal (decisión: solo CSS).
+- **Problemas:** a 768 px las etiquetas completas quedaban cortadas y la prueba 8g no lo detectó al principio (miraba la caja del `<nav>`, no cada pestaña); se corrigió el diseño (solo iconos en pestañas inactivas bajo 1024 px y solo iconos en la barra inferior bajo 360 px) y se reforzó la prueba.
+
 ## 2026-12-03 · Claude Code · fix/prueba-modal-revocacion
 - **Hecho:** investigada la «prueba frágil» de `GoogleCalendarSyncModal.test.tsx`. El caso «si Google no confirma la revocación…» ya no existe: el commit `1ac122c` («quita los botones de conectar y desvincular Google Calendar», 009) eliminó el flujo de desconectar y su prueba. Se quita la anotación de `docs/TASKS.md`.
 - **Verificación:** el archivo actual (10 pruebas) se ejecutó 30 veces seguidas con vitest: 0 fallos. No se modificó ninguna prueba ni código. `./scripts/check.sh --rapido` al cerrar.

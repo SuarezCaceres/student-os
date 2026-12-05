@@ -123,12 +123,53 @@ describe('ProfileMenu (spec 013, C5 y C6)', () => {
     expect(trigger().textContent).toBe('T');
   });
 
-  it('cambiar el tamaño de la ventana cierra el menú', () => {
+  it('un cambio de alto sin cambio de ancho (barra de direcciones del móvil) no lo cierra', () => {
     render(<ProfileMenu {...makeProps()} />);
     fireEvent.click(trigger());
     act(() => {
       window.dispatchEvent(new Event('resize'));
     });
+    expect(menu()).toBeTruthy();
+  });
+
+  it('cambiar el ancho de la ventana cierra el menú', () => {
+    render(<ProfileMenu {...makeProps()} />);
+    fireEvent.click(trigger());
+    act(() => {
+      window.innerWidth += 100;
+      window.dispatchEvent(new Event('resize'));
+    });
     expect(screen.queryByRole('group', { name: 'Opciones de cuenta' })).toBeNull();
+  });
+
+  it('Tab desde el último elemento y Shift+Tab desde el primero cierran el menú y devuelven el foco al avatar', () => {
+    render(<ProfileMenu {...makeProps()} />);
+    fireEvent.click(trigger());
+    const buttons = within(menu()).getAllByRole('button');
+
+    act(() => buttons[buttons.length - 1].focus());
+    fireEvent.keyDown(buttons[buttons.length - 1], { key: 'Tab' });
+    expect(screen.queryByRole('group', { name: 'Opciones de cuenta' })).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+
+    fireEvent.click(trigger());
+    const again = within(menu()).getAllByRole('button');
+    act(() => again[0].focus());
+    fireEvent.keyDown(again[0], { key: 'Tab', shiftKey: true });
+    expect(screen.queryByRole('group', { name: 'Opciones de cuenta' })).toBeNull();
+  });
+
+  it('Tab entre elementos intermedios no cierra el menú', () => {
+    render(<ProfileMenu {...makeProps()} />);
+    fireEvent.click(trigger());
+    const buttons = within(menu()).getAllByRole('button');
+    act(() => buttons[1].focus());
+    fireEvent.keyDown(buttons[1], { key: 'Tab' });
+    expect(menu()).toBeTruthy();
+  });
+
+  it('el avatar no declara aria-haspopup (el contenido no es un role=menu)', () => {
+    render(<ProfileMenu {...makeProps()} />);
+    expect(trigger().hasAttribute('aria-haspopup')).toBe(false);
   });
 });
