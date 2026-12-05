@@ -1,6 +1,6 @@
 # Plan · 015 · Pestaña «Quehaceres», pendientes primero y resueltos aparte
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobado** por el humano el 2026-12-05 (incluido el uso de agentes en paralelo)
 > Spec aprobada por el humano el 2026-12-05 con mis elecciones 🧭 por defecto (gráfica abierta arriba, sin animación de salida, «Cumplidos» plegada y «No cumplidos» que se abre sola, pestaña en segundo lugar).
 > Solo presentación y navegación: **sin cambios de contrato, sync, API, migraciones ni dependencias**.
 
@@ -17,7 +17,7 @@
 - `NavTab` incluye `'chores'`; `ChoresCard({ chores: UseChoresResult })` no cambia de firma.
 - `ChoreSwipeList({ items: ChoreDayItem[] /* solo pendientes */, colorOf(choreId): string, onResolve(item, next: 'done' | 'skipped'): void, headingId: string })`. No guarda ni anuncia nada: llama a `onResolve` y **mueve el foco** a la siguiente tarjeta pendiente (o al encabezado si no queda ninguna).
 - `ChoreResolvedSections({ done: ChoreDayItem[], skipped: ChoreDayItem[], skippedOpen: boolean, onSkippedOpenChange, onUndo(item), onReason(item, reason | undefined) })`.
-- `chooseStartTab(input): 'chores' | 'overview'`.
+- `chooseStartTab({ ready, pendingCount, hard, navigated }): 'wait' | 'chores' | 'stay'` (fase 0, en `utils/startTab.ts`): `wait` = aún no cargó, `chores` = abrir la pestaña, `stay` = ya se decidió y no se cambia nada. Los tipos de la lista y las secciones están en `components/dashboard/choreListTypes.ts`.
 
 ## Cambios por área
 | Área | Archivos | Qué cambia |

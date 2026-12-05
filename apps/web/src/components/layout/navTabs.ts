@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
-export type NavTab = 'overview' | 'kanban' | 'university' | 'gym' | 'calendar' | 'learning';
+export type NavTab = 'overview' | 'chores' | 'kanban' | 'university' | 'gym' | 'calendar' | 'learning';
 
 export interface NavTabDef {
   id: NavTab;
