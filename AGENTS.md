@@ -72,13 +72,17 @@ Siempre desde la raíz. Detalle por área en `docs/stack/`.
 | Build de todo               | `npm run build`             |
 | E2E (Playwright, ~2 min)    | `npm run test:e2e -w @student-os/web` |
 
+## Flujo de ramas (detalle en `docs/rules/general.md`)
+- `main` = producción: solo recibe el PR de promoción desde `develop` (*merge commit*, con el visto bueno del humano) o un PR de `hotfix/*`.
+- `develop` = integración y rama por defecto. Toda rama de trabajo nace de ella (`git fetch origin && git switch -c <rama> origin/develop`) y su PR va a ella (`gh pr create --base develop`), conteniendo `origin/develop` actualizada.
+
 ## Flujo de trabajo: spec → plan → código
 Toda funcionalidad nueva sigue la skill `spec-plan-code`:
 1. Spec en `docs/specs/NNN-nombre/spec.md`. **Espera la aprobación humana.**
 2. Plan en `docs/specs/NNN-nombre/plan.md`. **Espera la aprobación humana.**
-3. Implementa en la rama `feat/NNN-nombre`, con pruebas.
+3. Implementa en la rama `feat/NNN-nombre`, creada desde `origin/develop`, con pruebas.
 4. Revisa con la skill `revisor`.
-5. Haz commit, abre el PR y actualiza `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md`.
+5. Haz commit, abre el PR **hacia `develop`** y actualiza `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md`.
 
 Los cambios pequeños (un bugfix o una errata) pueden saltarse la spec y el plan, pero **no** las pruebas.
 
@@ -91,7 +95,7 @@ Los cambios pequeños (un bugfix o una errata) pueden saltarse la spec y el plan
 ## Autonomía
 - **Sin preguntar:** leer, editar, ejecutar pruebas, crear ramas, hacer commits en ramas y abrir PRs.
 - **Pregunta antes de:** añadir o quitar dependencias, crear migraciones de BD, modificar `docs/rules/`, borrar archivos que no creaste tú, tocar el borrado/exportación de cuenta o el motor de sync, cambiar `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_ENC_KEY` o el cifrado del token (rotar la clave deja ilegibles los tokens guardados) y cualquier cosa que toque producción.
-- **Nunca:** push o merge a `main`, leer o commitear `.env` o secretos, borrar o desactivar pruebas para que pasen, usar `--no-verify`.
+- **Nunca:** push directo o merge local a `main` o `develop`, crear ramas de trabajo desde `main`, abrir PR de trabajo hacia `main`, fusionar la promoción `develop → main` sin el visto bueno del humano, leer o commitear `.env` o secretos, borrar o desactivar pruebas para que pasen, usar `--no-verify`.
 
 ## Reglas de oro
 - Las reglas de `docs/rules/` mandan sobre cualquier skill de terceros.
