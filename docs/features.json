@@ -259,6 +259,25 @@
         { "id": "C14", "descripcion": "Sin cambios en contrato, sync ni dependencias, y la logica de metas, dia dificil, historial, editor y grafica se comporta como antes", "pasa": true },
         { "id": "C15", "descripcion": "Con prefers-reduced-motion no hay animaciones de movimiento al resolver un quehacer ni al abrir las secciones", "pasa": true }
       ]
+    },
+    {
+      "id": "018",
+      "nombre": "tarjetas-aprendizaje",
+      "spec": "docs/specs/018-tarjetas-aprendizaje/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "Con fuentes de varias categorias, la pestana Fuentes muestra una tarjeta por categoria con icono 3D, color y contador (SourcesPanel.test, E2E 12b)", "pasa": true },
+        { "id": "C2", "descripcion": "Al pulsar una categoria se ven sus fuentes, el boton Volver y el filtro Todas (SourcesPanel.test)", "pasa": true },
+        { "id": "C3", "descripcion": "Una fuente nueva aparece como tarjeta con el icono de su tipo y sube el contador de su categoria (SourcesPanel.test, cardCatalog.test, E2E 12b)", "pasa": true },
+        { "id": "C4", "descripcion": "Con enlace la tarjeta abre en pestana nueva con rel noopener noreferrer; sin enlace no es un enlace (SourcesPanel.test, E2E 12e)", "pasa": true },
+        { "id": "C5", "descripcion": "Eliminar quita la fuente de la semana y no abre el enlace; el boton no esta dentro del enlace (SourcesPanel.test, E2E 12e)", "pasa": true },
+        { "id": "C6", "descripcion": "Con cursor el icono crece y se inclina segun su posicion y vuelve al salir (useTiltOnHover.test, E2E 12c)", "pasa": true },
+        { "id": "C7", "descripcion": "Con prefers-reduced-motion o sin hover no hay inclinacion ni crecimiento (useTiltOnHover.test, E2E 12g)", "pasa": true },
+        { "id": "C8", "descripcion": "Con teclado la tarjeta tiene anillo de foco y estado elevado, y Enter la activa (E2E 12d)", "pasa": true },
+        { "id": "C9", "descripcion": "El texto de cada categoria cumple contraste 4.5:1 en modo claro y oscuro (cardCatalog.test, captura 12-tarjetas-movil-claro)", "pasa": true },
+        { "id": "C10", "descripcion": "Sin fuentes se mantiene el mensaje vacio y no hay tarjetas (SourcesPanel.test, E2E 12a)", "pasa": true },
+        { "id": "C11", "descripcion": "El estado guardado y el sync no cambian: no se toca apps/web/src/sync (git diff; check.sh)", "pasa": true }
+      ]
     }
   ]
 }
