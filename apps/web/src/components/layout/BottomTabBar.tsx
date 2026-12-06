@@ -1,7 +1,7 @@
 import React from 'react';
 import * as m from 'motion/react-m';
 import { visibleNavTabs, type NavTab } from './navTabs';
-import { NAV_SPRING } from './navMotion';
+import { useNavMotion } from './navMotion';
 import { useHideOnTextFocus } from './useHideOnTextFocus';
 
 export interface BottomTabBarProps {
@@ -36,6 +36,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   const tabs = visibleNavTabs(gymEnabled);
 
   const keyboardOpen = useHideOnTextFocus();
+  const { spring } = useNavMotion();
 
   return (
     <nav
@@ -58,7 +59,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
             <m.button
               key={tab.id}
               layout
-              transition={NAV_SPRING}
+              transition={spring}
               style={{ borderRadius: 9999 }}
               type="button"
               onClick={() => setActiveTab(tab.id)}
@@ -79,7 +80,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               {isActive && (
                 <m.span
                   layoutId="nav-bottom-indicator"
-                  transition={NAV_SPRING}
+                  transition={spring}
                   aria-hidden="true"
                   data-nav-indicator=""
                   className="glass-indicator absolute inset-0"
@@ -87,7 +88,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 />
               )}
               {/* `layout="position"` corrige la escala que motion aplica al botón mientras cambia de ancho: el icono no se deforma. */}
-              <m.span layout="position" transition={NAV_SPRING} className="relative z-10 inline-flex items-center gap-1">
+              <m.span layout="position" transition={spring} className="relative z-10 inline-flex items-center gap-1">
                 <span className="relative inline-flex items-center justify-center">
                   <Icon className="w-5 h-5 shrink-0" />
                   {showDot && (

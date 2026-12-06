@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useMediaQuery } from './useMediaQuery';
+import { NAV_INSTANT, NAV_SPRING, useNavMotion } from '../components/layout/navMotion';
 
 const original = window.matchMedia;
 afterEach(() => {
@@ -42,5 +43,15 @@ describe('useMediaQuery (spec 019)', () => {
     window.matchMedia = undefined;
     const { result } = renderHook(() => useMediaQuery('(hover: hover)'));
     expect(result.current).toBe(false);
+  });
+});
+
+describe('useNavMotion (spec 019, C11)', () => {
+  it('con movimiento reducido la transición es instantánea, y vuelve al resorte si cambia la preferencia con la app abierta', () => {
+    const mq = fakeMatchMedia(true);
+    const { result } = renderHook(() => useNavMotion());
+    expect(result.current).toEqual({ reduce: true, spring: NAV_INSTANT });
+    act(() => mq.set(false));
+    expect(result.current).toEqual({ reduce: false, spring: NAV_SPRING });
   });
 });

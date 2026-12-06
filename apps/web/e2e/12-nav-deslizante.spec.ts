@@ -87,6 +87,32 @@ test.describe('12. navegacion deslizante con tarjeta de modulo', () => {
     await expect(page.locator(`${TOP} [data-nav-indicator]`)).toHaveCount(1);
   });
 
+  test('12a2. casos límite: clics rápidos seguidos y cambio de pestaña desde el logo', async () => {
+    const { page } = desktop;
+    const settledOn = (id: string) =>
+      page.evaluate(
+        ({ nav, id }) => {
+          const ind = document.querySelector(`${nav} [data-nav-indicator]`)!.getBoundingClientRect().left;
+          const tab = document.querySelector(`${nav} [data-nav-tab="${id}"]`)!.getBoundingClientRect().left;
+          return Math.abs(ind - tab);
+        },
+        { nav: TOP, id },
+      );
+
+    // Tres clics sin esperar a que termine la animación: la píldora acaba en la última pulsada.
+    await openTab(page, 'Resumen');
+    await page.waitForTimeout(400);
+    for (const id of ['kanban', 'gym', 'calendar']) await topTab(page, id).click();
+    await expect(topTab(page, 'calendar')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => settledOn('calendar'), { message: 'asentada en la última pulsada' }).toBeLessThanOrEqual(1);
+    await expect(page.locator(`${TOP} [data-nav-indicator]`)).toHaveCount(1);
+
+    // El logo lleva a Resumen desde fuera de las pestañas: la píldora también se muda allí.
+    await page.getByTitle('Ir al resumen de hoy').click();
+    await expect(topTab(page, 'overview')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => settledOn('overview'), { message: 'asentada en Resumen tras el logo' }).toBeLessThanOrEqual(1);
+  });
+
   test('12b. C2: la barra inferior existe hasta 1023 px y las pestañas superiores desde 1024 px', async () => {
     const { page } = desktop;
     for (const [width, bottom] of [[390, true], [768, true], [1023, true], [1024, false], [1440, false]] as const) {
@@ -178,10 +204,12 @@ test.describe('12. navegacion deslizante con tarjeta de modulo', () => {
     await expect(panel(page)).toContainText('Organiza tus tareas en columnas, con prioridad, subtareas y personas asignadas.');
     await expect(panel(page).locator('button', { hasText: 'Ir a Kanban' })).toBeVisible();
     await expect(panel(page).locator('[data-nav-card-tile]')).toBeVisible();
-    // El panel cabe en la pantalla y queda bajo la barra.
-    const p = (await panel(page).boundingBox())!;
+    // El panel cabe en la pantalla y, una vez asentado (entra bajando 6 px), queda bajo la barra.
     const bar = (await page.locator('header .glass').first().boundingBox())!;
-    expect(p.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+    await expect
+      .poll(async () => (await panel(page).boundingBox())!.y, { message: 'el panel asentado queda bajo la barra' })
+      .toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+    const p = (await panel(page).boundingBox())!;
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.x + p.width).toBeLessThanOrEqual(1440);
     await page.waitForTimeout(400);
@@ -282,15 +310,18 @@ test.describe('12. navegacion deslizante con tarjeta de modulo', () => {
     await page.mouse.move(700, 700);
     await topTab(page, 'kanban').hover();
     await expect(panel(page)).toBeVisible();
-    const tops = await page.evaluate(async () => {
+    // Se mide respecto al borde inferior de la barra: si la página aún se está recolocando tras cambiar de pestaña,
+    // la barra y el panel se mueven juntos, y lo que importa es que el panel no baje respecto a la barra.
+    const offsets = await page.evaluate(async () => {
       const out: number[] = [];
       for (let i = 0; i < 15; i++) {
-        out.push(document.querySelector('[data-nav-panel]')!.getBoundingClientRect().top);
+        const bar = document.querySelector('header .glass')!.getBoundingClientRect().bottom;
+        out.push(Math.round(document.querySelector('[data-nav-panel]')!.getBoundingClientRect().top - bar));
         await new Promise((r) => requestAnimationFrame(r));
       }
       return out;
     });
-    expect(new Set(tops.map((t) => Math.round(t))).size, 'el panel no se desplaza').toBe(1);
+    expect(new Set(offsets).size, `el panel no se desplaza respecto a la barra: ${offsets.join(', ')}`).toBe(1);
     await page.mouse.move(700, 700);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   });

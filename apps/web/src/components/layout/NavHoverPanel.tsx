@@ -1,7 +1,7 @@
 import React from 'react';
 import * as m from 'motion/react-m';
 import type { NavTab, NavTabDef } from './navTabs';
-import { NAV_SPRING } from './navMotion';
+import { useNavMotion } from './navMotion';
 import type { NavPanelPosition } from './navPanelGeometry';
 import { NavModuleCard } from './NavModuleCard';
 import type { HoverIntent } from './useHoverIntent';
@@ -18,9 +18,10 @@ export interface NavHoverPanelProps {
  * Panel de cristal bajo la barra superior con la tarjeta del módulo señalado (spec 019, C6 y C7).
  * Es una ayuda visual: `aria-hidden` (la frase ya es la descripción accesible de cada pestaña) y nunca recibe el foco.
  * Al pasar a otra pestaña se desplaza hasta ella con el mismo resorte que la píldora; con movimiento reducido solo
- * cambia de opacidad (MotionConfig en Navbar).
+ * cambia de opacidad (`useNavMotion`).
  */
 export const NavHoverPanel: React.FC<NavHoverPanelProps> = ({ tabs, hover, position, onSelect }) => {
+  const { reduce, spring } = useNavMotion();
   const tab = tabs.find((t) => t.id === hover.openId);
   if (!tab) return null;
 
@@ -28,9 +29,9 @@ export const NavHoverPanel: React.FC<NavHoverPanelProps> = ({ tabs, hover, posit
     <m.div
       aria-hidden="true"
       data-nav-panel=""
-      initial={{ opacity: 0, y: -6, x: position.x }}
+      initial={{ opacity: 0, y: reduce ? 0 : -6, x: position.x }}
       animate={{ opacity: 1, y: 0, x: position.x }}
-      transition={{ ...NAV_SPRING, opacity: { duration: 0.15 } }}
+      transition={{ ...spring, opacity: { duration: 0.15 } }}
       onPointerEnter={hover.hold}
       onPointerLeave={hover.leave}
       // El relleno superior cubre el hueco entre la barra y el panel: cruzarlo no lo cierra.
