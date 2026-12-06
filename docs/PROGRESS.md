@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-06 · Claude Code · chore/flujo-ramas-develop
+- **Hecho:** flujo de ramas `develop` (integración, rama por defecto) → `main` (producción). En GitHub: `develop` creada desde `origin/main` (`e295585`), puesta como rama por defecto y protegida igual que `main` (PR obligatorio con 0 aprobaciones, `enforce_admins`, sin *force push* ni borrado, conversaciones resueltas y sin historial lineal). En el repo: `pre-push` y `guard.sh` bloquean también `develop`, el CI corre en `develop` (se retira `integration/**`), la regla está en `docs/rules/general.md` con el ADR 0009, y se actualizaron `AGENTS.md`, el `README`, la plantilla de PR y las skills `spec-plan-code`, `revisor`, `github-workflow-standards`, `init-stack` y `adoptar-proyecto`. Trabajo hecho en el worktree `student-os-flujo` para no tocar lo que hay sin commitear en la carpeta principal.
+- **Verificación:** `./scripts/check.sh --rapido` pasa en cada commit (pre-commit). Prueba de hooks: `pre-push` rechaza `develop`, `main` y `master`, y deja pasar `feat/x`, `chore/…` y `hotfix/…`; `guard.sh`, igual. Los dos workflows parsean como YAML válido. Sin E2E: no se tocó código.
+- **Pendiente:** los pasos del humano de A00 en `docs/TASKS.md` (fusionar este PR, primera promoción, rebasar `feat/018` y mover el trabajo de la landing a una rama desde `develop`).
+- **Problemas:** ninguno. Las ramas remotas ya fusionadas se dejan sin borrar (decisión del humano).
+
 ## 2026-12-05 · Claude Code · feat/016-kanban-detalle
 - **Hecho:** spec 016 completa en 8 commits (`bec9672` a `37969d3`): contrato aditivo (`urgente` en la prioridad y `assignees?`), tipos web reexportados del contrato, desplegables accesibles de «Prioridad» y «Estado» en la tarjeta, menú «⋯», píldora de progreso y subtareas en árbol, chips de personas, filtro y búsqueda del tablero con «Urgente» y asignados, «Añadir rápido» con «Urgente» y «Urgente» antes que «Alta» en el Resumen. El tablero pasa a tres columnas desde 1024 px. No hay dependencias ni migraciones, y no se tocó el motor de sync (solo se añadieron pruebas del adaptador).
 - **Verificación:** `./scripts/check.sh` completo pasa (lint, tipos, 419 unitarias del API, 821 de la web, 68 de `shared`, 171 de integración y 70 E2E). Después se corrigió una prueba propia (E2E 10g medía «en claro» con el tema oscuro por defecto) y un manejador de Escape; se repitió la E2E 10 (9 de 9) y el pre-commit.
