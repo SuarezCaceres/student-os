@@ -388,7 +388,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
         }
         subtitle="Espacio minimalista para redactar tu síntesis de estudio. Al guardar, consolida tu energía, conceptos y fuentes técnicas."
         actions={
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* Botón rápido para abrir Bóveda de Fuentes */}
             <button
               type="button"
