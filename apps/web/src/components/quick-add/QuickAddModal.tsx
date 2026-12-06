@@ -15,6 +15,7 @@ import type {
   ResourceCategory,
 } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
+import { PRIORITY_OPTIONS } from '../../utils/kanbanOptions';
 import { ModalShell } from '../common/ModalShell';
 import { SegmentedControl } from '../common/SegmentedControl';
 import type { SegmentOption } from '../common/SegmentedControl';
@@ -510,9 +511,11 @@ const QuickAddFormContent: React.FC<QuickAddFormContentProps> = ({
                 onChange={(e) => setKanbanPriority(e.target.value as Priority)}
                 className="t-input"
               >
-                <option value="alta">Alta</option>
-                <option value="media">Media</option>
-                <option value="baja">Baja</option>
+                {PRIORITY_OPTIONS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

@@ -136,7 +136,8 @@ describe('ChoresEditor: lista de quehaceres', () => {
     expect(screen.getByText('30/30')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Añadir' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(CHORE_EDIT_ERROR_MESSAGES.limit)).toBeTruthy();
-  }, 20_000); // 29 quehaceres + render: ronda los 5 s por defecto en equipos cargados
+    // Renderiza 30 filas del editor: tarda ~5 s con toda la batería en paralelo, justo el timeout por defecto.
+  }, 20_000);
 });
 
 describe('ChoresEditor: días de la semana', () => {

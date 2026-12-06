@@ -38,6 +38,7 @@
   --ok: #0a8459;
   --warn: #b45309;
   --danger: #dc2626;
+  --danger-ink: #ffffff; /* texto sobre relleno --danger: 4,8:1 */
   --gym: #c2410c;
 
   /* Radii (data-radius="soft") */
@@ -105,6 +106,7 @@
   --ok: #34d399;
   --warn: #fbbf24;
   --danger: #f87171;
+  --danger-ink: #0a0d14; /* texto sobre relleno --danger en oscuro: 7:1 */
   --gym: #ff6b35;
 }
 
@@ -444,10 +446,52 @@ html:not([data-motion="off"]) .t-btn:active {
   border-color: color-mix(in oklab, var(--danger) 28%, transparent);
 }
 
+/* Urgente (spec 016): relleno sólido, para no confundirse con el tinte suave de «Alta». El texto lleva además su propia palabra. */
+.t-badge-urgent {
+  background-color: var(--danger);
+  color: var(--danger-ink);
+  border-color: var(--danger);
+  font-weight: 600;
+}
+
 .t-badge-gym {
   background-color: color-mix(in oklab, var(--gym) 14%, transparent);
   color: var(--gym);
   border-color: color-mix(in oklab, var(--gym) 28%, transparent);
+}
+
+/* Árbol de subtareas de la tarjeta de Kanban (spec 016): línea vertical y codo hasta cada subtarea. */
+.k-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 10px;
+}
+
+.k-tree-item {
+  position: relative;
+  padding-left: 22px;
+}
+
+.k-tree-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line-strong);
+}
+
+.k-tree-item:last-child::before {
+  bottom: 50%;
+}
+
+.k-tree-item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 16px;
+  border-top: 1px solid var(--line-strong);
 }
 
 /* Animated Checkbox (.m-check from motion.css) */

@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
-import {
-  Trash2,
-  ArrowRight,
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Plus,
-  GripVertical,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
-import type { KanbanItem, KanbanStatus, Category, Priority, KanbanChecklistItem } from '../../types';
+import { ArrowRight, ArrowLeft, CheckCircle2, Clock, Flag, Hourglass, GripVertical } from 'lucide-react';
+import type { KanbanItem, KanbanStatus, Priority } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../utils/kanbanOptions';
+import { CategoryBadge, PriorityBadge } from './KanbanBadges';
+import { KanbanCardMenu } from './KanbanCardMenu';
+import { KanbanAssignees } from './KanbanAssignees';
+import { KanbanFieldSelect } from './KanbanFieldSelect';
+import { KanbanSubtasks } from './KanbanSubtasks';
 
 export interface KanbanCardProps {
   item: KanbanItem;
@@ -19,9 +15,17 @@ export interface KanbanCardProps {
   onUpdateStatus: (id: string, newStatus: KanbanStatus) => void;
   onDeleteItem: (id: string) => void;
   onUpdateItem: (updated: KanbanItem) => void;
-  getCategoryBadge: (cat: Category) => React.ReactNode;
-  getPriorityBadge: (p: Priority) => React.ReactNode;
 }
+
+const StatusValue: React.FC<{ id: KanbanStatus }> = ({ id }) => {
+  const option = STATUS_OPTIONS.find((o) => o.id === id);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: option?.dotColor }} aria-hidden="true" />
+      <span>{option?.label ?? id}</span>
+    </span>
+  );
+};
 
 export const KanbanCard: React.FC<KanbanCardProps> = ({
   item,
@@ -29,52 +33,23 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
   onUpdateStatus,
   onDeleteItem,
   onUpdateItem,
-  getCategoryBadge,
-  getPriorityBadge,
 }) => {
-  const [showChecklist, setShowChecklist] = useState(false);
-  const [newSubtaskText, setNewSubtaskText] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  // Qué desplegables o menús están abiertos. Mientras haya uno, la tarjeta no se arrastra y sube de capa (spec 016, C6).
+  const [openPopovers, setOpenPopovers] = useState<Record<string, boolean>>({});
+  const popoverOpen = Object.values(openPopovers).some(Boolean);
+  const trackPopover = (key: string) => (open: boolean) => setOpenPopovers((prev) => ({ ...prev, [key]: open }));
 
-  const checklist = item.checklist || [];
-  const totalSubtasks = checklist.length;
-  const doneSubtasks = checklist.filter((s) => s.done).length;
-  const progressPercent = totalSubtasks > 0 ? Math.round((doneSubtasks / totalSubtasks) * 100) : 0;
+  const handlePriorityChange = (priority: Priority) => onUpdateItem({ ...item, priority });
 
-  const handleToggleSubtask = (subtaskId: string) => {
-    const updatedChecklist = checklist.map((s) =>
-      s.id === subtaskId ? { ...s, done: !s.done } : s
-    );
-    onUpdateItem({ ...item, checklist: updatedChecklist });
-  };
-
-  const handleAddSubtask = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newSubtaskText.trim();
-    if (!trimmed) return;
-
-    const newSubtask: KanbanChecklistItem = {
-      id: `sub-${Date.now()}`,
-      text: trimmed,
-      done: false,
-    };
-
-    onUpdateItem({
-      ...item,
-      checklist: [...checklist, newSubtask],
-    });
-    setNewSubtaskText('');
-    setShowChecklist(true);
-  };
-
-  const handleDeleteSubtask = (subtaskId: string) => {
-    const updatedChecklist = checklist.filter((s) => s.id !== subtaskId);
-    onUpdateItem({ ...item, checklist: updatedChecklist });
+  const handleStatusChange = (next: KanbanStatus) => {
+    if (next === 'done') triggerConfetti();
+    onUpdateStatus(item.id, next);
   };
 
   return (
     <article
-      draggable
+      draggable={!popoverOpen}
       onDragStart={(e) => {
         setIsDragging(true);
         e.dataTransfer.setData('text/plain', item.id);
@@ -82,33 +57,26 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
       }}
       onDragEnd={() => setIsDragging(false)}
       style={isDragging ? { borderColor: 'var(--action)' } : undefined}
-      className={`t-card t-card-lift group p-4 cursor-grab active:cursor-grabbing ${
-        isDragging ? 'opacity-50 scale-[0.985] border-[var(--action)]' : ''
-      }`}
+      className={`t-card t-card-lift group relative p-4 cursor-grab active:cursor-grabbing ${
+        popoverOpen ? 'z-20' : ''
+      } ${isDragging ? 'opacity-50 scale-[0.985] border-[var(--action)]' : ''}`}
     >
-      {/* Top Row: Grip, Category & Priority Badges, Delete */}
+      {/* Top Row: Grip, Category Badge, Actions menu */}
       <div className="flex items-start justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           <GripVertical
             className="w-4 h-4 text-[var(--muted)] shrink-0"
             aria-hidden="true"
           />
-          {getCategoryBadge(item.category)}
-          {getPriorityBadge(item.priority)}
+          <CategoryBadge category={item.category} />
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDeleteItem(item.id);
-          }}
-          className="t-btn t-btn-ghost t-btn-icon -mr-1.5 -mt-1.5 text-[var(--muted)] hover:text-[var(--danger)] sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 shrink-0"
-          aria-label={`Eliminar tarea: ${item.title}`}
-          title="Eliminar tarea"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        <KanbanCardMenu
+          label={`Acciones de la tarea: ${item.title}`}
+          deleteLabel={`Eliminar tarea: ${item.title}`}
+          onDelete={() => onDeleteItem(item.id)}
+          onOpenChange={trackPopover('menu')}
+        />
       </div>
 
       {/* Title */}
@@ -137,116 +105,42 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
         </div>
       )}
 
-      {/* Subtasks Progress Bar & Toggle */}
-      {totalSubtasks > 0 ? (
-        <div className="mt-3">
-          <button
-            type="button"
-            onClick={() => setShowChecklist((prev) => !prev)}
-            aria-expanded={showChecklist}
-            className="w-full min-h-[38px] flex items-center justify-between gap-2 text-[13px] font-medium text-[var(--muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span>Subtareas</span>
-              <span className="t-num text-[var(--ink)]">
-                {doneSubtasks}/{totalSubtasks}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1 t-num">
-              <span>{progressPercent}%</span>
-              {showChecklist ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </span>
-          </button>
+      {/* Priority & Status: editable rows (spec 016) */}
+      <div className="mt-2.5 -mb-1">
+        <KanbanFieldSelect
+          label="Prioridad"
+          icon={<Flag className="w-4 h-4" aria-hidden="true" />}
+          value={item.priority}
+          options={PRIORITY_OPTIONS}
+          onChange={handlePriorityChange}
+          renderValue={(p) => <PriorityBadge priority={p} />}
+          renderOption={(o) => <PriorityBadge priority={o.id} />}
+          onOpenChange={trackPopover('priority')}
+        />
+        <KanbanFieldSelect
+          label="Estado"
+          icon={<Hourglass className="w-4 h-4" aria-hidden="true" />}
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={handleStatusChange}
+          renderValue={(id) => <StatusValue id={id} />}
+          renderOption={(o) => <StatusValue id={o.id} />}
+          onOpenChange={trackPopover('status')}
+        />
+      </div>
 
-          <div className="w-full h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden mt-1">
-            <div
-              className="h-full rounded-full transition-[width] duration-200"
-              style={{
-                width: `${progressPercent}%`,
-                backgroundColor: progressPercent === 100 ? 'var(--ok)' : 'var(--action)',
-              }}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="mt-2">
-          <button
-            type="button"
-            onClick={() => setShowChecklist((prev) => !prev)}
-            aria-expanded={showChecklist}
-            className="inline-flex items-center gap-1.5 min-h-[38px] text-[13px] font-medium text-[var(--muted)] hover:text-[var(--action)] transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{showChecklist ? 'Ocultar subtareas' : 'Agregar subtareas'}</span>
-          </button>
-        </div>
-      )}
+      <KanbanSubtasks
+        checklist={item.checklist ?? []}
+        onChange={(checklist) => onUpdateItem({ ...item, checklist })}
+      />
 
-      {/* Expandable Subtasks (clean top border, no nested box) */}
-      {showChecklist && (
-        <div className="border-t border-[var(--line)] pt-3 mt-3 space-y-2">
-          {checklist.map((sub) => (
-            <div
-              key={sub.id}
-              className="flex items-center justify-between gap-2 min-h-[38px]"
-            >
-              <label className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer py-1 text-[14px]">
-                <input
-                  type="checkbox"
-                  checked={sub.done}
-                  onChange={() => handleToggleSubtask(sub.id)}
-                  className="m-check"
-                />
-                <span
-                  className={
-                    sub.done
-                      ? 'line-through text-[var(--muted)] break-words'
-                      : 'text-[var(--ink)] break-words'
-                  }
-                >
-                  {sub.text}
-                </span>
-              </label>
-
-              <button
-                type="button"
-                onClick={() => handleDeleteSubtask(sub.id)}
-                className="t-btn t-btn-ghost t-btn-icon text-[var(--muted)] hover:text-[var(--danger)] shrink-0"
-                aria-label={`Eliminar subtarea: ${sub.text}`}
-                title="Eliminar subtarea"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-
-          <form onSubmit={handleAddSubtask} className="flex items-center gap-2 pt-1">
-            <input
-              type="text"
-              placeholder="Escribe una subtarea..."
-              value={newSubtaskText}
-              onChange={(e) => setNewSubtaskText(e.target.value)}
-              className="t-input min-h-[44px] py-2 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={!newSubtaskText.trim()}
-              className="t-btn t-btn-secondary t-btn-icon shrink-0"
-              aria-label="Sumar subtarea"
-              title="Sumar subtarea"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-      )}
+      <KanbanAssignees
+        assignees={item.assignees}
+        onChange={(assignees) => onUpdateItem({ ...item, assignees })}
+      />
 
       {/* Card Footer: Date & Stage Movement */}
-      <div className="pt-3 mt-3 border-t border-[var(--line)] flex items-center justify-between gap-2">
+      <div className="pt-3 mt-3 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 t-num text-[13px] text-[var(--muted)]">
           {item.dueDate ? (
             <>
@@ -258,7 +152,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
           )}
         </span>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 ml-auto">
           {status !== 'todo' && (
             <button
               type="button"

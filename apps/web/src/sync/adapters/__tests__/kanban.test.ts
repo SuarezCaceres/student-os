@@ -209,3 +209,36 @@ describe('adaptador kanban: orden estable y determinista', () => {
     expect(ids(edited)).toEqual(ids(base));
   });
 });
+
+describe('adaptador kanban: prioridad urgente y asignados (spec 016)', () => {
+  it('select de una tarea antigua no le añade `assignees` y envía los asignados cuando existen', () => {
+    const state = { ...blankState(), kanbanItems: [item('vieja'), item('nueva', { priority: 'urgente', assignees: ['Chloe'] })] };
+    const byId = Object.fromEntries(kanbanAdapter.select(state).map((r) => [r.id, r.data]));
+    expect(byId.vieja).not.toHaveProperty('assignees');
+    expect(byId.nueva).toMatchObject({ priority: 'urgente', assignees: ['Chloe'] });
+    expectValidAgainstContract(toRecords(kanbanAdapter, state));
+  });
+
+  it('apply acepta `urgente` y los asignados remotos', () => {
+    const result = kanbanAdapter.apply(blankState(), [rec(item('t1', { priority: 'urgente', assignees: ['Chloe', 'Ana'] }), 't1')]);
+    expect(result.kanbanItems[0]).toMatchObject({ priority: 'urgente', assignees: ['Chloe', 'Ana'] });
+  });
+
+  it('apply de un registro idéntico a la tarea antigua devuelve el MISMO estado (no se modifica al sincronizar)', () => {
+    const state = deepFreeze({ ...blankState(), kanbanItems: [item('t1', { priority: 'alta' })] });
+    expect(kanbanAdapter.apply(state, [rec(item('t1', { priority: 'alta' }), 't1')])).toBe(state);
+  });
+
+  it('apply ignora una prioridad inválida y asignados que no son texto', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const state = deepFreeze({ ...blankState(), kanbanItems: [item('t1')] });
+    const bad = [rec({ ...item('t1'), priority: 'critica' }, 't1'), rec({ ...item('t1'), assignees: [1] }, 't1')];
+    expect(kanbanAdapter.apply(state, bad)).toBe(state);
+  });
+
+  it('una edición remota que quita todos los asignados los quita también aquí', () => {
+    const state = { ...blankState(), kanbanItems: [item('t1', { assignees: ['Chloe'] })] };
+    const result = kanbanAdapter.apply(state, [rec(item('t1', { title: 'Sin personas' }), 't1')]);
+    expect(result.kanbanItems[0].assignees).toBeUndefined();
+  });
+});

@@ -217,7 +217,7 @@
       "id": "014",
       "nombre": "quehaceres-deslizables",
       "spec": "docs/specs/014-quehaceres-deslizables/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Cada quehacer de hoy es una tarjeta con icono, nombre y estado, y ninguna tarjeta pendiente usa el verde de cumplido", "pasa": true },
         { "id": "C2", "descripcion": "Los cinco quehaceres base tienen un icono de su tema y uno propio sin coincidencia tiene un icono generico", "pasa": true },
@@ -241,7 +241,7 @@
       "id": "015",
       "nombre": "pestana-quehaceres",
       "spec": "docs/specs/015-pestana-quehaceres/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "La barra tiene 7 pestanas (6 sin gym) con Quehaceres justo despues de Resumen en las dos barras, aria-current y objetivos de al menos 44x44", "pasa": true },
         { "id": "C2", "descripcion": "El Resumen no contiene la tarjeta de quehaceres ni sus tarjetas deslizables", "pasa": true },
@@ -258,6 +258,26 @@
         { "id": "C13", "descripcion": "De 320 a 1440 px sin desplazamiento horizontal con 7 pestanas, controles de 44x44 y ultimo contenido sobre la barra inferior", "pasa": true },
         { "id": "C14", "descripcion": "Sin cambios en contrato, sync ni dependencias, y la logica de metas, dia dificil, historial, editor y grafica se comporta como antes", "pasa": true },
         { "id": "C15", "descripcion": "Con prefers-reduced-motion no hay animaciones de movimiento al resolver un quehacer ni al abrir las secciones", "pasa": true }
+      ]
+    },
+    {
+      "id": "016",
+      "nombre": "kanban-detalle",
+      "spec": "docs/specs/016-kanban-detalle/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "El contrato acepta prioridad urgente y asignados de texto, y una tarea antigua sin asignados sigue valida y no se modifica", "pasa": true },
+        { "id": "C2", "descripcion": "El desplegable Prioridad de la tarjeta cambia la prioridad, actualiza la insignia y sincroniza", "pasa": true },
+        { "id": "C3", "descripcion": "La insignia Urgente se distingue de Alta por color y por texto", "pasa": true },
+        { "id": "C4", "descripcion": "El desplegable Estado mueve la tarjeta de columna como las flechas y el arrastre, con confeti al completar y sin cambios al elegir el estado actual", "pasa": true },
+        { "id": "C5", "descripcion": "Los desplegables son accesibles con teclado y lector (aria-haspopup, aria-expanded, Escape devuelve el foco, cierre al pulsar fuera) y miden al menos 44x44", "pasa": true },
+        { "id": "C6", "descripcion": "Usar un desplegable no inicia el arrastre de la tarjeta", "pasa": true },
+        { "id": "C7", "descripcion": "La tarjeta con subtareas muestra la pildora N de M con porcentaje y las subtareas en arbol; sin subtareas conserva Agregar subtareas", "pasa": true },
+        { "id": "C8", "descripcion": "Se pueden anadir y quitar asignados como chips, sin vacios ni repetidos y con los limites de cantidad y longitud, y sincronizan", "pasa": true },
+        { "id": "C9", "descripcion": "El menu de la tarjeta permite eliminar, es accesible con teclado y sustituye al boton de borrar suelto", "pasa": true },
+        { "id": "C10", "descripcion": "El filtro de prioridad y Anadir rapido ofrecen Urgente, y la busqueda encuentra por nombre de asignado", "pasa": true },
+        { "id": "C11", "descripcion": "De 320 a 1440 px sin desplazamiento horizontal con asignados y nombres largos, y controles de 44x44", "pasa": true },
+        { "id": "C12", "descripcion": "Sin dependencias ni migraciones nuevas, cambios aditivos en contrato y sync, y las pruebas existentes de Kanban y sync pasan sin debilitarse", "pasa": true }
       ]
     },
     {

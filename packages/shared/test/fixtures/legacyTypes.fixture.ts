@@ -1,9 +1,10 @@
-// FIXTURE: copia literal de src/types/index.ts (Ola 1). Solo referencia de pruebas de compatibilidad; no editar.
+// FIXTURE: copia de src/types/index.ts (Ola 1). Solo referencia de pruebas de compatibilidad; no editar salvo para seguir un cambio
+// ADITIVO del contrato. Única excepción hasta hoy: spec 016 (`Priority` suma 'urgente' y `KanbanItem` suma `assignees?`).
 export type DayOfWeek = 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes' | 'Sábado' | 'Domingo';
 
 export type Category = 'universidad' | 'trabajo' | 'gym' | 'personal';
 
-export type Priority = 'baja' | 'media' | 'alta';
+export type Priority = 'baja' | 'media' | 'alta' | 'urgente';
 
 export type KanbanStatus = 'todo' | 'in_progress' | 'done';
 
@@ -24,6 +25,7 @@ export interface KanbanItem {
   createdAt: string;
   checklist?: KanbanChecklistItem[];
   tags?: string[];
+  assignees?: string[];
 }
 
 export interface ExerciseHistoryEntry {

@@ -83,6 +83,11 @@ De la base de datos hacia fuera; cada capa se comprueba antes de pasar a la sigu
 7. **Ping:** crear `PROD_API_URL` en GitHub y lanzar a mano el workflow «Ping Supabase (producción)»; debe terminar en verde.
 8. **Verificación:** `node scripts/verificar-produccion.mjs --api https://api.<dominio> --web https://<dominio>` (o con `API_URL` y `WEB_URL`). Es de solo lectura y no necesita credenciales: comprueba `/health` y `/health/ready` (200), `/profile` sin token (401), que CORS no autoriza un origen ajeno y que la web responde 200; sale con un código distinto de 0 si algo falla. Después, la prueba manual con las cuentas reales.
 
+### Cambios de contrato: API antes que la web
+Cuando un cambio del contrato (`packages/shared`) añade valores o campos nuevos, **se despliega primero la API y después la web**. Un API viejo rechaza con 400 un valor nuevo de un enum y descarta en silencio los campos que no conoce (`validateRecordData` los sanea), así que una web nueva que salga antes pierde datos sin avisar. Casos vigentes:
+- **Spec 014:** `Chore.icon` y `ChoreDay.skipped`.
+- **Spec 016:** prioridad `urgente` y `KanbanItem.assignees` en la colección `kanban`. Un cliente con la web antigua abierto ignora las tareas con `urgente` y, si edita una tarea que tenía asignados, los sobrescribe (gana la última edición, ADR 0003): basta con recargar tras el despliegue.
+
 ### Salud
 - `GET /health`: proceso vivo (tiempo activo y versión). No toca la base; lo usa el health check de Render.
 - `GET /health/ready`: además ejecuta `SELECT 1` por Prisma (máx. 5 s). 200 `{ status: 'ok', db: 'ok' }` o 503 `{ status: 'error', db: 'error' }`, sin detalles del error. Lo llama el ping cada 3 días para que Supabase (plan gratuito) no pause el proyecto tras 7 días sin actividad.
