@@ -1,6 +1,6 @@
 # Spec · 019 · Navegación liquid glass deslizante con tarjeta de módulo
 
-> Estado: **aprobada** (2026-12-06): el humano pidió escribir el plan. Las preguntas abiertas quedan con la propuesta del agente (ver al final) y C5 y C13 se ajustaron al escribir el plan.
+> Estado: **en revisión** (2026-12-06, PR a `develop`). Aprobada el 2026-12-06: el humano pidió escribir el plan. Las preguntas abiertas quedan con la propuesta del agente (ver al final) y C5 y C13 se ajustaron al escribir el plan.
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > Origen: pedido del humano con 3 capturas de referencia: una barra superior cuyo resaltado se desplaza de una opción a otra y despliega un panel con una tarjeta a la derecha, y una barra inferior oscura donde solo la pestaña activa muestra su nombre.
 > Parte de la spec 013 (material `.glass`, barras flotantes y menú de perfil), que se mantiene salvo lo que se cambia aquí.
@@ -83,3 +83,9 @@ El botón de la tarjeta dice «Ir a <Título>».
 - **Textos:** los de la tabla.
 - **Degradado:** un tono distinto por sección, sobrio (dos variantes cercanas del mismo color), definido como tokens en claro y oscuro.
 - **Rama:** `feat/019-nav-liquid-glass-deslizante` desde `origin/develop` (ADR 0009), en un worktree propio para no mezclarse con la 017, que sigue sin commitear en otra sesión.
+
+## Notas del cierre (2026-12-06)
+- **Pruebas:** E2E `12-nav-deslizante` (12a a 12k, más 12a2 para los clics rápidos y el logo), `08-navegacion-glass` adaptada al corte de 1024 px, y unitarias en `Navbar.test.tsx`, `DesktopNavTabs.test.tsx`, `useHoverIntent.test.ts`, `useMediaQuery.test.ts` y `glassTokens.test.ts` (C10 y C13).
+- **Fuera de la navegación:** la prueba de C5 destapó dos desbordes horizontales a 320 px que ya existían: la fila del día seleccionado en Horario (`CalendarTimelineGrid.tsx`) y las acciones del encabezado de Aprendizaje (`LearningView.tsx`). Ahora pasan a una segunda línea.
+- **Sin cubrir por prueba automática:** el aspecto en Safari/iOS real (desenfoque y resorte) y la rotación de tablet. Quedan para la prueba en un dispositivo real.
+- **Conflicto previsto:** la spec 017 (landing, sin commitear en otra carpeta) también toca `TopBar.tsx` y la E2E 08. La que llegue segunda a `develop` resuelve un conflicto pequeño.
