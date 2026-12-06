@@ -75,7 +75,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span className="w-10 h-10 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--surface-2)] flex items-center justify-center shrink-0">
               <img src="/logo.png" alt="Logo de StudentOS" className="w-full h-full object-cover" />
             </span>
-            <span className="hidden min-[380px]:inline md:hidden lg:inline text-lg font-semibold tracking-[-0.025em] text-[var(--glass-ink)]">
+            <span className="hidden min-[380px]:inline text-lg font-semibold tracking-[-0.025em] text-[var(--glass-ink)]">
               StudentOS
             </span>
           </button>
@@ -99,7 +99,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             Spec 015, 7 pestañas: las etiquetas inactivas se colapsan a solo icono bajo 1280 px (`nav-tabs-collapse`, index.css; el control
             ya lo hace bajo 1024 px) porque 7 etiquetas no caben a 1024 px. Cada pestaña mide al menos 44 x 44 px; con iconos a 44 px
             las 6 inactivas + la activa (~120 px) ocupan ~420 px de los ~490 px libres a 768 px. */}
-        <nav className="hidden md:flex items-center min-w-0" aria-label="Navegación principal">
+        <nav className="hidden lg:flex items-center min-w-0" aria-label="Navegación principal">
           <SegmentedControl
             options={desktopOptions}
             value={activeTab}

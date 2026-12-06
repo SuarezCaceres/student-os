@@ -38,7 +38,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       aria-label="Navegación móvil"
       // Con el teclado abierto se oculta y se saca del orden de tabulacion.
       inert={keyboardOpen}
-      className={`nav-motion md:hidden fixed inset-x-2 max-[350px]:inset-x-0.5 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
+      className={`nav-motion lg:hidden fixed inset-x-2 max-[350px]:inset-x-0.5 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
         keyboardOpen ? 'translate-y-[calc(100%+32px)] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
     >

@@ -267,7 +267,7 @@ export type TabName = 'Resumen' | 'Quehaceres' | 'Kanban' | 'Universidad' | 'Gym
 /** Va a una pestana de la app (navbar de escritorio o menu movil). */
 export async function openTab(page: Page, name: TabName): Promise<void> {
   const width = page.viewportSize()?.width ?? 1440;
-  if (width >= 768) {
+  if (width >= 1024) {
     await page.getByRole('navigation', { name: 'Navegación principal' }).getByText(name, { exact: true }).first().click();
   } else {
     // En movil algunas etiquetas van abreviadas ("Uni", "Aprender", "Quehac."), pero el nombre accesible es el completo.

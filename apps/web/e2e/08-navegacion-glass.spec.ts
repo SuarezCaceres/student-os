@@ -186,7 +186,7 @@ test.describe('8. navegacion liquid glass', () => {
     const { page } = desktop;
     await openTab(page, 'Resumen');
     // 1280 y 1536 son los cortes de la barra superior (etiquetas inactivas hasta 1280 px; a 1536 px aparece ademas el indicador de semana).
-    for (const width of [320, 349, 350, 360, 390, 419, 420, 768, 1024, 1279, 1280, 1440, 1536]) {
+    for (const width of [320, 349, 350, 360, 390, 419, 420, 768, 1023, 1024, 1279, 1280, 1440, 1536]) {
       await page.setViewportSize({ width, height: 800 });
       await page.waitForTimeout(150);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -201,7 +201,7 @@ test.describe('8. navegacion liquid glass', () => {
         expect(b.x + b.width).toBeLessThanOrEqual(pill.x + pill.width + 0.5);
       }
 
-      if (width >= 768) {
+      if (width >= 1024) {
         // El control segmentado puede esconder pestañas con scroll interno: se comprueba cada una, no solo el contenedor.
         const tablist = page.getByRole('tablist', { name: 'Vistas principales' });
         const clipped = await tablist.evaluate((el) => el.scrollWidth - el.clientWidth);
