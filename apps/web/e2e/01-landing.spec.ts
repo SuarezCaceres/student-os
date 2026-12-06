@@ -41,7 +41,10 @@ test.describe('1. landing publica: unico acceso con Google', () => {
     const page = await context.newPage();
     await gotoApp(page);
     await expect(page.getByRole('tablist', { name: 'Vistas principales' })).toBeVisible({ timeout: 30_000 });
-    expect(await page.evaluate(() => localStorage.getItem('student_os_state_v1')), 'la app dejo datos locales').toBeTruthy();
+    // El guardado local ocurre en un efecto tras pintar la app: se espera a que aparezca en vez de leerlo una sola vez.
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('student_os_state_v1')), { message: 'la app dejo datos locales' })
+      .toBeTruthy();
 
     // ...y simula lo que dejo el prototipo: sin sesion de Supabase, pero con datos locales y la marca de sesion antigua.
     await page.evaluate((storageKey) => {

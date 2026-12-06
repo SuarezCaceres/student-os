@@ -279,6 +279,28 @@
         { "id": "C11", "descripcion": "De 320 a 1440 px sin desplazamiento horizontal con asignados y nombres largos, y controles de 44x44", "pasa": true },
         { "id": "C12", "descripcion": "Sin dependencias ni migraciones nuevas, cambios aditivos en contrato y sync, y las pruebas existentes de Kanban y sync pasan sin debilitarse", "pasa": true }
       ]
+    },
+    {
+      "id": "019",
+      "nombre": "nav-liquid-glass-deslizante",
+      "spec": "docs/specs/019-nav-liquid-glass-deslizante/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "Desde 1024 px un unico indicador de pestaña activa se desliza por posiciones intermedias hasta la nueva pestaña", "pasa": true },
+        { "id": "C2", "descripcion": "Bajo 1024 px se muestra la barra inferior y la superior no tiene pestañas; desde 1024 px al reves", "pasa": true },
+        { "id": "C3", "descripcion": "En la barra inferior las inactivas muestran solo icono (con nombre accesible) y la activa icono y nombre con aria-current", "pasa": true },
+        { "id": "C4", "descripcion": "Al tocar otra pestaña de la barra inferior la pildora activa se desliza hasta ella, que muestra su nombre", "pasa": true },
+        { "id": "C5", "descripcion": "De 320 a 1023 px sin desplazamiento horizontal, botones de 44 px y etiqueta activa sin recortes: solo icono bajo 390, corta de 390 a 419 y completa desde 420", "pasa": true },
+        { "id": "C6", "descripcion": "Desde 1024 px con hover, tras 250 ms sobre una pestaña aparece el panel de cristal con icono, degradado, titulo, frase e Ir a", "pasa": true },
+        { "id": "C7", "descripcion": "Con el panel abierto cambiar de pestaña actualiza la tarjeta; salir, Escape, clic o Ir a lo cierran", "pasa": true },
+        { "id": "C8", "descripcion": "Con teclado la frase es aria-describedby de la pestaña, Escape cierra el panel y el panel no roba el foco", "pasa": true },
+        { "id": "C9", "descripcion": "En tactil o bajo 1024 px no aparece panel ni tarjeta al tocar una pestaña", "pasa": true },
+        { "id": "C10", "descripcion": "Con gym desactivado no hay Gym ni su tarjeta; los avisos de gym y aprendizaje siguen en ambas barras", "pasa": true },
+        { "id": "C11", "descripcion": "Con prefers-reduced-motion el indicador salta sin posiciones intermedias y el panel solo cambia opacidad", "pasa": true },
+        { "id": "C12", "descripcion": "Con prefers-reduced-transparency o sin backdrop-filter barras, indicador y panel son opacos", "pasa": true },
+        { "id": "C13", "descripcion": "Texto de la tarjeta (sobre cristal) y de la activa 4,5:1; icono sobre degradado, iconos inactivos y foco 3:1, en claro y oscuro", "pasa": true },
+        { "id": "C14", "descripcion": "Sin dependencias nuevas ni cambios en sync; las E2E existentes pasan en movil, 768 px y escritorio", "pasa": true }
+      ]
     }
   ]
 }

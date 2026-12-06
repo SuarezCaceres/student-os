@@ -126,3 +126,39 @@ describe('respaldos del cristal (C8)', () => {
     expect(m?.[1]).not.toContain('transform');
   });
 });
+
+/**
+ * Spec 019 (C12 y C13): píldora deslizante de la pestaña activa y tarjeta de módulo del panel de escritorio.
+ * El texto de la tarjeta va sobre el cristal (cubierto arriba); aquí se comprueba el icono sobre su degradado y la
+ * etiqueta activa sobre la píldora, también con el respaldo opaco.
+ */
+const MODULES = ['overview', 'chores', 'kanban', 'university', 'gym', 'calendar', 'learning'] as const;
+
+describe.each(Object.entries(themes))('píldora activa y tarjetas de módulo del tema %s (spec 019, C13)', (_name, t) => {
+  it.each(MODULES)('el icono de «%s» tiene contraste >= 3:1 en los dos extremos de su degradado', (id) => {
+    const ink = parseColor(t['--mod-ink']);
+    for (const stop of ['from', 'to']) {
+      const value = t[`--mod-${id}-${stop}`];
+      expect(value, `falta --mod-${id}-${stop}`).toBeDefined();
+      expect(contrast(ink, parseColor(value)), `--mod-${id}-${stop}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('la etiqueta activa cumple 4,5:1 sobre la píldora translúcida y sobre su respaldo opaco', () => {
+    const ink = parseColor(t['--glass-active-ink']);
+    const solid = parseColor(t['--glass-active-solid']);
+    expect(solid.a).toBe(1);
+    expect(contrast(ink, solid)).toBeGreaterThanOrEqual(4.5);
+    for (const k of ['--bg', '--surface', '--surface-2']) {
+      const bg = over(parseColor(t['--glass-active-bg']), over(parseColor(t['--glass-bg']), parseColor(t[k])));
+      expect(contrast(ink, bg), k).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('respaldo opaco de la píldora activa (spec 019, C12)', () => {
+  it('con prefers-reduced-transparency la píldora usa el fondo opaco', () => {
+    const m = css.match(/@media \(prefers-reduced-transparency: reduce\) \{\s*\.glass-indicator \{([^}]*)\}/);
+    expect(m?.[1]).toContain('background: var(--glass-active-solid)');
+  });
+});
