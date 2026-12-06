@@ -47,7 +47,7 @@ test.describe('8. navegacion liquid glass', () => {
     await desktop?.context.close();
   });
 
-  test('8a. C1: en movil la barra superior es una pildora flotante con marca y «Agregar», sin acciones sueltas', async () => {
+  test('8a. C1: en movil la barra superior es una pildora flotante con marca y el botón «+» de agregar, sin acciones sueltas', async () => {
     const { page } = mobile;
     const vw = page.viewportSize()!.width;
     const pill = await boxOf(topPill(page));
@@ -57,7 +57,8 @@ test.describe('8. navegacion liquid glass', () => {
 
     await expect(topPill(page).getByAltText('Logo de StudentOS')).toBeVisible();
     await expect(topPill(page).getByRole('button', { name: 'Agregar rápido' })).toBeVisible();
-    await expect(topPill(page).getByText('Agregar', { exact: true })).toBeVisible();
+    // En móvil el botón muestra solo el «+» (el texto «Agregar» aparece desde 640 px); su nombre accesible sigue siendo «Agregar rápido».
+    await expect(topPill(page).getByText('Agregar', { exact: true })).toBeHidden();
     for (const name of [/Cambiar a modo/, 'Restaurar datos de ejemplo', 'Cerrar sesión']) {
       await expect(page.getByRole('button', { name })).toHaveCount(0);
     }

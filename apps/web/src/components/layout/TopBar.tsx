@@ -111,12 +111,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onOpenQuickAdd('university')}
-              className="t-btn t-btn-primary rounded-full px-4 min-w-[44px]"
+              className="t-btn t-btn-primary rounded-full px-0 w-[44px] sm:w-auto sm:px-4 min-w-[44px]"
               title="Agregar entrega, ejercicio, tarea o recurso"
               aria-label="Agregar rápido"
             >
               <Plus className="w-4 h-4 shrink-0" />
-              <span>Agregar</span>
+              {/* En móvil solo el «+»: el nombre accesible lo da el aria-label */}
+              <span className="hidden sm:inline">Agregar</span>
             </button>
             <ProfileMenu
               isDark={isDark}
