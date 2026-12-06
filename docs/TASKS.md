@@ -37,6 +37,14 @@ Objetivo del humano: en la pantalla principal, una lista de tareas cotidianas (t
 
 ### 🔴 Alto
 
+#### A00 · Flujo de ramas `develop → main` (2026-12-06) · pasos del humano
+GitHub ya está configurado: `develop` creada desde `main` (`e295585`) y puesta como rama por defecto, y `main` y `develop` protegidas. Regla en `docs/rules/general.md` («Flujo de ramas») y ADR 0009.
+- [ ] Revisar y fusionar el PR de `chore/flujo-ramas-develop` hacia `develop` (*merge commit*).
+- [ ] Primera promoción `develop → main` (PR `merge: promueve develop a main`, *merge commit*) cuando el CI de `develop` esté en verde y la preview de Vercel de `develop` esté revisada.
+- [ ] Vercel: confirmar que la rama de producción sigue siendo `main` y, si se quiere una URL fija de staging, asignar un dominio a la rama `develop` (Settings → Domains).
+- [ ] Rebasar sobre `origin/develop` las ramas locales que nacieron de `main` antes de abrir su PR: `feat/018-tarjetas-aprendizaje` (worktree `student-os-018`).
+- [ ] El trabajo sin commitear de la landing (módulos, `useDialogFocus`, `useIsDark`, `useIsDesktopWidth`, E2E `11-landing-modulos`) está en la carpeta principal sobre `feat/016-kanban-detalle`, ya fusionada: llevarlo a una rama nueva creada desde `origin/develop`.
+
 #### A0 · Fusionar los PRs pendientes a `main` · lo hace el humano (parte 1 hecha el 2026-11-25)
 El `AGENTS.md` prohíbe que el agente haga merge a `main`: estos pasos son de la persona.
 - [x] **Hecho el 2026-11-25:** #12, #8, #13 y #14 fusionados a `main` con merge commit, sin conflictos (`main` en `ecd9ad5`). Verificación completa de `./scripts/check.sh` sobre `main` con los puertos por defecto: lint, tipos, 368 + 288 + 35 unitarias, 152 de integración y 14 E2E, todo en verde (confirma que `E2E_PORT_OFFSET` con valor 0 no cambia nada).
