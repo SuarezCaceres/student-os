@@ -1,12 +1,9 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   BatteryMedium,
-  BookOpen,
   Check,
   CheckCircle2,
   Copy,
-  ExternalLink,
-  FileText,
   Flame,
   GraduationCap,
   Lightbulb,
@@ -14,7 +11,6 @@ import {
   Plus,
   Save,
   Sparkles,
-  Trash2,
   Wrench,
   X,
   Zap,
@@ -23,8 +19,6 @@ import type {
   GymRoutine,
   LearningResource,
   ReflectionMood,
-  ResourceCategory,
-  ResourceType,
   UniversityAssignment,
   WeeklyReflection,
 } from '../../types';
@@ -36,6 +30,7 @@ import { TiktokIcon } from '../common/TiktokIcon';
 import { InstagramIcon } from '../common/InstagramIcon';
 import { ModalShell } from '../common/ModalShell';
 import { FreeWeekCelebrationCard } from './FreeWeekCelebrationCard';
+import { SourcesPanel, type SourcesView } from './cards/SourcesPanel';
 
 interface LearningViewProps {
   currentAcademicWeek: number;
@@ -98,32 +93,6 @@ const MOOD_OPTIONS: Array<{
   { id: 'cansado', label: 'Cansado', Icon: BatteryMedium },
 ];
 
-export const RESOURCE_CATEGORIES: Array<{
-  id: ResourceCategory;
-  label: string;
-  shortLabel: string;
-  emoji: string;
-}> = [
-  { id: 'ia_claude', label: 'IA en Claude', shortLabel: 'Claude', emoji: '🤖' },
-  { id: 'ia_gemini', label: 'IA en Gemini', shortLabel: 'Gemini', emoji: '💎' },
-  { id: 'skills', label: 'Skills & Agentes', shortLabel: 'Skills', emoji: '⚡' },
-  { id: 'video_gen', label: 'Generación de Videos', shortLabel: 'Video Gen', emoji: '🎬' },
-  { id: 'reels_instagram', label: 'Reels de Instagram', shortLabel: 'Reels', emoji: '📱' },
-  { id: 'cursos', label: 'Cursos', shortLabel: 'Cursos', emoji: '🎓' },
-  { id: 'conferencias', label: 'Conferencias & Talks', shortLabel: 'Talks', emoji: '🎙️' },
-  { id: 'general', label: 'General / Software', shortLabel: 'General', emoji: '📚' },
-];
-
-const RESOURCE_TYPE_LABEL: Record<ResourceType, string> = {
-  youtube: 'YouTube',
-  tiktok: 'TikTok',
-  instagram: 'Instagram Reel',
-  documentacion: 'Documentación',
-  articulo: 'Artículo',
-  libro: 'Libro / PDF',
-  texto: 'Apunte propio',
-};
-
 export const LearningView: React.FC<LearningViewProps> = ({
   currentAcademicWeek,
   assignments,
@@ -143,17 +112,11 @@ export const LearningView: React.FC<LearningViewProps> = ({
   const [isConsolidateOpen, setIsConsolidateOpen] = useState<boolean>(false);
   const [activeModalTab, setActiveModalTab] = useState<'all' | 'sources' | 'tags'>('all');
 
-  // Filtro de categoría en la bóveda de fuentes
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<ResourceCategory | 'todas'>('todas');
+  // Vista de la bóveda de fuentes: categorías, todas o una categoría (spec 018)
+  const [sourcesView, setSourcesView] = useState<SourcesView>(null);
 
-  // Inputs para agregar conceptos y recursos
+  // Inputs para agregar conceptos
   const [newConceptInput, setNewConceptInput] = useState<string>('');
-  const [showAddResource, setShowAddResource] = useState<boolean>(false);
-  const [newResTitle, setNewResTitle] = useState<string>('');
-  const [newResUrl, setNewResUrl] = useState<string>('');
-  const [newResType, setNewResType] = useState<ResourceType>('youtube');
-  const [newResCategory, setNewResCategory] = useState<ResourceCategory>('general');
-  const [newResNotes, setNewResNotes] = useState<string>('');
 
   const saved = weeklyReflections[selectedWeek];
   const patch = draftsByWeek[selectedWeek];
@@ -263,82 +226,9 @@ export const LearningView: React.FC<LearningViewProps> = ({
     });
   };
 
-  // Detección automática de tipo (YouTube / TikTok) y categoría sugerida
-  const handleUrlChange = (url: string) => {
-    setNewResUrl(url);
-    const lower = url.toLowerCase();
-
-    // Auto-detección de plataforma
-    if (lower.includes('tiktok.com') || lower.includes('vt.tiktok.com')) {
-      setNewResType('tiktok');
-    } else if (lower.includes('instagram.com/reel') || lower.includes('instagram.com/p/') || lower.includes('instagram.com/reels') || lower.includes('instagr.am')) {
-      setNewResType('instagram');
-      setNewResCategory('reels_instagram');
-    } else if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
-      setNewResType('youtube');
-    }
-
-    // Auto-sugerencia de categoría
-    if (lower.includes('claude') || lower.includes('anthropic')) {
-      setNewResCategory('ia_claude');
-    } else if (lower.includes('gemini') || lower.includes('antigravity') || lower.includes('deepmind')) {
-      setNewResCategory('ia_gemini');
-    } else if (lower.includes('skill') || lower.includes('mcp') || lower.includes('agent')) {
-      setNewResCategory('skills');
-    } else if (lower.includes('sora') || lower.includes('runway') || lower.includes('kling') || lower.includes('luma') || lower.includes('video')) {
-      setNewResCategory('video_gen');
-    } else if (lower.includes('reel') || lower.includes('instagram')) {
-      setNewResCategory('reels_instagram');
-    } else if (lower.includes('coursera') || lower.includes('udemy') || lower.includes('curso')) {
-      setNewResCategory('cursos');
-    }
-  };
-
-  const handleTitleChange = (title: string) => {
-    setNewResTitle(title);
-    const lower = title.toLowerCase();
-
-    // Sugerencia por título si todavía es general
-    if (newResCategory === 'general') {
-      if (lower.includes('claude') || lower.includes('anthropic')) {
-        setNewResCategory('ia_claude');
-      } else if (lower.includes('gemini') || lower.includes('antigravity')) {
-        setNewResCategory('ia_gemini');
-      } else if (lower.includes('skill') || lower.includes('mcp')) {
-        setNewResCategory('skills');
-      } else if (lower.includes('sora') || lower.includes('runway') || lower.includes('kling') || lower.includes('video ai')) {
-        setNewResCategory('video_gen');
-      } else if (lower.includes('reel') || lower.includes('instagram')) {
-        setNewResCategory('reels_instagram');
-      } else if (lower.includes('curso') || lower.includes('certificacion')) {
-        setNewResCategory('cursos');
-      } else if (lower.includes('talk') || lower.includes('conferencia') || lower.includes('keynote')) {
-        setNewResCategory('conferencias');
-      }
-    }
-  };
-
-  // Agregar recurso a la semana
-  const handleAddResource = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanTitle = newResTitle.trim();
-    if (!cleanTitle) return;
-
-    const newRes: LearningResource = {
-      id: `res-${Date.now()}`,
-      title: cleanTitle,
-      url: newResUrl.trim() || undefined,
-      type: newResType,
-      category: newResCategory,
-      notes: newResNotes.trim() || undefined,
-    };
-
-    updatePatch({ resources: [...resources, newRes] });
-    setNewResTitle('');
-    setNewResUrl('');
-    setNewResNotes('');
-    setNewResCategory('general');
-    setShowAddResource(false);
+  // Agregar recurso a la semana (el formulario vive en cards/AddSourceForm)
+  const handleAddResource = (resource: LearningResource) => {
+    updatePatch({ resources: [...resources, resource] });
   };
 
   const handleDeleteResource = (resId: string) => {
@@ -358,12 +248,6 @@ export const LearningView: React.FC<LearningViewProps> = ({
       // Fallback
     }
   };
-
-  // Filtrado de fuentes por categoría
-  const filteredResources = resources.filter((res) => {
-    if (selectedCategoryFilter === 'todas') return true;
-    return (res.category || 'general') === selectedCategoryFilter;
-  });
 
   // Conteo de semanas documentadas
   const completedWeeksCount = Array.from({ length: 16 }, (_, i) => i + 1).filter((w) => {
@@ -698,7 +582,7 @@ Al presionar 'Guardar semana' (o Ctrl+S), podrás etiquetar tu nivel de energía
             <button
               type="button"
               onClick={() => setIsConsolidateOpen(false)}
-              className="t-btn t-btn-ghost min-h-[44px] px-4 text-xs font-medium"
+              className="t-btn t-btn-ghost min-h-[44px] px-4 text-xs font-medium shrink-0"
             >
               Continuar editando
             </button>
@@ -706,9 +590,9 @@ Al presionar 'Guardar semana' (o Ctrl+S), podrás etiquetar tu nivel de energía
             <button
               type="button"
               onClick={handleConfirmSave}
-              className="t-btn t-btn-primary min-h-[44px] px-5 text-xs font-medium cursor-pointer shadow-sm"
+              className="t-btn t-btn-primary min-h-[44px] min-w-0 px-5 text-xs font-medium cursor-pointer shadow-sm whitespace-normal text-center leading-tight"
             >
-              <Check className="w-4 h-4" />
+              <Check className="w-4 h-4 shrink-0" />
               <span>Confirmar y Guardar Semana {selectedWeek}</span>
             </button>
           </div>
@@ -838,303 +722,16 @@ Al presionar 'Guardar semana' (o Ctrl+S), podrás etiquetar tu nivel de energía
             </div>
           )}
 
-          {/* Bloque 3: Bóveda de Fuentes & Videos (YouTube / TikTok con Categorías IA) */}
+          {/* Bloque 3: Bóveda de Fuentes, con tarjetas (spec 018) */}
           {(activeModalTab === 'all' || activeModalTab === 'sources') && (
-            <div className="space-y-4 pt-3 border-t border-[var(--line)]">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h4 className="text-sm font-semibold text-[var(--ink)] flex items-center gap-2">
-                    <YoutubeIcon className="w-4 h-4 text-[#FF0000]" />
-                    <TiktokIcon className="w-3.5 h-3.5 text-[var(--ink)]" />
-                    <InstagramIcon className="w-3.5 h-3.5 text-[var(--ink)]" />
-                    <span>Videos, Reels y Lecturas Técnicas ({resources.length})</span>
-                  </h4>
-                  <p className="text-xs text-[var(--muted)] mt-0.5">
-                    Micro-tutoriales de TikTok e Instagram Reels, videos de YouTube y documentación con categorías de IA.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowAddResource((v) => !v)}
-                  className="t-btn t-btn-secondary min-h-[38px] px-3 text-xs font-medium shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{showAddResource ? 'Cerrar' : '+ Nueva Fuente'}</span>
-                </button>
-              </div>
-
-              {/* Formulario de Nueva Fuente con Categorías */}
-              {showAddResource && (
-                <form
-                  onSubmit={handleAddResource}
-                  className="border border-[var(--line-strong)] rounded-xl bg-[var(--surface-2)] p-4 space-y-3 animate-in fade-in duration-150"
-                >
-                  <div className="font-semibold text-xs font-mono text-[var(--ink)] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--action)]" />
-                    <span>Agregar Fuente a la Semana {selectedWeek}</span>
-                  </div>
-
-                  <div>
-                    <label htmlFor={`${uid}-pop-title`} className="block text-xs font-mono font-medium text-[var(--muted)] mb-1">
-                      Título del recurso *
-                    </label>
-                    <input
-                      id={`${uid}-pop-title`}
-                      type="text"
-                      required
-                      placeholder="Ej. Prompts avanzados en Claude Code o Sharding en MongoDB"
-                      value={newResTitle}
-                      onChange={(e) => handleTitleChange(e.target.value)}
-                      className="t-input min-h-[42px] text-sm bg-[var(--surface)]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Selector de Plataforma / Formato (con TikTok) */}
-                    <div>
-                      <label htmlFor={`${uid}-pop-type`} className="block text-xs font-mono font-medium text-[var(--muted)] mb-1">
-                        Plataforma o Formato
-                      </label>
-                      <select
-                        id={`${uid}-pop-type`}
-                        value={newResType}
-                        onChange={(e) => setNewResType(e.target.value as ResourceType)}
-                        className="t-input min-h-[42px] text-sm bg-[var(--surface)] cursor-pointer"
-                      >
-                        <option value="youtube">YouTube</option>
-                        <option value="tiktok">TikTok</option>
-                        <option value="instagram">Instagram Reel</option>
-                        <option value="documentacion">Documentación Oficial</option>
-                        <option value="articulo">Artículo / Blog Técnico</option>
-                        <option value="libro">Libro / PDF</option>
-                        <option value="texto">Apunte propio</option>
-                      </select>
-                    </div>
-
-                    {/* Selector de Categoría Temática Solicitada */}
-                    <div>
-                      <label htmlFor={`${uid}-pop-cat`} className="block text-xs font-mono font-medium text-[var(--muted)] mb-1">
-                        Categoría Temática
-                      </label>
-                      <select
-                        id={`${uid}-pop-cat`}
-                        value={newResCategory}
-                        onChange={(e) => setNewResCategory(e.target.value as ResourceCategory)}
-                        className="t-input min-h-[42px] text-sm bg-[var(--surface)] cursor-pointer font-sans"
-                      >
-                        {RESOURCE_CATEGORIES.map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.emoji} {cat.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor={`${uid}-pop-url`} className="block text-xs font-mono font-medium text-[var(--muted)] mb-1">
-                      Enlace URL (YouTube, TikTok o Instagram)
-                    </label>
-                    <input
-                      id={`${uid}-pop-url`}
-                      type="url"
-                      placeholder="https://www.instagram.com/reel/... o https://www.tiktok.com/@..."
-                      value={newResUrl}
-                      onChange={(e) => handleUrlChange(e.target.value)}
-                      className="t-input min-h-[42px] text-sm bg-[var(--surface)]"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor={`${uid}-pop-notes`} className="block text-xs font-mono font-medium text-[var(--muted)] mb-1">
-                      Minuto o apunte clave (opcional)
-                    </label>
-                    <input
-                      id={`${uid}-pop-notes`}
-                      type="text"
-                      placeholder="Ej. Min 02:15 explica cómo crear tools personalizadas"
-                      value={newResNotes}
-                      onChange={(e) => setNewResNotes(e.target.value)}
-                      className="t-input min-h-[42px] text-sm bg-[var(--surface)]"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddResource(false)}
-                      className="t-btn t-btn-ghost min-h-[38px] px-3 text-xs"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      className="t-btn t-btn-primary min-h-[38px] px-4 text-xs font-medium"
-                    >
-                      Guardar Fuente
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {/* Filtro de Categorías en el Pop-up */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 text-xs font-mono">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategoryFilter('todas')}
-                  className={`px-2.5 py-1 rounded-lg border whitespace-nowrap cursor-pointer transition-colors ${
-                    selectedCategoryFilter === 'todas'
-                      ? 'bg-[var(--action)] text-[var(--action-ink)] border-[var(--action)] font-semibold'
-                      : 'bg-[var(--surface-2)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  Todas ({resources.length})
-                </button>
-                {RESOURCE_CATEGORIES.map((cat) => {
-                  const count = resources.filter((r) => (r.category || 'general') === cat.id).length;
-                  if (count === 0 && selectedCategoryFilter !== cat.id) return null;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategoryFilter(cat.id)}
-                      className={`px-2.5 py-1 rounded-lg border whitespace-nowrap cursor-pointer transition-colors flex items-center gap-1 ${
-                        selectedCategoryFilter === cat.id
-                          ? 'bg-[var(--action)] text-[var(--action-ink)] border-[var(--action)] font-semibold'
-                          : 'bg-[var(--surface-2)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]'
-                      }`}
-                    >
-                      <span>{cat.emoji}</span>
-                      <span>{cat.shortLabel}</span>
-                      <span className="opacity-80 t-num">({count})</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Lista de Fuentes en el Pop-up */}
-              {filteredResources.length === 0 ? (
-                <p className="text-xs font-mono text-[var(--muted)] py-3 text-center border border-dashed border-[var(--line)] rounded-xl">
-                  {resources.length === 0
-                    ? 'Aún no guardaste fuentes esta semana. Pega un enlace de YouTube o TikTok.'
-                    : 'No hay fuentes en la categoría seleccionada.'}
-                </p>
-              ) : (
-                <div className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-xl bg-[var(--surface)] overflow-hidden">
-                  {filteredResources.map((res) => {
-                    const isYouTube =
-                      res.type === 'youtube' ||
-                      Boolean(
-                        res.url &&
-                          (res.url.includes('youtube.com') || res.url.includes('youtu.be'))
-                      );
-                    const isTikTok =
-                      res.type === 'tiktok' ||
-                      Boolean(
-                        res.url &&
-                          (res.url.includes('tiktok.com') || res.url.includes('vt.tiktok.com'))
-                      );
-                    const isInstagram =
-                      res.type === 'instagram' ||
-                      Boolean(
-                        res.url &&
-                          (res.url.includes('instagram.com') || res.url.includes('instagr.am'))
-                      );
-                    const categoryMeta = RESOURCE_CATEGORIES.find(
-                      (c) => c.id === (res.category || 'general')
-                    );
-                    const normalizedResUrl = res.url
-                      ? res.url.startsWith('http://') || res.url.startsWith('https://')
-                        ? res.url
-                        : `https://${res.url}`
-                      : null;
-
-                    return (
-                      <div
-                        key={res.id}
-                        className="p-3 flex items-start justify-between gap-3 group hover:bg-[var(--surface-2)]/60 transition-colors"
-                      >
-                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                          <span className="mt-1 shrink-0">
-                            {isYouTube ? (
-                              <YoutubeIcon className="w-4 h-4 text-[#FF0000]" />
-                            ) : isTikTok ? (
-                              <TiktokIcon className="w-4 h-4 text-[var(--ink)]" />
-                            ) : isInstagram ? (
-                              <InstagramIcon className="w-4 h-4 text-[var(--ink)]" />
-                            ) : res.type === 'documentacion' || res.type === 'libro' ? (
-                              <BookOpen className="w-4 h-4 text-[var(--action)]" />
-                            ) : (
-                              <FileText className="w-4 h-4 text-[var(--muted)]" />
-                            )}
-                          </span>
-
-                          <div className="min-w-0 flex-1">
-                            {normalizedResUrl ? (
-                              <a
-                                href={normalizedResUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="block focus-visible:outline-2 focus-visible:outline-[var(--action)] rounded"
-                                aria-label={`Abrir ${res.title} (se abre en nueva pestaña)`}
-                              >
-                                <span className="text-xs sm:text-sm font-medium text-[var(--ink)] group-hover:text-[var(--action)] leading-snug transition-colors line-clamp-1">
-                                  {res.title}
-                                </span>
-                              </a>
-                            ) : (
-                              <span className="text-xs sm:text-sm font-medium text-[var(--ink)] leading-snug line-clamp-1">
-                                {res.title}
-                              </span>
-                            )}
-
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-[var(--muted)] font-mono">
-                              <span className="px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--line)]">
-                                {categoryMeta?.emoji} {categoryMeta?.shortLabel || 'General'}
-                              </span>
-                              <span>•</span>
-                              <span>{RESOURCE_TYPE_LABEL[res.type]}</span>
-                              {res.notes && (
-                                <>
-                                  <span>•</span>
-                                  <span className="line-clamp-1 italic">{res.notes}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          {normalizedResUrl && (
-                            <a
-                              href={normalizedResUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="t-btn t-btn-ghost t-btn-icon !min-w-[36px] !min-h-[36px] text-[var(--muted)] hover:text-[var(--action)]"
-                              aria-label={`Abrir ${res.title}`}
-                              title={isYouTube ? 'Ver en YouTube' : isTikTok ? 'Ver en TikTok' : isInstagram ? 'Ver en Instagram' : 'Abrir enlace'}
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteResource(res.id)}
-                            className="t-btn t-btn-ghost t-btn-icon !min-w-[36px] !min-h-[36px] text-[var(--muted)] hover:text-[var(--danger)]"
-                            aria-label={`Eliminar fuente ${res.title}`}
-                            title="Eliminar fuente"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <SourcesPanel
+              week={selectedWeek}
+              resources={resources}
+              view={sourcesView}
+              onViewChange={setSourcesView}
+              onAdd={handleAddResource}
+              onDelete={handleDeleteResource}
+            />
           )}
         </div>
       </ModalShell>

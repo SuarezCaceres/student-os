@@ -281,6 +281,44 @@
       ]
     },
     {
+      "id": "017",
+      "nombre": "landing-modulos-popup",
+      "spec": "docs/specs/017-landing-modulos-popup/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "Justo despues del Hero hay 4 tarjetas (Resumen, Gym, Horario, Quehaceres), cada una con captura, nombre y boton + (unitaria ModulesSection.test, E2E 11a)", "pasa": true },
+        { "id": "C2", "descripcion": "El + abre un dialogo modal nombrado con el modulo, con la captura, el titulo, la descripcion y exactamente 3 puntos clave (ModulesSection.test, modulesShowcase.test, E2E 11b)", "pasa": true },
+        { "id": "C3", "descripcion": "Flechas, puntos y teclas izquierda/derecha cambian de pantalla, el contador dice N de 3 y se respetan el primer y el ultimo paso; con Alt, Ctrl o Cmd no cambian (ModulesSection.test, E2E 11b)", "pasa": true },
+        { "id": "C4", "descripcion": "Esc, el boton de cierre y pulsar fuera cierran el popup, el foco vuelve al + que lo abrio, Tab no sale del dialogo y el fondo no se desplaza (ModulesSection.test, E2E 11b)", "pasa": true },
+        { "id": "C5", "descripcion": "Cada + mide al menos 44x44, tiene nombre accesible propio, indica que abre un dialogo y muestra foco visible (ModulesSection.test, E2E 11a)", "pasa": true },
+        { "id": "C6", "descripcion": "Desde 768 px las capturas son de PC y por debajo de telefono con marco de iPhone, siguen el tema y las del popup solo se descargan al abrirlo (ModulesSection.test, modulesShowcase.test, E2E 11c)", "pasa": true },
+        { "id": "C7", "descripcion": "Con prefers-reduced-motion el popup y las tarjetas no animan desplazamiento ni escala (E2E 11d)", "pasa": true },
+        { "id": "C8", "descripcion": "De 320 a 1536 px la seccion no desborda, la rejilla es 2x2 desde 768 px y el popup cabe en la pantalla con controles de 44 px (E2E 11e)", "pasa": true },
+        { "id": "C9", "descripcion": "El texto de las tarjetas y del popup cumple contraste 4,5:1 en claro y en oscuro y no hay errores de consola (E2E 11f)", "pasa": true },
+        { "id": "C10", "descripcion": "La landing sigue sin demo, registro ni inicio de sesion alternativo, y Continuar con Google sigue siendo el unico acceso (E2E 01, 02 y 11a)", "pasa": true },
+        { "id": "C11", "descripcion": "Las capturas solo contienen datos ficticios generados por scripts/landing-seed.mjs (revision del script y de las imagenes)", "pasa": true }
+      ]
+    },
+    {
+      "id": "018",
+      "nombre": "tarjetas-aprendizaje",
+      "spec": "docs/specs/018-tarjetas-aprendizaje/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "Con fuentes de varias categorias, la pestana Fuentes muestra una tarjeta por categoria con icono 3D, color y contador (SourcesPanel.test, E2E 12b)", "pasa": true },
+        { "id": "C2", "descripcion": "Al pulsar una categoria se ven sus fuentes, el boton Volver y el filtro Todas (SourcesPanel.test)", "pasa": true },
+        { "id": "C3", "descripcion": "Una fuente nueva aparece como tarjeta con el icono de su tipo y sube el contador de su categoria (SourcesPanel.test, cardCatalog.test, E2E 12b)", "pasa": true },
+        { "id": "C4", "descripcion": "Con enlace la tarjeta abre en pestana nueva con rel noopener noreferrer; sin enlace no es un enlace (SourcesPanel.test, E2E 12e)", "pasa": true },
+        { "id": "C5", "descripcion": "Eliminar quita la fuente de la semana y no abre el enlace; el boton no esta dentro del enlace (SourcesPanel.test, E2E 12e)", "pasa": true },
+        { "id": "C6", "descripcion": "Con cursor el icono crece y se inclina segun su posicion y vuelve al salir (useTiltOnHover.test, E2E 12c)", "pasa": true },
+        { "id": "C7", "descripcion": "Con prefers-reduced-motion o sin hover no hay inclinacion ni crecimiento (useTiltOnHover.test, E2E 12g)", "pasa": true },
+        { "id": "C8", "descripcion": "Con teclado la tarjeta tiene anillo de foco y estado elevado, y Enter la activa (E2E 12d)", "pasa": true },
+        { "id": "C9", "descripcion": "El texto de cada categoria cumple contraste 4.5:1 en modo claro y oscuro (cardCatalog.test, captura 12-tarjetas-movil-claro)", "pasa": true },
+        { "id": "C10", "descripcion": "Sin fuentes se mantiene el mensaje vacio y no hay tarjetas (SourcesPanel.test, E2E 12a)", "pasa": true },
+        { "id": "C11", "descripcion": "El estado guardado y el sync no cambian: no se toca apps/web/src/sync (git diff; check.sh)", "pasa": true }
+      ]
+    },
+    {
       "id": "019",
       "nombre": "nav-liquid-glass-deslizante",
       "spec": "docs/specs/019-nav-liquid-glass-deslizante/spec.md",
