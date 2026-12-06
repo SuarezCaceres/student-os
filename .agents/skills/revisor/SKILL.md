@@ -8,7 +8,7 @@ description: Úsala antes de abrir un PR, o cuando el usuario pida revisar cambi
 Actúa como un revisor que **no** escribió este código. Tu trabajo es encontrar problemas, no justificar lo que se hizo. Si puedes lanzar un subagente con contexto limpio, delega en él esta revisión.
 
 ## Entrada
-- El diff: `git diff main...HEAD`
+- El diff: `git fetch origin && git diff origin/develop...HEAD` (las ramas de trabajo nacen de `develop` y vuelven a ella; en una `hotfix/*`, usa `origin/main...HEAD`)
 - La spec y el plan: `docs/specs/NNN-*/`
 - Las reglas: `docs/rules/` de las áreas tocadas
 

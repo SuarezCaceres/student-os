@@ -115,6 +115,13 @@ feat: [Nombre Principal del Proyecto o Módulo] — [Subtítulo descriptivo y pr
 
 ## 🌿 3. Flujo de Ramas y Git Worktrees (Zero Conflict Architecture)
 
+> [!IMPORTANT]
+> **En StudentOS manda «Flujo de ramas» de `docs/rules/general.md` (2026-12-06):**
+> - `main` = producción. Solo recibe el PR de promoción desde `develop` (título `merge: promueve develop a main`, fusionado con *merge commit*) o un PR de `hotfix/*`.
+> - `develop` = integración y rama por defecto. Toda rama de trabajo nace de `origin/develop` y su PR va a `develop` (`gh pr create --base develop`).
+> - Antes de abrir un PR, `git merge-base --is-ancestor origin/develop HEAD` debe pasar; si no, `git rebase origin/develop`.
+> - Nada de push directo ni merge local en `main` o `develop`, tampoco en worktrees ni para bots. El «`git merge`» del punto 3 de abajo se refiere a fusionar un PR en GitHub, nunca a un merge local en esas ramas.
+
 Para evitar colisiones entre agentes y ramas:
 
 1. **Aislamiento Disjunto de Archivos:**
