@@ -64,3 +64,14 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 - 🧭 ¿Máximo de 10 asignados y 30 caracteres por nombre? Son límites del agente.
 - 🧭 ¿Dejamos el icono por tarea de la referencia fuera de esta spec?
 - **Resuelta en el paso 1 (2026-12-05):** la prioridad se usa en el tablero y en el **Resumen** (`OverviewBento` ordena las tareas por prioridad y pinta su insignia). «Urgente» pasa a ir **antes** que «Alta» y con su insignia; ninguna estadística ni aviso depende de ella.
+
+## Notas del cierre (2026-12-05)
+- Estado: **revisión**. Los 12 criterios tienen prueba que pasa (ver `docs/features.json`); `./scripts/check.sh` completo pasa.
+- **Fuera de lo previsto, decidido durante la implementación:**
+  - El **Resumen** también usaba la prioridad (`OverviewBento` ordena las tareas y pinta su insignia): «Urgente» va antes que «Alta» allí también (C10 ampliado).
+  - El tablero pasa a **tres columnas desde 1024 px** (antes 768 px). Con las filas nuevas, a 768 px las columnas medían ~200 px y el valor de «Prioridad» quedaba en «U» y las subtareas se partían letra a letra. Entre 768 y 1023 px se usa ahora el selector de columnas del móvil.
+  - Las filas «Prioridad» y «Estado» y el pie de la tarjeta **saltan de línea** cuando no caben.
+  - `packages/shared/test/fixtures/legacyTypes.fixture.ts` (copia de los tipos antiguos de la web, marcada «no editar») se actualizó con `urgente` y `assignees?`: ampliar un enum hace que el tipo nuevo ya no sea asignable al antiguo, y esa prueba solo debía seguir los cambios aditivos del contrato.
+  - Los tipos de Kanban de `apps/web/src/types/index.ts` se reexportan del contrato en vez de duplicarse.
+- **Decisiones del humano (delegadas, 2026-12-05):** subtareas plegadas por defecto, eliminar sin confirmación y reexportar los tipos dentro de este PR.
+- **Sin hacer (queda fuera de la spec):** icono por tarea; quitar a una persona solo tiene prueba unitaria (la E2E cubre el alta y la recepción en otro dispositivo); la prueba táctil real en un móvil.

@@ -247,12 +247,17 @@ test.describe('10. Tarjeta de Kanban con prioridad, estado y asignados', () => {
     const page = desktop.page;
     await openTab(page, 'Kanban');
     await expect(priorityButton(page)).toHaveAttribute('aria-label', 'Prioridad: Urgente');
+    // La app arranca en oscuro: se fuerza cada tema por separado y se deja la pagina como estaba.
+    const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+    const setDark = (dark: boolean) => page.evaluate((on) => document.documentElement.classList.toggle('dark', on), dark);
+    await setDark(false);
     const light = await page.evaluate<number>(contrastScript());
-    expect(light, 'contraste en claro').toBeGreaterThanOrEqual(4.5);
-    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await evidence(page, '10-kanban-urgente-claro');
+    await setDark(true);
     const dark = await page.evaluate<number>(contrastScript());
     await evidence(page, '10-kanban-urgente-oscuro');
-    await page.evaluate(() => document.documentElement.classList.remove('dark'));
+    await setDark(wasDark);
+    expect(light, 'contraste en claro').toBeGreaterThanOrEqual(4.5);
     expect(dark, 'contraste en oscuro').toBeGreaterThanOrEqual(4.5);
 
     // Segunda tarea en «Alta»: la insignia de Urgente y la de Alta no se parecen.

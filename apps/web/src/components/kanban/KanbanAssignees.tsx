@@ -84,7 +84,15 @@ export const KanbanAssignees: React.FC<KanbanAssigneesProps> = ({ assignees, onC
       )}
 
       {adding ? (
-        <form onSubmit={submit} className="flex items-center gap-2" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), close())}>
+        <form
+          onSubmit={submit}
+          className="flex items-center gap-2"
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            close();
+          }}
+        >
           <input
             type="text"
             autoFocus

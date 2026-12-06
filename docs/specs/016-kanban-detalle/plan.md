@@ -1,6 +1,6 @@
 # Plan · 016 · Tarjeta de Kanban con prioridad, estado y asignados editables
 
-> Estado: **aprobado** por el humano el 2026-12-05, que delegó las tres preguntas abiertas en el agente («haz lo que creas mejor»)
+> Estado: **implementado** (revisión); ver «Notas del cierre» en `spec.md`. Aprobado por el humano el 2026-12-05, que delegó las tres preguntas abiertas en el agente («haz lo que creas mejor»)
 > Spec aprobada por el humano el 2026-12-05. Este plan dice **cómo**.
 > **Migración de BD: no** (el dato viaja como JSON en `/sync`). **Dependencias nuevas: no.** **Contrato compartido: sí, solo aditivo** (`packages/shared/src/kanban.ts`).
 > Zonas protegidas: **no se toca** `apps/web/src/sync/` (el adaptador de Kanban recoge las claves del esquema y `assignees` entra solo; solo se añaden **pruebas** en `sync/adapters/__tests__/`) ni el borrado o exportación de cuenta.
