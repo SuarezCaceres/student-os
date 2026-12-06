@@ -284,7 +284,7 @@
       "id": "019",
       "nombre": "nav-liquid-glass-deslizante",
       "spec": "docs/specs/019-nav-liquid-glass-deslizante/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Desde 1024 px un unico indicador de pestaña activa se desliza por posiciones intermedias hasta la nueva pestaña", "pasa": true },
         { "id": "C2", "descripcion": "Bajo 1024 px se muestra la barra inferior y la superior no tiene pestañas; desde 1024 px al reves", "pasa": true },

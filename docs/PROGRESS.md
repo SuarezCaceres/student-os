@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-06 · Claude Code · docs/019-hecho
+- **Hecho:** el humano fusionó el PR #34 (spec 019) en `develop` (`80bf5c7`). Funcionalidad 019 → `hecho` en `features.json` y fuera de «En curso» en `TASKS.md`.
+- **Verificación:** solo documentación; el código ya pasó `./scripts/check.sh` completo en el PR #34.
+- **Pendiente:** probar en un móvil y una tablet reales (Safari/iOS: desenfoque y resorte); si algo falla, abrir una tarea. Al fusionar la 017 (landing) habrá un conflicto pequeño en `TopBar.tsx` y la E2E 08. Promoción de `develop` a `main` cuando el humano decida.
+- **Problemas:** ninguno.
+
 ## 2026-12-06 · Claude Code · feat/019-nav-liquid-glass-deslizante
 - **Hecho:** spec 019 en 8 commits (`50387c1` a `ec64189`, más el de cierre): una píldora de cristal que se desliza con resorte entre pestañas en la barra superior (desde 1024 px) y en la inferior (móvil y tablet, menos de 1024 px); en la inferior las inactivas son solo icono y la activa se expande con su nombre (corto de 390 a 419 px, completo desde 420 px); en escritorio, al pasar el ratón 250 ms o al enfocar con teclado, un panel de cristal muestra la tarjeta del módulo (frase, «Ir a…» y recuadro con degradado e icono). `motion` (ya declarado) se carga con `LazyMotion` y `domMax` diferido; respeta movimiento y transparencia reducidos. Sin dependencias nuevas ni cambios en el sync. Arreglados dos desbordes a 320 px que ya existían (Horario y Aprendizaje). Trabajo hecho en el worktree `student-os-019` para no tocar la 017 sin commitear de la carpeta principal.
 - **Verificación:** `./scripts/check.sh` completo con `E2E_PORT_OFFSET=740` pasa entero (lint, tipos, 419 unitarias del API, 858 de la web, 68 de `shared`, 171 de integración y 82 E2E). Antes hubo dos corridas con fallos intermitentes: la E2E 12e medía el panel durante su entrada; la 12i destapó un fallo real de C11 (con movimiento reducido el panel a veces aún entraba bajando, corregido con `useNavMotion`), y la 1b leía `localStorage` antes del guardado (ahora espera). La 07i falló una vez por un arranque lento (más de 30 s) y no se repitió en 3 corridas.
