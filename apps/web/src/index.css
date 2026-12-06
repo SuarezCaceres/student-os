@@ -7,6 +7,12 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/* Landing publica: Plus Jakarta Sans en lugar de la fuente de la app. Solo cambia la variable dentro de este contenedor. */
+.landing-font {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+}
+
 /* ==========================================================================
    1. DESIGN-TASTE-FRONTEND TOKENS
    Kind: software | Palette: blue-black-cornflower (dark) + white-link-blue (light)
