@@ -110,8 +110,13 @@ export function useHoverIntent<T>(enabled: boolean): HoverIntent<T> {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
     };
+    // Al redimensionar el panel quedaría mal colocado: se cierra (spec 019, casos límite).
+    window.addEventListener('resize', close);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('resize', close);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [openId, close]);
 
   useEffect(() => clearTimers, [clearTimers]);

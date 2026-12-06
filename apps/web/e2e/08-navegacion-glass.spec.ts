@@ -218,7 +218,7 @@ test.describe('8. navegacion liquid glass', () => {
         // La pestaña activa siempre muestra su etiqueta; desde 1280 px la muestran todas (sin recortar).
         const labelWidths = await tablist.evaluate((el) =>
           Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).map((tab) => {
-            const label = tab.querySelectorAll<HTMLElement>(':scope > span')[1];
+            const label = tab.querySelector<HTMLElement>('[data-nav-label]');
             return { selected: tab.getAttribute('aria-selected') === 'true', width: label?.getBoundingClientRect().width ?? 0, clipped: label ? label.scrollWidth > label.clientWidth : false };
           }),
         );

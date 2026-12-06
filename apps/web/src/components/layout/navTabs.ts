@@ -80,6 +80,9 @@ export const NAV_TABS: NavTabDef[] = [
   },
 ];
 
+/** Id del texto que describe cada pestaña (la frase de su tarjeta), para `aria-describedby` (spec 019). */
+export const navDescriptionId = (id: NavTab) => `nav-desc-${id}`;
+
 /** Con el gimnasio desactivado la pestaña no existe (spec 011). */
 export const visibleNavTabs = (gymEnabled: boolean): NavTabDef[] =>
   gymEnabled ? NAV_TABS : NAV_TABS.filter((t) => t.id !== 'gym');
