@@ -1,10 +1,12 @@
 name: CI Build, Lint & Test
 
+# main = producción y develop = integración (docs/rules/general.md, «Flujo de ramas»).
+# Se valida cada PR hacia develop o main y cada commit que llega a ellas por un PR fusionado.
 on:
   push:
-    branches: [ main, 'integration/**' ]
+    branches: [ main, develop ]
   pull_request:
-    branches: [ main, 'integration/**' ]
+    branches: [ main, develop ]
 
 concurrency:
   group: ci-${{ github.ref }}
