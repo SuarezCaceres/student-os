@@ -65,7 +65,27 @@
   --glass-ink: #111318;
   --glass-ink-muted: #4b5260;
   --glass-active-bg: rgba(17, 19, 24, 0.9);
+  --glass-active-solid: #111318;
   --glass-active-ink: #ffffff;
+  --glass-active-highlight: rgba(255, 255, 255, 0.22);
+
+  /* Tarjeta de módulo del panel de navegación (spec 019): degradado sobrio por sección, con el icono en --mod-ink (>= 3:1).
+     Sin violeta ni lavanda (regla de la paleta). Valen para claro y oscuro. */
+  --mod-ink: #ffffff;
+  --mod-overview-from: #1a4be0;
+  --mod-overview-to: #3a66ec;
+  --mod-chores-from: #0a7a53;
+  --mod-chores-to: #0f9566;
+  --mod-kanban-from: #1f2533;
+  --mod-kanban-to: #3a4458;
+  --mod-university-from: #0e6f8a;
+  --mod-university-to: #1587a6;
+  --mod-gym-from: #b23c0b;
+  --mod-gym-to: #d9530e;
+  --mod-calendar-from: #0b5fa5;
+  --mod-calendar-to: #1b7cc4;
+  --mod-learning-from: #96450a;
+  --mod-learning-to: #bd6309;
 
   /* Motion layer tokens (references/motion.md) */
   --m-in: 150ms;
@@ -101,7 +121,9 @@
   --glass-ink: #e9edf3;
   --glass-ink-muted: #b4bccb;
   --glass-active-bg: rgba(233, 237, 243, 0.94);
+  --glass-active-solid: #e9edf3;
   --glass-active-ink: #0a0d14;
+  --glass-active-highlight: rgba(255, 255, 255, 0.6);
 
   --ok: #34d399;
   --warn: #fbbf24;
@@ -165,6 +187,22 @@
     background: var(--glass-solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Píldora de la pestaña activa (spec 019): se desliza entre pestañas (layoutId de motion). Tinte casi opaco con brillo
+   interior para que el texto activo cumpla 4,5:1 sobre cualquier fondo; sin desenfoque propio (ya lo da la barra). */
+.glass-indicator {
+  background: var(--glass-active-bg);
+  box-shadow:
+    inset 0 1px 0 var(--glass-active-highlight),
+    0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
+
+/* Menos transparencia: la píldora activa también pasa a fondo opaco. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-indicator {
+    background: var(--glass-active-solid);
   }
 }
 
