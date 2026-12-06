@@ -1,5 +1,7 @@
 import React from 'react';
+import * as m from 'motion/react-m';
 import { visibleNavTabs, type NavTab } from './navTabs';
+import { NAV_SPRING } from './navMotion';
 import { useHideOnTextFocus } from './useHideOnTextFocus';
 
 export interface BottomTabBarProps {
@@ -12,14 +14,16 @@ export interface BottomTabBarProps {
 }
 
 /**
- * Barra de pestañas inferior (solo movil).
+ * Barra de pestañas inferior flotante (móvil y tablet, menos de 1024 px).
  *
- * Anchos con 7 pestañas (spec 015), columnas iguales de `1fr`: ancho = (pantalla - margenes - relleno - huecos) / 7.
- *  - Normal: margenes 8 + 8, relleno 4 + 4 y 6 huecos de 2 px = 36 px. A 350 px cada columna mide 44,9 px y a 360 px, 46,3 px.
- *  - Bajo 350 px la barra se pega a 2 px del borde, con relleno de 2 px y sin huecos (8 px en total): a 320 px cada columna mide 44,6 px.
- *  - Etiquetas: con 7 columnas «Aprender» (~48 px a 12 px) cabe desde ~400 px (columna ~52 px). Se muestran desde 420 px
- *    (columna ~55 px) y por debajo quedan solo los iconos. «Quehaceres» (~62 px) no cabe hasta ~480 px, de ahí la etiqueta corta «Quehac.».
- *  - Alto: `min-h-[56px]`, sin cambios.
+ * Spec 019: las inactivas muestran solo el icono y la activa se expande con su nombre dentro de una píldora que se
+ * desliza de una pestaña a otra (`layoutId`), mientras los botones cambian de ancho a la vez (`layout`).
+ * Anchos con 7 pestañas (márgenes 8 + 8 y relleno 4 + 4, sin huecos; cada inactiva mide al menos 44 px):
+ *  - Bajo 390 px no cabe ninguna etiqueta: la activa queda resaltada solo con el icono y todas reparten el ancho.
+ *  - De 390 a 419 px la activa muestra la etiqueta corta: a 390 px le quedan 390 − 24 − 6 × 44 = 102 px, menos icono,
+ *    hueco y relleno (44) = 58 px de texto («Resumen» ~54 px a 12 px).
+ *  - Desde 420 px la activa muestra el nombre completo: 132 − 44 = 88 px de texto («Universidad» ~72 px).
+ * El nombre accesible es siempre el completo (`aria-label`).
  */
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   activeTab,
@@ -38,15 +42,11 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       aria-label="Navegación móvil"
       // Con el teclado abierto se oculta y se saca del orden de tabulacion.
       inert={keyboardOpen}
-      className={`nav-motion lg:hidden fixed inset-x-2 max-[350px]:inset-x-0.5 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[520px] ${
+      className={`nav-motion lg:hidden fixed inset-x-2 max-[350px]:inset-x-0.5 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-[560px] ${
         keyboardOpen ? 'translate-y-[calc(100%+32px)] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
       }`}
     >
-      <div
-        className={`glass rounded-full p-1 grid items-stretch gap-0.5 max-[350px]:p-0.5 max-[350px]:gap-0 ${
-          gymEnabled ? 'grid-cols-7' : 'grid-cols-6'
-        }`}
-      >
+      <div className="glass rounded-full p-1 flex items-stretch max-[350px]:p-0.5">
         {tabs.map((tab) => {
           const Icon = tab.Icon;
           const isActive = activeTab === tab.id;
@@ -55,45 +55,68 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
           const showDot = hasLearningDot || hasGymAlertDot;
 
           return (
-            <button
+            <m.button
               key={tab.id}
+              layout
+              transition={NAV_SPRING}
+              style={{ borderRadius: 9999 }}
               type="button"
               onClick={() => setActiveTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              // El nombre accesible es siempre la etiqueta completa («Quehaceres», no «Quehac.»).
               aria-label={
                 hasGymAlertDot
-                  ? `${tab.shortLabel}: ${gymScheduleAlertCount} alerta${gymScheduleAlertCount > 1 ? 's' : ''} de horario`
-                  : tab.shortLabel !== tab.label
-                    ? tab.label
-                    : undefined
+                  ? `${tab.label}: ${gymScheduleAlertCount} alerta${gymScheduleAlertCount > 1 ? 's' : ''} de horario`
+                  : tab.label
               }
-              className={`nav-motion relative min-w-0 min-h-[56px] rounded-full px-0 flex flex-col items-center justify-center gap-1 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-1 active:scale-[0.96] ${
+              data-nav-tab={tab.id}
+              // Sin `nav-motion`: su transición CSS de transform pelearía con los transforms que aplica motion.
+              className={`relative min-w-[44px] min-h-[56px] flex items-center justify-center cursor-pointer select-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-1 ${
                 isActive
-                  ? 'bg-[var(--glass-active-bg)] text-[var(--glass-active-ink)]'
-                  : 'text-[var(--glass-ink-muted)] hover:text-[var(--glass-ink)]'
+                  ? 'flex-1 min-[390px]:flex-none min-[390px]:px-2.5 text-[var(--glass-active-ink)]'
+                  : 'flex-1 px-0 text-[var(--glass-ink-muted)] hover:text-[var(--glass-ink)]'
               }`}
             >
-              <span className="relative inline-flex items-center justify-center">
-                <Icon className="w-5 h-5 shrink-0" />
-                {showDot && (
-                  <span
+              {isActive && (
+                <m.span
+                  layoutId="nav-bottom-indicator"
+                  transition={NAV_SPRING}
+                  aria-hidden="true"
+                  data-nav-indicator=""
+                  className="glass-indicator absolute inset-0"
+                  style={{ borderRadius: 9999 }}
+                />
+              )}
+              {/* `layout="position"` corrige la escala que motion aplica al botón mientras cambia de ancho: el icono no se deforma. */}
+              <m.span layout="position" transition={NAV_SPRING} className="relative z-10 inline-flex items-center gap-1">
+                <span className="relative inline-flex items-center justify-center">
+                  <Icon className="w-5 h-5 shrink-0" />
+                  {showDot && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full ring-2 ring-[var(--glass-solid)] ${
+                        hasGymAlertDot ? 'bg-[var(--warn)]' : isFreeWeek ? 'bg-[var(--ok)]' : 'bg-[var(--action)]'
+                      }`}
+                    />
+                  )}
+                </span>
+                {isActive && (
+                  <m.span
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.18, delay: 0.06 }}
                     aria-hidden="true"
-                    className={`absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full ring-2 ring-[var(--glass-solid)] ${
-                      hasGymAlertDot
-                        ? 'bg-[var(--warn)]'
-                        : isFreeWeek
-                          ? 'bg-[var(--ok)]'
-                          : 'bg-[var(--action)]'
-                    }`}
-                  />
+                    className="text-xs font-semibold leading-none tracking-[-0.01em] whitespace-nowrap"
+                  >
+                    <span data-nav-label="short" className="hidden min-[390px]:inline min-[420px]:hidden">
+                      {tab.shortLabel}
+                    </span>
+                    <span data-nav-label="full" className="hidden min-[420px]:inline">
+                      {tab.label}
+                    </span>
+                  </m.span>
                 )}
-              </span>
-              {/* Bajo 420 px solo iconos: 7 etiquetas no caben sin recortarse (el nombre sigue para lectores de pantalla) */}
-              <span className="max-[420px]:sr-only text-xs font-medium leading-none tracking-[-0.01em] truncate max-w-full">
-                {tab.shortLabel}
-              </span>
-            </button>
+              </m.span>
+            </m.button>
           );
         })}
       </div>

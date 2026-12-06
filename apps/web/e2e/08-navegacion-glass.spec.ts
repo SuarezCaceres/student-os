@@ -84,9 +84,9 @@ test.describe('8. navegacion liquid glass', () => {
     }
 
     await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveCount(1);
-    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveText('Resumen');
+    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveAccessibleName('Resumen');
     await bottomNav(page).getByRole('button', { name: 'Kanban' }).click();
-    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveText('Kanban');
+    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveAccessibleName('Kanban');
     await bottomNav(page).getByRole('button', { name: 'Resumen' }).click();
   });
 
@@ -240,20 +240,14 @@ test.describe('8. navegacion liquid glass', () => {
           expect(b.x).toBeGreaterThanOrEqual(bar.x);
           expect(b.x + b.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
         }
-        // Bajo 420 px la barra es solo iconos (etiquetas solo para lectores de pantalla); desde 420 px se ven las 7.
-        const visibleLabels = await bottomNav(page).evaluate(
-          (nav) =>
-            Array.from(nav.querySelectorAll<HTMLElement>('button span.truncate')).filter((el) => getComputedStyle(el).position !== 'absolute').length,
+        // Spec 019: solo la activa lleva texto; bajo 390 px ninguno, de 390 a 419 px la etiqueta corta y desde 420 px la completa.
+        const labels = await bottomNav(page).evaluate((nav) =>
+          Array.from(nav.querySelectorAll<HTMLElement>('[data-nav-label]'))
+            .filter((el) => getComputedStyle(el).display !== 'none')
+            .map((el) => ({ kind: el.dataset.navLabel, text: el.textContent, clipped: el.scrollWidth > el.clientWidth || el.parentElement!.scrollWidth > el.parentElement!.clientWidth + 0.5 })),
         );
-        expect(visibleLabels, `etiquetas visibles a ${width}px`).toBe(width >= 420 ? 7 : 0);
-        // Las etiquetas visibles no se truncan (bajo 420 px pasan a solo iconos).
-        const truncated = await bottomNav(page).evaluate((nav) =>
-          Array.from(nav.querySelectorAll<HTMLElement>('button span.truncate'))
-            .filter((el) => getComputedStyle(el).position !== 'absolute')
-            .filter((el) => el.scrollWidth > el.clientWidth)
-            .map((el) => el.textContent),
-        );
-        expect(truncated, `etiquetas truncadas a ${width}px`).toEqual([]);
+        const expected = width < 390 ? [] : [{ kind: width < 420 ? 'short' : 'full', text: 'Resumen', clipped: false }];
+        expect(labels, `etiqueta de la activa a ${width}px`).toEqual(expected);
       }
       await evidence(page, `08-ancho-${width}`);
     }
