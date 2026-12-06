@@ -1,31 +1,11 @@
-import type { Chore, ChoreDay, ChoreSettings } from '@student-os/shared';
+import type { Chore, ChoreDay, ChoreSettings, KanbanItem } from '@student-os/shared';
 
 export type DayOfWeek = 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes' | 'Sábado' | 'Domingo';
 
 export type Category = 'universidad' | 'trabajo' | 'gym' | 'personal';
 
-export type Priority = 'baja' | 'media' | 'alta';
-
-export type KanbanStatus = 'todo' | 'in_progress' | 'done';
-
-export interface KanbanChecklistItem {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-export interface KanbanItem {
-  id: string;
-  title: string;
-  description?: string;
-  status: KanbanStatus;
-  category: Category;
-  priority: Priority;
-  dueDate?: string;
-  createdAt: string;
-  checklist?: KanbanChecklistItem[];
-  tags?: string[];
-}
+// Contrato de Kanban: viene de @student-os/shared para no duplicarlo (docs/rules/frontend.md).
+export type { Priority, KanbanStatus, KanbanChecklistItem, KanbanItem } from '@student-os/shared';
 
 export interface ExerciseHistoryEntry {
   date: string;

@@ -5,6 +5,7 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
+- [ ] **Spec 016 en revisión** (rama `feat/016-kanban-detalle`): tarjeta de Kanban con prioridad (nivel «Urgente») y estado editables desde la tarjeta, progreso en píldora con subtareas en árbol, personas asignadas y menú «⋯». `check.sh` completo pasa. **Al desplegar: API antes que la web** (ver `docs/stack/backend.md`). Pendiente del humano: probarlo en un móvil real y fusionar. Ojo: la rama arrastra el commit `d4e1312` (docs de las specs 014/015, de otra sesión, también en `docs/014-015-hecho`).
 - [ ] **Spec 010 en revisión** (rama `feat/010-entorno-de-trabajo-por-usuario`, PR apilado sobre la 009): C2 y C5 a C9 con prueba; C1 es manual y espera a producción (A3) y a la verificación de Google (A4).
 - [ ] **Spec 009 en revisión** (rama `feat/009-login-google-calendar-automatico`, sin subir) · agente + humano. Código completo; falta la revisión final y el PR. **No fusionar hasta que producción (A3) esté configurada.**
 
@@ -110,6 +111,7 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 - [ ] **M5 · Revisar lo deducido:** las convenciones «(observado)» de `docs/rules/backend.md` y `frontend.md`, el glosario de `PROJECT.md` y los ADRs 0004 a 0006 salen del código y de las notas de los agentes, no de una decisión tuya.
 
 ### 🟢 Bajo
+- [x] **Prueba lenta `ChoresEditor.test.tsx` («respeta el límite de 30 quehaceres»):** tardaba ~5,4 s y superaba el timeout de 5 s cuando el pre-commit ejecuta toda la batería en paralelo (tumbó el commit 4 veces el 2026-12-05). Se le dio un timeout de 20 s a ese solo test (spec 016); sigue tardando lo mismo, vale la pena aligerar el render de 30 filas.
 - [ ] Crear el enlace simbólico `.claude/skills → ../.agents/skills` (requiere activar el Modo desarrollador de Windows). Hoy es una copia sin versionar que hay que resincronizar a mano tras tocar una skill.
 - [ ] El hook `.claude/hooks/guard.sh` da un falso positivo si el texto del comando contiene «git … push … main» (por ejemplo en el cuerpo de un PR). Afinar el regex.
 - [x] **Volcar los cambios pendientes antes de cerrar sesión:** hecho en la spec 010 (`syncStore.flushPending`, máximo 5 s, aviso si no se puede).

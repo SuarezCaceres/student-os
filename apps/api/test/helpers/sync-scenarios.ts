@@ -306,6 +306,33 @@ export function defineSyncScenarios(label: string, setup: () => Promise<Scenario
         expect(bad.status).toBe(400);
       });
 
+      it('las tareas de Kanban con prioridad urgente y asignados (spec 016) viajan; una antigua no gana claves y lo no declarado se descarta', async () => {
+        const kanban = (id: string, extra: Record<string, unknown>): SyncRecord => ({
+          id,
+          collection: 'kanban',
+          data: kanbanData(`Tarea ${id}`, { id, ...extra }),
+          updatedAt: at(-5),
+          deletedAt: null,
+          rev: 0,
+        });
+        await push(
+          A,
+          kanban('nueva', { priority: 'urgente', assignees: ['Chloe', 'Ana'], invented: 'x' }),
+          kanban('vieja', { priority: 'alta' }),
+        );
+        const { records } = await pullAll(ctx.service, A, undefined, 'kanban');
+        const byId = Object.fromEntries(records.map((r) => [r.id, r.data as Record<string, unknown>]));
+        expect(byId.nueva).toMatchObject({ priority: 'urgente', assignees: ['Chloe', 'Ana'] });
+        expect(byId.nueva).not.toHaveProperty('invented');
+        expect(byId.vieja).toMatchObject({ priority: 'alta' });
+        expect(byId.vieja).not.toHaveProperty('assignees');
+
+        // Una prioridad fuera del contrato o asignados que no son texto se rechazan (400) sin escribir nada.
+        expect((await statusOf(push(A, kanban('mala', { priority: 'critica' })))).status).toBe(400);
+        expect((await statusOf(push(A, kanban('mala2', { assignees: [1] })))).status).toBe(400);
+        expect((await pullAll(ctx.service, A, undefined, 'kanban')).records).toHaveLength(2);
+      });
+
       it('los quehaceres diarios (spec 012) son de su dueño: cada usuario ve solo los suyos y el servidor los valida', async () => {
         const choreRecords = (marker: string): SyncRecord[] => [
           {

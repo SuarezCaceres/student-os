@@ -14,6 +14,7 @@ import { triggerConfetti } from '../../utils/confetti';
 import { SectionHeader } from '../common/SectionHeader';
 import { SegmentedControl } from '../common/SegmentedControl';
 import type { SegmentOption } from '../common/SegmentedControl';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../utils/kanbanOptions';
 import { KanbanCard } from './KanbanCard';
 
 export interface KanbanBoardProps {
@@ -24,26 +25,7 @@ export interface KanbanBoardProps {
   onUpdateItem?: (item: KanbanItem) => void;
 }
 
-const COLUMNS: { id: KanbanStatus; label: string; shortLabel: string; dotColor: string }[] = [
-  {
-    id: 'todo',
-    label: 'Por hacer',
-    shortLabel: 'Por hacer',
-    dotColor: 'var(--warn)',
-  },
-  {
-    id: 'in_progress',
-    label: 'En progreso',
-    shortLabel: 'En curso',
-    dotColor: 'var(--action)',
-  },
-  {
-    id: 'done',
-    label: 'Completado',
-    shortLabel: 'Listo',
-    dotColor: 'var(--ok)',
-  },
-];
+const COLUMNS = STATUS_OPTIONS;
 
 const CATEGORY_OPTIONS: SegmentOption<Category | 'todas'>[] = [
   { id: 'todas', label: 'Todas' },
@@ -84,7 +66,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       const matchTitle = item.title.toLowerCase().includes(q);
       const matchDesc = item.description?.toLowerCase().includes(q) || false;
       const matchTag = item.tags?.some((t) => t.toLowerCase().includes(q)) || false;
-      if (!matchTitle && !matchDesc && !matchTag) return false;
+      const matchPerson = item.assignees?.some((a) => a.toLowerCase().includes(q)) || false;
+      if (!matchTitle && !matchDesc && !matchTag && !matchPerson) return false;
     }
     return true;
   });
@@ -152,50 +135,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     onUpdateStatus(itemId, targetStatus);
   };
 
-  const getCategoryBadge = (cat: Category) => {
-    switch (cat) {
-      case 'universidad':
-        return (
-          <span className="t-badge t-badge-accent">
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Uni</span>
-          </span>
-        );
-      case 'trabajo':
-        return (
-          <span className="t-badge t-badge-ok">
-            <Briefcase className="w-3.5 h-3.5" />
-            <span>Trabajo</span>
-          </span>
-        );
-      case 'gym':
-        return (
-          <span className="t-badge t-badge-gym">
-            <Dumbbell className="w-3.5 h-3.5" />
-            <span>Gym</span>
-          </span>
-        );
-      case 'personal':
-        return (
-          <span className="t-badge text-[var(--ink)]">
-            <User className="w-3.5 h-3.5" />
-            <span>Personal</span>
-          </span>
-        );
-    }
-  };
-
-  const getPriorityBadge = (p: Priority) => {
-    switch (p) {
-      case 'alta':
-        return <span className="t-badge t-badge-danger">Alta</span>;
-      case 'media':
-        return <span className="t-badge t-badge-warn">Media</span>;
-      case 'baja':
-        return <span className="t-badge">Baja</span>;
-    }
-  };
-
   const mobileColumnOptions: SegmentOption<KanbanStatus>[] = COLUMNS.map((col) => ({
     id: col.id,
     label: col.label,
@@ -232,7 +171,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             />
             <input
               type="text"
-              placeholder="Buscar por título, nota o etiqueta..."
+              placeholder="Buscar por título, nota, etiqueta o persona..."
               aria-label="Buscar tareas en el tablero"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -266,9 +205,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               style={{ minHeight: '44px', width: '100%' }}
             >
               <option value="todas">Todas las prioridades</option>
-              <option value="alta">Prioridad alta</option>
-              <option value="media">Prioridad media</option>
-              <option value="baja">Prioridad baja</option>
+              {PRIORITY_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  Prioridad {o.label.toLowerCase()}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -295,8 +236,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         </div>
       </div>
 
-      {/* Mobile Quick Column Switcher (<768px) */}
-      <div className="md:hidden">
+      {/* Selector de columnas (<1024px): con tres columnas por debajo de ahí las tarjetas quedan demasiado estrechas (spec 016) */}
+      <div className="lg:hidden">
         <SegmentedControl
           fullWidth
           ariaLabel="Seleccionar columna del tablero"
@@ -307,7 +248,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       </div>
 
       {/* 3-Column Kanban Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {COLUMNS.map((col) => {
           const colItems = filteredItems.filter((item) => item.status === col.id);
           const isOverThisCol = dragOverCol === col.id;
@@ -320,7 +261,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               onDragLeave={(e) => handleDragLeave(e, col.id)}
               onDrop={(e) => handleDrop(e, col.id)}
               className={`${
-                isVisibleOnMobile ? 'flex' : 'hidden md:flex'
+                isVisibleOnMobile ? 'flex' : 'hidden lg:flex'
               } flex-col rounded-[20px] p-4 border transition-colors duration-150 min-h-[480px] ${
                 isOverThisCol
                   ? 'border-[var(--action)] bg-[color-mix(in_oklab,var(--action)_6%,var(--surface-2))]'
@@ -408,8 +349,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       onUpdateStatus={onUpdateStatus}
                       onDeleteItem={onDeleteItem}
                       onUpdateItem={handleUpdateItemSafe}
-                      getCategoryBadge={getCategoryBadge}
-                      getPriorityBadge={getPriorityBadge}
                     />
                   ))
                 )}

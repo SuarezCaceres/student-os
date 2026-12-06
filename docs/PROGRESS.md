@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-05 · Claude Code · feat/016-kanban-detalle
+- **Hecho:** spec 016 completa en 8 commits (`bec9672` a `37969d3`): contrato aditivo (`urgente` en la prioridad y `assignees?`), tipos web reexportados del contrato, desplegables accesibles de «Prioridad» y «Estado» en la tarjeta, menú «⋯», píldora de progreso y subtareas en árbol, chips de personas, filtro y búsqueda del tablero con «Urgente» y asignados, «Añadir rápido» con «Urgente» y «Urgente» antes que «Alta» en el Resumen. El tablero pasa a tres columnas desde 1024 px. No hay dependencias ni migraciones, y no se tocó el motor de sync (solo se añadieron pruebas del adaptador).
+- **Verificación:** `./scripts/check.sh` completo pasa (lint, tipos, 419 unitarias del API, 821 de la web, 68 de `shared`, 171 de integración y 70 E2E). Después se corrigió una prueba propia (E2E 10g medía «en claro» con el tema oscuro por defecto) y un manejador de Escape; se repitió la E2E 10 (9 de 9) y el pre-commit.
+- **Pendiente:** probarlo en un móvil real; fusionar con **API antes que la web**; icono por tarea (fuera de la spec).
+- **Problemas:** (1) dos sesiones usaron este mismo directorio y el commit `d4e1312` (docs de las specs 014/015, de la rama `docs/014-015-hecho`) cayó en esta rama; no lo toqué, el PR lo incluirá. (2) El pre-commit falló dos veces por un test ajeno e intermitente (`ChoresEditor.test.tsx`, timeout de 5 s); pasó al reintentar (anotado en `TASKS.md`). (3) Editado `legacyTypes.fixture.ts` pese a su «no editar»: motivo en las notas del cierre de la spec.
+
 ## 2026-12-05 · Claude Code · docs/014-015-hecho
 - **Hecho:** el humano fusionó el PR #29 (specs 014 y 015) en la rama principal. Funcionalidades 014 y 015 → `hecho` en `features.json`; fuera de «En curso» en `TASKS.md`, con el seguimiento en M8. Stack simulado apagado (`stack.mjs --clean`).
 - **Verificación:** solo documentación; el código ya pasó `./scripts/check.sh` completo en el PR #29.

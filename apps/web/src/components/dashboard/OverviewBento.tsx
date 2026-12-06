@@ -93,6 +93,7 @@ const CATEGORY_LABELS: Record<Category, string> = {
 };
 
 const PRIORITY_META: Record<Priority, { label: string; badgeClass: string; rank: number }> = {
+  urgente: { label: 'Urgente', badgeClass: 't-badge t-badge-urgent', rank: -1 },
   alta: { label: 'Alta', badgeClass: 't-badge t-badge-danger', rank: 0 },
   media: { label: 'Media', badgeClass: 't-badge t-badge-warn', rank: 1 },
   baja: { label: 'Baja', badgeClass: 't-badge', rank: 2 },
