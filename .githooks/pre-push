@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Bloquea el push directo a main/master. Los cambios llegan a main solo por PR.
+# Bloquea el push directo a las ramas protegidas (docs/rules/general.md, «Flujo de ramas»):
+#   main    = producción: solo recibe el PR de promoción desde develop o un PR de hotfix/*.
+#   develop = integración: recibe por PR todas las ramas de trabajo.
+# GitHub lo impone también con la protección de ramas; este hook avisa antes de llegar allí.
 while read -r _local_ref _local_sha remote_ref _remote_sha; do
   case "$remote_ref" in
-    refs/heads/main|refs/heads/master)
-      echo "✘ Push directo a ${remote_ref#refs/heads/} bloqueado. Trabaja en una rama y abre un PR."
+    refs/heads/main|refs/heads/master|refs/heads/develop)
+      echo "✘ Push directo a ${remote_ref#refs/heads/} bloqueado. Trabaja en una rama creada desde origin/develop y abre un PR hacia develop."
       exit 1
       ;;
   esac
