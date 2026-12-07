@@ -12,6 +12,8 @@ export interface UseSwipeOptions {
   onSwipe: (direction: SwipeDirection) => void;
   /** Sin gesto (la tarjeta sigue siendo usable con sus botones). */
   disabled?: boolean;
+  /** Deja el raton fuera del gesto (spec 021: con raton se arrastra y suelta). */
+  ignoreMouse?: boolean;
   /** Fraccion del ancho necesaria, entre 0 y 1. */
   threshold?: number;
 }
@@ -34,7 +36,7 @@ export interface UseSwipeResult {
 }
 
 /** Elementos desde los que NO se inicia un gesto: ahi el toque o el clic es del propio control. */
-const INTERACTIVE = 'button, a, input, select, textarea, label, [data-no-swipe]';
+const INTERACTIVE = 'button, a, input, select, textarea, label, [role="listbox"], [role="menu"], [data-no-swipe]';
 
 interface Gesture {
   pointerId: number;
@@ -52,7 +54,7 @@ interface Gesture {
  * - Un gesto que empieza sobre un boton, enlace o campo no desliza la tarjeta.
  * - Solo se notifica al soltar y pasando el umbral; si no llega, la tarjeta vuelve a su sitio sin cambiar nada (C6).
  */
-export function useSwipe({ onSwipe, disabled = false, threshold = SWIPE_THRESHOLD }: UseSwipeOptions): UseSwipeResult {
+export function useSwipe({ onSwipe, disabled = false, ignoreMouse = false, threshold = SWIPE_THRESHOLD }: UseSwipeOptions): UseSwipeResult {
   const gesture = useRef<Gesture | null>(null);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -69,7 +71,7 @@ export function useSwipe({ onSwipe, disabled = false, threshold = SWIPE_THRESHOL
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       if (disabled || gesture.current) return;
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (event.pointerType === 'mouse' && (ignoreMouse || event.button !== 0)) return;
       if ((event.target as Element).closest(INTERACTIVE)) return;
       gesture.current = {
         pointerId: event.pointerId,
@@ -79,7 +81,7 @@ export function useSwipe({ onSwipe, disabled = false, threshold = SWIPE_THRESHOL
         axis: null,
       };
     },
-    [disabled],
+    [disabled, ignoreMouse],
   );
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
