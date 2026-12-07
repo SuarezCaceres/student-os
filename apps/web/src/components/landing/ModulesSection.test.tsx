@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModulesSection } from './ModulesSection';
 import { SHOWCASE_MODULES } from './modules/modulesShowcase';
+import { stubIntersectionObserver } from './test/landingTestUtils';
 
 /** jsdom no trae `matchMedia`: se simula el ancho (PC o teléfono) y que NO se pidió reducir movimiento. */
 function stubViewport(isDesktop: boolean) {
@@ -20,6 +21,7 @@ function stubViewport(isDesktop: boolean) {
 
 beforeEach(() => {
   stubViewport(true);
+  stubIntersectionObserver(); // el mosaico aparece al hacer scroll (spec 022)
   document.documentElement.classList.remove('dark');
 });
 afterEach(() => {
@@ -185,10 +187,11 @@ describe('ModulesSection: popup (spec 017, C2, C3, C4 y C6)', () => {
     await waitFor(() => expect(document.body.style.overflow).toBe(''));
   });
 
-  it('C6: en PC y tema claro la captura es la de escritorio; en teléfono es la del marco de iPhone', () => {
+  it('C6 (017) y C10 (022): en PC la captura es la de escritorio y en teléfono la del marco de iPhone, siempre oscuras aunque la app esté en tema claro', () => {
+    // Sin la clase `dark` (tema claro de la app): la landing es siempre oscura, así que la captura también.
     render(<ModulesSection />);
     openModule('Gym');
-    expect((within(dialog()).getByAltText(SHOWCASE_MODULES[1].steps[0].alt) as HTMLImageElement).getAttribute('src')).toBe('/landing/modules/gym-1-desktop-light.jpg');
+    expect((within(dialog()).getByAltText(SHOWCASE_MODULES[1].steps[0].alt) as HTMLImageElement).getAttribute('src')).toBe('/landing/modules/gym-1-desktop-dark.jpg');
     cleanup();
 
     stubViewport(false);

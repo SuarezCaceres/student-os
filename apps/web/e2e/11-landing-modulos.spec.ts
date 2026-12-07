@@ -5,7 +5,7 @@ import { PageTap, WEB, evidence, newContext, relevantConsoleErrors } from './sup
  * Escenario 11 - Landing: tarjetas de módulos con popup de pantallas (spec 017). Sin sesión, justo después del Hero hay
  * cuatro tarjetas (Resumen, Gym, Horario, Quehaceres); su «+» abre un popup con 3 pantallas reales que se recorren con
  * flechas, puntos o teclado, se cierra con Esc, «×» o fuera, y devuelve el foco. Las capturas son de PC o de teléfono
- * según el ancho y siguen el tema; no se descargan hasta abrir el popup.
+ * según el ancho y siempre oscuras, como la landing (spec 022); no se descargan hasta abrir el popup.
  */
 const MODULES = ['Resumen', 'Gym', 'Horario', 'Quehaceres'] as const;
 const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1536];
@@ -138,7 +138,7 @@ test.describe('11. landing: tarjetas de módulos con popup', () => {
     await context.close();
   });
 
-  test('11c. C6: capturas de PC o de teléfono según el ancho, siguiendo el tema, y sin descargar las del popup antes de abrirlo', async ({ browser }) => {
+  test('11c. C6 (y C10 de la 022): capturas de PC o de teléfono según el ancho, siempre oscuras, y sin descargar las del popup antes de abrirlo', async ({ browser }) => {
     // PC, oscuro (el tema por defecto de la landing).
     const desktop = await newContext(browser, { viewport: { width: 1440, height: 900 } });
     const page = await desktop.newPage();
@@ -161,14 +161,15 @@ test.describe('11. landing: tarjetas de módulos con popup', () => {
     await expect(dialog(page).locator('img').first()).toHaveAttribute('src', '/landing/modules/gym-2-desktop-dark.jpg');
     await page.keyboard.press('Escape');
 
-    // Mismo ancho, tema claro: la clase `dark` de <html> la pone la app; sin ella, capturas claras.
+    // Mismo ancho, tema claro de la app (sin la clase `dark` en <html>): la landing es siempre oscura (spec 022, C10),
+    // así que la captura sigue siendo la oscura.
     await page.evaluate(() => document.documentElement.classList.remove('dark'));
     await openButton(page, 'Gym').click();
-    await expect(dialog(page).locator('img').first()).toHaveAttribute('src', '/landing/modules/gym-1-desktop-light.jpg');
-    await evidence(page, '11-popup-gym-pc-claro');
+    await expect(dialog(page).locator('img').first()).toHaveAttribute('src', '/landing/modules/gym-1-desktop-dark.jpg');
+    await evidence(page, '11-popup-gym-pc-tema-claro');
     // Todas las imágenes mostradas cargan de verdad (no hay capturas rotas).
     await expect
-      .poll(() => dialog(page).locator('img').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 20_000, message: `la captura clara no cargó; problemas de red: ${JSON.stringify(imageProblems)}` })
+      .poll(() => dialog(page).locator('img').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 20_000, message: `la captura no cargó; problemas de red: ${JSON.stringify(imageProblems)}` })
       .toBe(true);
     expect(imageProblems, 'ninguna captura falla al descargarse').toEqual([]);
     await desktop.close();
