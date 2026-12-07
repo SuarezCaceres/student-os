@@ -15,7 +15,7 @@ import { isIsoDate } from '../../utils/semesterWeek';
  *    concurrente del nombre/carrera/racha en otro dispositivo, y no puede haber eco.
  *  - `apply` ignora el `theme` remoto y conserva el local.
  *
- * `semesterStartDate` (spec 019) es opcional y ADITIVO: sin fecha no viaja (el hash del registro no cambia) y un
+ * `semesterStartDate` (spec 020) es opcional y ADITIVO: sin fecha no viaja (el hash del registro no cambia) y un
  * registro remoto SIN la fecha (dispositivo sin actualizar) nunca borra la local. Una fecha invalida se ignora sola,
  * sin descartar el resto del perfil.
  *

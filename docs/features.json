@@ -281,13 +281,32 @@
       ]
     },
     {
+      "id": "017",
+      "nombre": "landing-modulos-popup",
+      "spec": "docs/specs/017-landing-modulos-popup/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "Justo despues del Hero hay 4 tarjetas (Resumen, Gym, Horario, Quehaceres), cada una con captura, nombre y boton + (unitaria ModulesSection.test, E2E 11a)", "pasa": true },
+        { "id": "C2", "descripcion": "El + abre un dialogo modal nombrado con el modulo, con la captura, el titulo, la descripcion y exactamente 3 puntos clave (ModulesSection.test, modulesShowcase.test, E2E 11b)", "pasa": true },
+        { "id": "C3", "descripcion": "Flechas, puntos y teclas izquierda/derecha cambian de pantalla, el contador dice N de 3 y se respetan el primer y el ultimo paso; con Alt, Ctrl o Cmd no cambian (ModulesSection.test, E2E 11b)", "pasa": true },
+        { "id": "C4", "descripcion": "Esc, el boton de cierre y pulsar fuera cierran el popup, el foco vuelve al + que lo abrio, Tab no sale del dialogo y el fondo no se desplaza (ModulesSection.test, E2E 11b)", "pasa": true },
+        { "id": "C5", "descripcion": "Cada + mide al menos 44x44, tiene nombre accesible propio, indica que abre un dialogo y muestra foco visible (ModulesSection.test, E2E 11a)", "pasa": true },
+        { "id": "C6", "descripcion": "Desde 768 px las capturas son de PC y por debajo de telefono con marco de iPhone, siguen el tema y las del popup solo se descargan al abrirlo (ModulesSection.test, modulesShowcase.test, E2E 11c)", "pasa": true },
+        { "id": "C7", "descripcion": "Con prefers-reduced-motion el popup y las tarjetas no animan desplazamiento ni escala (E2E 11d)", "pasa": true },
+        { "id": "C8", "descripcion": "De 320 a 1536 px la seccion no desborda, la rejilla es 2x2 desde 768 px y el popup cabe en la pantalla con controles de 44 px (E2E 11e)", "pasa": true },
+        { "id": "C9", "descripcion": "El texto de las tarjetas y del popup cumple contraste 4,5:1 en claro y en oscuro y no hay errores de consola (E2E 11f)", "pasa": true },
+        { "id": "C10", "descripcion": "La landing sigue sin demo, registro ni inicio de sesion alternativo, y Continuar con Google sigue siendo el unico acceso (E2E 01, 02 y 11a)", "pasa": true },
+        { "id": "C11", "descripcion": "Las capturas solo contienen datos ficticios generados por scripts/landing-seed.mjs (revision del script y de las imagenes)", "pasa": true }
+      ]
+    },
+    {
       "id": "018",
       "nombre": "tarjetas-aprendizaje",
       "spec": "docs/specs/018-tarjetas-aprendizaje/spec.md",
       "estado": "revision",
       "criterios": [
-        { "id": "C1", "descripcion": "Con fuentes de varias categorias, la pestana Fuentes muestra una tarjeta por categoria con icono 3D, color y contador (SourcesPanel.test, E2E 12b). REEMPLAZADO por la spec 019: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
-        { "id": "C2", "descripcion": "Al pulsar una categoria se ven sus fuentes, el boton Volver y el filtro Todas (SourcesPanel.test). REEMPLAZADO por la spec 019: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
+        { "id": "C1", "descripcion": "Con fuentes de varias categorias, la pestana Fuentes muestra una tarjeta por categoria con icono 3D, color y contador (SourcesPanel.test, E2E 12b). REEMPLAZADO por la spec 020: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
+        { "id": "C2", "descripcion": "Al pulsar una categoria se ven sus fuentes, el boton Volver y el filtro Todas (SourcesPanel.test). REEMPLAZADO por la spec 020: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
         { "id": "C3", "descripcion": "Una fuente nueva aparece como tarjeta con el icono de su tipo y sube el contador de su categoria (SourcesGrid.test, cardCatalog.test, E2E 12b)", "pasa": true },
         { "id": "C4", "descripcion": "Con enlace la tarjeta abre en pestana nueva con rel noopener noreferrer; sin enlace no es un enlace (SourcesGrid.test, E2E 12e)", "pasa": true },
         { "id": "C5", "descripcion": "Eliminar quita la fuente de la semana y no abre el enlace; el boton no esta dentro del enlace (SourcesGrid.test, E2E 12e)", "pasa": true },
@@ -301,8 +320,30 @@
     },
     {
       "id": "019",
+      "nombre": "nav-liquid-glass-deslizante",
+      "spec": "docs/specs/019-nav-liquid-glass-deslizante/spec.md",
+      "estado": "hecho",
+      "criterios": [
+        { "id": "C1", "descripcion": "Desde 1024 px un unico indicador de pestaña activa se desliza por posiciones intermedias hasta la nueva pestaña", "pasa": true },
+        { "id": "C2", "descripcion": "Bajo 1024 px se muestra la barra inferior y la superior no tiene pestañas; desde 1024 px al reves", "pasa": true },
+        { "id": "C3", "descripcion": "En la barra inferior las inactivas muestran solo icono (con nombre accesible) y la activa icono y nombre con aria-current", "pasa": true },
+        { "id": "C4", "descripcion": "Al tocar otra pestaña de la barra inferior la pildora activa se desliza hasta ella, que muestra su nombre", "pasa": true },
+        { "id": "C5", "descripcion": "De 320 a 1023 px sin desplazamiento horizontal, botones de 44 px y etiqueta activa sin recortes: solo icono bajo 390, corta de 390 a 419 y completa desde 420", "pasa": true },
+        { "id": "C6", "descripcion": "Desde 1024 px con hover, tras 250 ms sobre una pestaña aparece el panel de cristal con icono, degradado, titulo, frase e Ir a", "pasa": true },
+        { "id": "C7", "descripcion": "Con el panel abierto cambiar de pestaña actualiza la tarjeta; salir, Escape, clic o Ir a lo cierran", "pasa": true },
+        { "id": "C8", "descripcion": "Con teclado la frase es aria-describedby de la pestaña, Escape cierra el panel y el panel no roba el foco", "pasa": true },
+        { "id": "C9", "descripcion": "En tactil o bajo 1024 px no aparece panel ni tarjeta al tocar una pestaña", "pasa": true },
+        { "id": "C10", "descripcion": "Con gym desactivado no hay Gym ni su tarjeta; los avisos de gym y aprendizaje siguen en ambas barras", "pasa": true },
+        { "id": "C11", "descripcion": "Con prefers-reduced-motion el indicador salta sin posiciones intermedias y el panel solo cambia opacidad", "pasa": true },
+        { "id": "C12", "descripcion": "Con prefers-reduced-transparency o sin backdrop-filter barras, indicador y panel son opacos", "pasa": true },
+        { "id": "C13", "descripcion": "Texto de la tarjeta (sobre cristal) y de la activa 4,5:1; icono sobre degradado, iconos inactivos y foco 3:1, en claro y oscuro", "pasa": true },
+        { "id": "C14", "descripcion": "Sin dependencias nuevas ni cambios en sync; las E2E existentes pasan en movil, 768 px y escritorio", "pasa": true }
+      ]
+    },
+    {
+      "id": "020",
       "nombre": "aprendizaje-rediseno",
-      "spec": "docs/specs/019-aprendizaje-rediseno/spec.md",
+      "spec": "docs/specs/020-aprendizaje-rediseno/spec.md",
       "estado": "revision",
       "criterios": [
         { "id": "C1", "descripcion": "La semana actual es floor(dias/7)+1 desde la fecha de inicio y se ve igual en la app (semesterWeek.test, useSemesterWeek.test, E2E 13c)", "pasa": true },

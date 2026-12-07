@@ -21,7 +21,7 @@ import { WeekNoteCard } from './cards/WeekNoteCard';
 
 interface LearningViewProps {
   currentAcademicWeek: number;
-  /** Inicio del semestre `AAAA-MM-DD`; de aquí sale `currentAcademicWeek` (spec 019). */
+  /** Inicio del semestre `AAAA-MM-DD`; de aquí sale `currentAcademicWeek` (spec 020). */
   semesterStartDate?: string;
   onSetSemesterStart?: (iso: string) => void;
   assignments: UniversityAssignment[];

@@ -8,6 +8,7 @@
 | Framework          | React                                                           | ^19.3            |
 | Bundler            | Vite (+ `@vitejs/plugin-react`)                                 | ^8.3             |
 | Estilos / UI       | Tailwind CSS v4 (`@tailwindcss/vite`), `clsx`, `tailwind-merge`, `lucide-react`, `canvas-confetti` | ^4.3 |
+| Animación          | `motion` (`motion/react`). En la navegación (`components/layout/`, spec 019) se usa con `LazyMotion` + `m.*` y las funciones de `domMax` se cargan con `import()` dinámico en un trozo aparte; siempre bajo `MotionConfig reducedMotion="user"` | ^15.0 |
 | Estado             | Estado de la app en un único `AppState` (`useSyncedAppState`: caché en `localStorage` + sync) + `syncStore` | — |
 | Persistencia local | `localStorage` + IndexedDB (`idb-keyval`)                        | ^6.3             |
 | Cliente HTTP / BD  | `src/services/api.ts` (API propia) y `@supabase/supabase-js` (auth) | ^2.119       |
@@ -56,3 +57,10 @@ e2e/              pruebas Playwright (01-nocloud … 04-two-devices) y support/h
 | `playwright-best-practices`| Técnica de pruebas E2E (vía skill `pruebas-proyecto`) | `.agents/skills/playwright-best-practices/` |
 
 Asignadas en la Fase 5 (2026-11-23) y enlazadas desde `frontend-proyecto` y `pruebas-proyecto`. Si contradicen `docs/rules/frontend.md` o `PRODUCT.md`, gana lo del proyecto.
+
+## Capturas de la landing (Hero y tarjetas de módulos)
+Las imágenes de `apps/web/public/landing/` son capturas **reales** de la app con datos ficticios; no se editan a mano.
+- **Regenerar** (tras cambiar la interfaz de Resumen, Gym, Horario, Quehaceres o Kanban): levantar el stack E2E (`npm run e2e:stack -w @student-os/web`), ejecutar `node scripts/capture-landing.mjs [hero|modules]` y apagar el stack (`POST http://127.0.0.1:54343/shutdown`). Genera el Hero (4 imágenes) y los módulos (48: 4 módulos × 3 pantallas × PC/teléfono × claro/oscuro, ≈ 4 MB).
+- **Datos:** `scripts/landing-seed.mjs` (siembra por la API de sync; las fechas son relativas a hoy). Nunca datos reales.
+- **Contenido del popup:** `components/landing/modules/modulesShowcase.ts`; una prueba unitaria comprueba que existen las 48 capturas.
+- **Animación de la landing:** librería `motion` (solo en `components/landing/`); respeta `prefers-reduced-motion`.

@@ -17,7 +17,7 @@ interface SourcesGridProps {
   onDelete: (id: string) => void;
 }
 
-/** Cuadrícula de la semana: nota + fuentes con filtro por categoría + tarjeta «+» (spec 019). */
+/** Cuadrícula de la semana: nota + fuentes con filtro por categoría + tarjeta «+» (spec 020). */
 export const SourcesGrid: React.FC<SourcesGridProps> = ({ week, resources, leading, onAdd, onDelete }) => {
   const [filter, setFilter] = useState<Filter>('todas');
   const [adding, setAdding] = useState(false);

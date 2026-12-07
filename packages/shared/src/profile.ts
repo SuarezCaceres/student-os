@@ -13,7 +13,7 @@ export const ProfileSchema = z.object({
   studentName: z.string(),
   career: z.string(),
   currentAcademicWeek: z.number(),
-  /** Inicio del semestre (`AAAA-MM-DD`, spec 019). De aquí se deriva `currentAcademicWeek`. Ausente = sin configurar. */
+  /** Inicio del semestre (`AAAA-MM-DD`, spec 020). De aquí se deriva `currentAcademicWeek`. Ausente = sin configurar. */
   semesterStartDate: z.string().optional(),
   streak: z.number(),
   theme: ThemeSchema,

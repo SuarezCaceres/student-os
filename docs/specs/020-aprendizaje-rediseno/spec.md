@@ -1,7 +1,7 @@
-# Spec · 019 · Rediseño de Aprendizaje: semana por fecha de inicio y tarjetas en la pantalla principal
+# Spec · 020 · Rediseño de Aprendizaje: semana por fecha de inicio y tarjetas en la pantalla principal
 
 > Estado: **aprobada** por el humano el 2026-12-07; implementada, en revisión
-> Rama prevista: `feat/019-aprendizaje-rediseno`, apilada sobre `feat/018-tarjetas-aprendizaje` (PR #33).
+> Rama: `feat/020-aprendizaje-rediseno` (se renumeró de 019 a 020: `develop` ya tenía otra spec 019). PR hacia `develop`.
 
 ## Problema
 1. La app siempre dice «Semana 1»: `currentAcademicWeek` solo se lee, **no existe ninguna pantalla que lo cambie** y nunca avanza. El humano está en la semana 17.

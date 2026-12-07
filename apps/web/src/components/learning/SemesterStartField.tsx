@@ -14,7 +14,7 @@ interface SemesterStartFieldProps {
 const FORMAT = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const pretty = (iso: string) => FORMAT.format(new Date(`${iso}T00:00:00Z`));
 
-/** Fecha de inicio del semestre: de aquí se calcula la semana actual (spec 019, C4 y C5). */
+/** Fecha de inicio del semestre: de aquí se calcula la semana actual (spec 020, C4 y C5). */
 export const SemesterStartField: React.FC<SemesterStartFieldProps> = ({ value, week, onSave, today = localIsoToday() }) => {
   const uid = useId();
   const [editing, setEditing] = useState(false);

@@ -224,7 +224,7 @@ export interface AppState {
   studentName: string;
   career: string;
   currentAcademicWeek: number;
-  /** Inicio del semestre `AAAA-MM-DD` (spec 019). Si existe, manda sobre `currentAcademicWeek`. */
+  /** Inicio del semestre `AAAA-MM-DD` (spec 020). Si existe, manda sobre `currentAcademicWeek`. */
   semesterStartDate?: string;
   streak: number;
   theme: 'dark' | 'light';

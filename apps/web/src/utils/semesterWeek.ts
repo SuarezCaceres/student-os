@@ -1,5 +1,5 @@
 /**
- * Semana académica a partir de la fecha de inicio del semestre (spec 019). Es la única fuente
+ * Semana académica a partir de la fecha de inicio del semestre (spec 020). Es la única fuente
  * del «18» y de la fórmula: las pantallas no calculan nada. Funciones puras, sin reloj propio.
  */
 

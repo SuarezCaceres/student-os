@@ -36,7 +36,7 @@ function addSource(title: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Guardar Fuente' }));
 }
 
-describe('SourcesGrid (spec 019)', () => {
+describe('SourcesGrid (spec 020)', () => {
   it('C9/C10 · la nota va primero, luego las fuentes como tarjetas y al final el «+»', () => {
     render(<Harness />);
     const cards = Array.from(document.querySelectorAll('[data-testid="nota"], .learning-card, .learning-add-card'));

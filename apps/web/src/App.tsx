@@ -116,7 +116,7 @@ import type { UserSession } from './components/auth/AuthModal';
 
 export const App: React.FC = () => {
   const [state, setState, resetState] = useSyncedAppState(emptyAppState);
-  // La semana actual se deriva de la fecha de inicio del semestre (spec 019).
+  // La semana actual se deriva de la fecha de inicio del semestre (spec 020).
   useSemesterWeek(state.semesterStartDate, state.currentAcademicWeek, setState);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
@@ -415,7 +415,7 @@ export const App: React.FC = () => {
     }
   }, [isDark]);
 
-  // Fija el inicio del semestre y recalcula la semana al instante (spec 019).
+  // Fija el inicio del semestre y recalcula la semana al instante (spec 020).
   const handleSetSemesterStart = useCallback(
     (iso: string) => {
       setState((prev) => ({
@@ -2403,7 +2403,7 @@ export const App: React.FC = () => {
       {logoutPhase === 'saving' && (
         <div
           role="status"
-          className="fixed bottom-[var(--bottom-bar-h)] md:bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-[13px] text-[var(--ink)] shadow-lg"
+          className="fixed bottom-[var(--bottom-bar-h)] lg:bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-[13px] text-[var(--ink)] shadow-lg"
         >
           Guardando tus cambios antes de salir…
         </div>
@@ -2421,7 +2421,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-28 md:pb-12">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-28 lg:pb-12">
         {googleActionBanner && (
           <div
             role="alert"
@@ -2617,7 +2617,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* Pie: legal (requisito de Google) y cuenta en la nube (solo se muestra con la nube configurada) */}
-      <footer className="mx-auto max-w-7xl px-4 pb-[var(--bottom-bar-h)] pt-6 sm:px-6 md:pb-10 lg:px-8">
+      <footer className="mx-auto max-w-7xl px-4 pb-[var(--bottom-bar-h)] pt-6 sm:px-6 lg:pb-10 lg:px-8">
         <div className="flex flex-col gap-4 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center sm:justify-between">
           <LegalLinks />
           <AccountPanel onAccountDeleted={finishLogout} onClearLocalData={resetState} />

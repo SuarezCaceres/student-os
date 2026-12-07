@@ -5,7 +5,7 @@ import { SemesterStartField } from './SemesterStartField';
 
 afterEach(() => cleanup());
 
-describe('SemesterStartField (spec 019, C4 y C5)', () => {
+describe('SemesterStartField (spec 020, C4 y C5)', () => {
   it('C5 · sin fecha avisa y ofrece «Configurar»', () => {
     render(<SemesterStartField week={1} onSave={() => {}} today="2026-12-07" />);
     expect(screen.getByText(/Configura cuándo empezó tu semestre/)).toBeTruthy();

@@ -10,7 +10,7 @@ interface WeekBarProps {
   onSelect: (week: number) => void;
 }
 
-/** Línea de tiempo del semestre en UNA fila con desplazamiento horizontal (spec 019). */
+/** Línea de tiempo del semestre en UNA fila con desplazamiento horizontal (spec 020). */
 export const WeekBar: React.FC<WeekBarProps> = ({ weeks, selected, current, hasNotes, onSelect }) => {
   const listRef = useRef<HTMLDivElement | null>(null);
   const selectedRef = useRef<HTMLButtonElement | null>(null);

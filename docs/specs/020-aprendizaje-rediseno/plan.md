@@ -1,4 +1,4 @@
-# Plan · 019 · Rediseño de Aprendizaje
+# Plan · 020 · Rediseño de Aprendizaje
 
 > Estado: **implementado, en revisión** (el humano dio la orden de empezar el 2026-12-07). Dice **cómo**; `spec.md` dice qué.
 > **Migración de BD: no** (el perfil viaja como JSON dentro de los registros de sync; se confirma en el paso 1). **Dependencias nuevas: no.**
@@ -27,12 +27,12 @@
 5. `WeekNoteCard` y `NoteEditorModal`.
 6. `SourcesGrid` + `AddCard`; quitar fuentes del pop-up.
 7. E2E `13-aprendizaje-rediseno` (fecha → semana 17 en la barra y en Universidad, otro dispositivo la ve, «+», nota, 320–1440 px) y capturas.
-8. `revisor`, `./scripts/check.sh` completo, `features.json`, `TASKS.md`, `PROGRESS.md`, PR apilado sobre el #33.
+8. `revisor`, `./scripts/check.sh` completo, `features.json`, `TASKS.md`, `PROGRESS.md`, PR hacia `develop`.
 
 ## Riesgos
 - **Dos fuentes de verdad** (`currentAcademicWeek` y la fecha): se resuelve calculando siempre desde la fecha cuando existe.
 - **Cambio de día con la app abierta:** cubierto con `visibilitychange`.
-- **Conflicto con el PR #33:** esta rama sale de la 018; si el #33 se fusiona antes, se rebasa sobre `main`.
+- **Cambios en `develop`:** se fusionó `develop` en la rama antes del PR.
 
 ## Desviaciones respecto al plan aprobado
 - **`weeksUpTo` en vez de `visibleWeeks`:** `UniversityView` ya tenía una variable local con ese nombre.

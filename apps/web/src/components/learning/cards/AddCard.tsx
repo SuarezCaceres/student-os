@@ -6,7 +6,7 @@ interface AddCardProps {
   onClick: () => void;
 }
 
-/** Tarjeta «+» al final de la cuadrícula: abre el formulario para agregar otra fuente (spec 019). */
+/** Tarjeta «+» al final de la cuadrícula: abre el formulario para agregar otra fuente (spec 020). */
 export const AddCard: React.FC<AddCardProps> = ({ onClick }) => (
   <button type="button" onClick={onClick} className="learning-add-card" aria-label="Agregar fuente">
     <span className="flex flex-col items-center gap-1.5">

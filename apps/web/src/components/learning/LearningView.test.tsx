@@ -37,7 +37,7 @@ function setup(props: Partial<React.ComponentProps<typeof LearningView>> = {}) {
   return { ...view, onSaveReflection, onSetSemesterStart };
 }
 
-describe('LearningView rediseñada (spec 019)', () => {
+describe('LearningView rediseñada (spec 020)', () => {
   it('abre en la semana configurada (17), no en la 1', () => {
     setup();
     expect(screen.getByRole('tab', { name: /Semana 17/ }).getAttribute('aria-selected')).toBe('true');

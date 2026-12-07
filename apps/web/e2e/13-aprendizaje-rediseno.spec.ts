@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { bootDevice, evidence, openTab, relevantConsoleErrors, serverHas, sessionFor, userKey, type Device, type TestSession } from './support/harness';
 
 /**
- * Escenario 13 - Rediseno de Aprendizaje (spec 019). La semana actual sale de la fecha de inicio del semestre (18
+ * Escenario 13 - Rediseno de Aprendizaje (spec 020). La semana actual sale de la fecha de inicio del semestre (18
  * semanas): al fijarla, la app deja de decir «Semana 1», lo ve el otro dispositivo y Universidad usa esa semana. La
  * linea de tiempo es una sola fila, la nota es una tarjeta con editor y el «+» agrega fuentes.
  */

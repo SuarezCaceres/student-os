@@ -114,7 +114,7 @@ test.describe('12. tarjetas de aprendizaje', () => {
       await addSource(m.page, 'Apunte de redes');
       const cards = m.page.locator('.learning-card');
       await expect(cards).toHaveCount(3); // la nota + 2 fuentes
-      // La pagina no se desplaza de lado (spec 019, C6).
+      // La pagina no se desplaza de lado (spec 020, C6).
       expect(await m.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       // Una columna en movil: ninguna tarjeta se sale del ancho de la pantalla.
       const width = m.page.viewportSize()!.width;

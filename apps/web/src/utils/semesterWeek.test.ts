@@ -9,7 +9,7 @@ import {
   weekFromStart,
 } from './semesterWeek';
 
-describe('semesterWeek (spec 019)', () => {
+describe('semesterWeek (spec 020)', () => {
   it('C1 · semana = días/7 + 1', () => {
     expect(weekFromStart('2026-08-03', '2026-08-03')).toBe(1);
     expect(weekFromStart('2026-08-03', '2026-08-09')).toBe(1); // 6 días

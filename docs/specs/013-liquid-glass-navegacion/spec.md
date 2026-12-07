@@ -17,7 +17,7 @@ La navegación pasa a ser de **cristal líquido** (translúcida, con desenfoque 
 ## Alcance
 - **Incluye:**
   - Un **material de cristal** reutilizable como tokens CSS (claro y oscuro) en `index.css`, con degradado a fondo opaco cuando no hay soporte de `backdrop-filter` o el usuario pide menos transparencia.
-  - Barra superior flotante (píldora) en todos los tamaños. En escritorio conserva el control segmentado de pestañas; en móvil solo marca + «Agregar» + avatar.
+  - Barra superior flotante (píldora) en todos los tamaños. En escritorio conserva el control segmentado de pestañas; en móvil solo marca + botón «+» (sin el texto «Agregar», que aparece desde 640 px) + avatar.
   - Barra inferior flotante (píldora) en móvil con las mismas pestañas de hoy (5 si el gym está desactivado, 6 si no), indicador de pestaña activa, puntos de aviso (semana de aprendizaje, alertas de gym) y objetivos táctiles de al menos 44 px.
   - **Menú de perfil** (hoja de cristal) con: tema claro/oscuro, restaurar datos de ejemplo (con su confirmación actual), portal y cerrar sesión; muestra nombre y correo.
   - Márgenes de la página para que el contenido no quede tapado por las barras flotantes, incluida el área segura (`safe-area-inset-bottom`).
@@ -38,7 +38,7 @@ La navegación pasa a ser de **cristal líquido** (translúcida, con desenfoque 
 
 ## Criterios de aceptación
 Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.json`.
-- **C1:** Dado un viewport móvil (menos de 768 px), cuando se ve cualquier pestaña, entonces la barra superior es una píldora separada de los bordes de la pantalla que muestra la marca y «Agregar», y no muestra directamente los iconos de tema, restaurar ni cerrar sesión.
+- **C1:** Dado un viewport móvil (menos de 768 px), cuando se ve cualquier pestaña, entonces la barra superior es una píldora separada de los bordes de la pantalla que muestra la marca y el botón «+» de agregar, y no muestra directamente los iconos de tema, restaurar ni cerrar sesión.
 - **C2:** Dado un viewport móvil, cuando se ve cualquier pestaña, entonces la navegación inferior es una píldora flotante (no pegada a los bordes) con una pestaña por sección, la activa con `aria-current="page"` y resaltada, y cada botón de al menos 44 × 44 px.
 - **C3:** Dado el gym activado, cuando se ve la barra inferior, entonces hay 6 pestañas; con el gym desactivado hay 5 y no existe «Gym» en ninguna barra (se mantiene el comportamiento de la spec 011).
 - **C4:** Dado un viewport de escritorio (768 px o más), cuando se ve la app, entonces la barra superior es una píldora flotante con las pestañas segmentadas y no se muestra la barra inferior.
@@ -62,7 +62,7 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 - Hoja del menú abierta y cambio de tamaño de ventana: se cierra o se recoloca sin quedar fuera de pantalla.
 
 ## Decisiones tomadas (antes «Preguntas abiertas»)
-- **Punto de corte:** se mantiene en 768 px. Si en la vista previa la barra de escritorio queda justa entre 768 y 1023 px, se ajusta.
+- **Punto de corte:** se mantiene en 768 px. Si en la vista previa la barra de escritorio queda justa entre 768 y 1023 px, se ajusta. **Reemplazado por la spec 019 (2026-12-06):** la barra inferior cubre móvil y tablet (menos de 1024 px) y las pestañas superiores empiezan en 1024 px; C1, C2, C4 y C11 se leen con ese corte.
 - **Insignia «Semana N»:** va dentro del menú de perfil (y se conserva la de escritorio ancho).
 - **«Portal»:** se queda en el menú de perfil.
 - **Vista previa:** el PR generará una URL de preview en Vercel para probarlo en el móvil. Producción no se toca.

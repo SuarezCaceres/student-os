@@ -86,7 +86,7 @@ describe('profileAdapter.apply', () => {
   });
 });
 
-describe('profileAdapter · semesterStartDate (spec 019, C4 y C13)', () => {
+describe('profileAdapter · semesterStartDate (spec 020, C4 y C13)', () => {
   const WITH_DATE: AppState = { ...BASE, semesterStartDate: '2026-08-17' };
 
   it('sin fecha el registro es IDENTICO al de antes (no cambia el hash ni genera push)', () => {

@@ -6,7 +6,7 @@ import { WeekBar } from './WeekBar';
 
 afterEach(() => cleanup());
 
-describe('WeekBar (spec 019, C6 y C7)', () => {
+describe('WeekBar (spec 020, C6 y C7)', () => {
   it('C6 · muestra las 18 semanas en una sola fila y marca la elegida', () => {
     render(<WeekBar weeks={weeksUpTo()} selected={17} current={17} hasNotes={() => false} onSelect={() => {}} />);
     expect(screen.getAllByRole('tab')).toHaveLength(18);

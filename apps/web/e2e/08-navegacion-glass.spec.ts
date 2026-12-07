@@ -47,7 +47,7 @@ test.describe('8. navegacion liquid glass', () => {
     await desktop?.context.close();
   });
 
-  test('8a. C1: en movil la barra superior es una pildora flotante con marca y «Agregar», sin acciones sueltas', async () => {
+  test('8a. C1: en movil la barra superior es una pildora flotante con marca y el botón «+» de agregar, sin acciones sueltas', async () => {
     const { page } = mobile;
     const vw = page.viewportSize()!.width;
     const pill = await boxOf(topPill(page));
@@ -57,7 +57,8 @@ test.describe('8. navegacion liquid glass', () => {
 
     await expect(topPill(page).getByAltText('Logo de StudentOS')).toBeVisible();
     await expect(topPill(page).getByRole('button', { name: 'Agregar rápido' })).toBeVisible();
-    await expect(topPill(page).getByText('Agregar', { exact: true })).toBeVisible();
+    // En móvil el botón muestra solo el «+» (el texto «Agregar» aparece desde 640 px); su nombre accesible sigue siendo «Agregar rápido».
+    await expect(topPill(page).getByText('Agregar', { exact: true })).toBeHidden();
     for (const name of [/Cambiar a modo/, 'Restaurar datos de ejemplo', 'Cerrar sesión']) {
       await expect(page.getByRole('button', { name })).toHaveCount(0);
     }
@@ -84,9 +85,9 @@ test.describe('8. navegacion liquid glass', () => {
     }
 
     await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveCount(1);
-    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveText('Resumen');
+    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveAccessibleName('Resumen');
     await bottomNav(page).getByRole('button', { name: 'Kanban' }).click();
-    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveText('Kanban');
+    await expect(bottomNav(page).locator('[aria-current="page"]')).toHaveAccessibleName('Kanban');
     await bottomNav(page).getByRole('button', { name: 'Resumen' }).click();
   });
 
@@ -186,7 +187,7 @@ test.describe('8. navegacion liquid glass', () => {
     const { page } = desktop;
     await openTab(page, 'Resumen');
     // 1280 y 1536 son los cortes de la barra superior (etiquetas inactivas hasta 1280 px; a 1536 px aparece ademas el indicador de semana).
-    for (const width of [320, 349, 350, 360, 390, 419, 420, 768, 1024, 1279, 1280, 1440, 1536]) {
+    for (const width of [320, 349, 350, 360, 390, 419, 420, 768, 1023, 1024, 1279, 1280, 1440, 1536]) {
       await page.setViewportSize({ width, height: 800 });
       await page.waitForTimeout(150);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -201,7 +202,7 @@ test.describe('8. navegacion liquid glass', () => {
         expect(b.x + b.width).toBeLessThanOrEqual(pill.x + pill.width + 0.5);
       }
 
-      if (width >= 768) {
+      if (width >= 1024) {
         // El control segmentado puede esconder pestañas con scroll interno: se comprueba cada una, no solo el contenedor.
         const tablist = page.getByRole('tablist', { name: 'Vistas principales' });
         const clipped = await tablist.evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -218,7 +219,7 @@ test.describe('8. navegacion liquid glass', () => {
         // La pestaña activa siempre muestra su etiqueta; desde 1280 px la muestran todas (sin recortar).
         const labelWidths = await tablist.evaluate((el) =>
           Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).map((tab) => {
-            const label = tab.querySelectorAll<HTMLElement>(':scope > span')[1];
+            const label = tab.querySelector<HTMLElement>('[data-nav-label]');
             return { selected: tab.getAttribute('aria-selected') === 'true', width: label?.getBoundingClientRect().width ?? 0, clipped: label ? label.scrollWidth > label.clientWidth : false };
           }),
         );
@@ -240,20 +241,14 @@ test.describe('8. navegacion liquid glass', () => {
           expect(b.x).toBeGreaterThanOrEqual(bar.x);
           expect(b.x + b.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
         }
-        // Bajo 420 px la barra es solo iconos (etiquetas solo para lectores de pantalla); desde 420 px se ven las 7.
-        const visibleLabels = await bottomNav(page).evaluate(
-          (nav) =>
-            Array.from(nav.querySelectorAll<HTMLElement>('button span.truncate')).filter((el) => getComputedStyle(el).position !== 'absolute').length,
+        // Spec 019: solo la activa lleva texto; bajo 390 px ninguno, de 390 a 419 px la etiqueta corta y desde 420 px la completa.
+        const labels = await bottomNav(page).evaluate((nav) =>
+          Array.from(nav.querySelectorAll<HTMLElement>('[data-nav-label]'))
+            .filter((el) => getComputedStyle(el).display !== 'none')
+            .map((el) => ({ kind: el.dataset.navLabel, text: el.textContent, clipped: el.scrollWidth > el.clientWidth || el.parentElement!.scrollWidth > el.parentElement!.clientWidth + 0.5 })),
         );
-        expect(visibleLabels, `etiquetas visibles a ${width}px`).toBe(width >= 420 ? 7 : 0);
-        // Las etiquetas visibles no se truncan (bajo 420 px pasan a solo iconos).
-        const truncated = await bottomNav(page).evaluate((nav) =>
-          Array.from(nav.querySelectorAll<HTMLElement>('button span.truncate'))
-            .filter((el) => getComputedStyle(el).position !== 'absolute')
-            .filter((el) => el.scrollWidth > el.clientWidth)
-            .map((el) => el.textContent),
-        );
-        expect(truncated, `etiquetas truncadas a ${width}px`).toEqual([]);
+        const expected = width < 390 ? [] : [{ kind: width < 420 ? 'short' : 'full', text: 'Resumen', clipped: false }];
+        expect(labels, `etiqueta de la activa a ${width}px`).toEqual(expected);
       }
       await evidence(page, `08-ancho-${width}`);
     }

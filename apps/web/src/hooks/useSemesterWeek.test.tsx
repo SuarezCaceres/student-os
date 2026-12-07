@@ -19,7 +19,7 @@ function setup(start: string | undefined, todayRef: { value: string }, initialWe
   );
 }
 
-describe('useSemesterWeek (spec 019, C1 y C3)', () => {
+describe('useSemesterWeek (spec 020, C1 y C3)', () => {
   it('C1 · calcula la semana al montar a partir de la fecha de inicio', () => {
     const { result } = setup('2026-08-17', { value: '2026-12-07' });
     expect(result.current.state.currentAcademicWeek).toBe(17);

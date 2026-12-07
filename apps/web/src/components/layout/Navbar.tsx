@@ -1,4 +1,6 @@
 import React from 'react';
+import { LazyMotion, MotionConfig } from 'motion/react';
+import { loadNavMotionFeatures } from './navMotion';
 import { TopBar, type TopBarProps } from './TopBar';
 import { BottomTabBar } from './BottomTabBar';
 import type { NavTab } from './navTabs';
@@ -31,22 +33,25 @@ export const Navbar: React.FC<NavbarProps> = ({
   gymEnabled = true,
   ...rest
 }) => (
-  <>
-    <TopBar
-      {...rest}
-      currentAcademicWeek={currentAcademicWeek}
-      isFreeWeek={isFreeWeek}
-      hasReflectionThisWeek={hasReflectionThisWeek}
-      gymScheduleAlertCount={gymScheduleAlertCount}
-      gymEnabled={gymEnabled}
-    />
-    <BottomTabBar
-      activeTab={rest.activeTab}
-      setActiveTab={rest.setActiveTab}
-      isFreeWeek={isFreeWeek}
-      hasReflectionThisWeek={hasReflectionThisWeek}
-      gymScheduleAlertCount={gymScheduleAlertCount}
-      gymEnabled={gymEnabled}
-    />
-  </>
+  // Spec 019: con prefers-reduced-motion la píldora salta sin deslizarse; las funciones de layout se cargan aparte.
+  <MotionConfig reducedMotion="user">
+    <LazyMotion features={loadNavMotionFeatures} strict>
+      <TopBar
+        {...rest}
+        currentAcademicWeek={currentAcademicWeek}
+        isFreeWeek={isFreeWeek}
+        hasReflectionThisWeek={hasReflectionThisWeek}
+        gymScheduleAlertCount={gymScheduleAlertCount}
+        gymEnabled={gymEnabled}
+      />
+      <BottomTabBar
+        activeTab={rest.activeTab}
+        setActiveTab={rest.setActiveTab}
+        isFreeWeek={isFreeWeek}
+        hasReflectionThisWeek={hasReflectionThisWeek}
+        gymScheduleAlertCount={gymScheduleAlertCount}
+        gymEnabled={gymEnabled}
+      />
+    </LazyMotion>
+  </MotionConfig>
 );

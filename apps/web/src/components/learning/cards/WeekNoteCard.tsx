@@ -8,7 +8,7 @@ interface WeekNoteCardProps {
   onOpen: () => void;
 }
 
-/** Primera tarjeta de la cuadrícula: la nota de la semana, con vista previa de 3 líneas (spec 019). */
+/** Primera tarjeta de la cuadrícula: la nota de la semana, con vista previa de 3 líneas (spec 020). */
 export const WeekNoteCard: React.FC<WeekNoteCardProps> = ({ week, text, onOpen }) => {
   const clean = text.trim().replace(/\s+/g, ' ');
   return (
