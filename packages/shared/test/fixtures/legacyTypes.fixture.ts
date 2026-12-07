@@ -233,6 +233,7 @@ export interface AppState {
   studentName: string;
   career: string;
   currentAcademicWeek: number;
+  semesterStartDate?: string;
   streak: number;
   theme: 'dark' | 'light';
   dailyHabits?: DailyHabits;

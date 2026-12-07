@@ -21,6 +21,7 @@ import { SegmentedControl } from '../common/SegmentedControl';
 import type { SegmentOption } from '../common/SegmentedControl';
 import { ReminderPresetPicker } from '../calendar/ReminderPresetPicker';
 import { DEFAULT_BLOCK_REMINDER_MINUTES } from '../../utils/reminderPresets';
+import { SEMESTER_WEEKS, weeksUpTo } from '../../utils/semesterWeek';
 
 export type QuickAddTab = 'university' | 'gym' | 'kanban' | 'calendar' | 'learning';
 
@@ -299,13 +300,13 @@ const QuickAddFormContent: React.FC<QuickAddFormContentProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="qa-uni-week" className="t-label">
-                Semana académica (1–16)
+                Semana académica (1–{SEMESTER_WEEKS})
               </label>
               <input
                 id="qa-uni-week"
                 type="number"
                 min={1}
-                max={16}
+                max={SEMESTER_WEEKS}
                 value={uniWeek}
                 onChange={(e) => setUniWeek(Number(e.target.value))}
                 className="t-input t-num"
@@ -732,7 +733,7 @@ const QuickAddFormContent: React.FC<QuickAddFormContentProps> = ({
                 onChange={(e) => setResWeek(Number(e.target.value))}
                 className="t-input t-num"
               >
-                {Array.from({ length: 16 }, (_, i) => i + 1).map((w) => (
+                {weeksUpTo(resWeek).map((w) => (
                   <option key={w} value={w}>
                     Semana {w} {w === state.currentAcademicWeek ? '(Actual)' : ''}
                   </option>

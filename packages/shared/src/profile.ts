@@ -1,7 +1,7 @@
 /**
  * Módulo PERFIL. Colección de sync: `profile` con UN solo registro singleton
  * (id = PROFILE_RECORD_ID) cuyo `data` es el `Profile` completo.
- * Cubre studentName, career, currentAcademicWeek, streak y theme.
+ * Cubre studentName, career, currentAcademicWeek, semesterStartDate (opcional), streak y theme.
  * Solo aditivo tras la Ola 1: edita únicamente este archivo.
  */
 import { z } from 'zod';
@@ -13,6 +13,8 @@ export const ProfileSchema = z.object({
   studentName: z.string(),
   career: z.string(),
   currentAcademicWeek: z.number(),
+  /** Inicio del semestre (`AAAA-MM-DD`, spec 020). De aquí se deriva `currentAcademicWeek`. Ausente = sin configurar. */
+  semesterStartDate: z.string().optional(),
   streak: z.number(),
   theme: ThemeSchema,
 });
