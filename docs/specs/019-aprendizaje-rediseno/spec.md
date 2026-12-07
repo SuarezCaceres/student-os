@@ -1,6 +1,6 @@
 # Spec · 019 · Rediseño de Aprendizaje: semana por fecha de inicio y tarjetas en la pantalla principal
 
-> Estado: borrador (espera aprobación humana)
+> Estado: **aprobada** por el humano el 2026-12-07; implementada, en revisión
 > Rama prevista: `feat/019-aprendizaje-rediseno`, apilada sobre `feat/018-tarjetas-aprendizaje` (PR #33).
 
 ## Problema
@@ -55,5 +55,5 @@ La semana actual se calcula sola a partir de la **fecha de inicio del semestre**
 - Semana > 18 en datos antiguos (p. ej. 20): se conserva el dato, pero la línea de tiempo muestra hasta `max(18, semana con datos)`.
 
 ## Preguntas abiertas
-- **Semanas especiales:** hoy «Parcial» es la semana 8 y «Final» la 16. Con 18 semanas, ¿el final pasa a la 18? Propuesta: dejarlo en 8 y 16 hasta que lo digas.
+- **Semanas especiales:** hoy «Parcial» es la semana 8 y «Final» la 16. Con 18 semanas, ¿el final pasa a la 18? Se dejó en 8 y 16 (sin respuesta del humano); es un cambio de una línea en `WeekBar.tsx`.
 - **Cuentas ya existentes:** el humano pondrá su fecha de inicio a mano la primera vez (no se infiere de la semana guardada).

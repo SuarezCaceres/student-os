@@ -1,6 +1,6 @@
 # Plan · 019 · Rediseño de Aprendizaje
 
-> Estado: borrador (espera aprobación humana). Dice **cómo**; `spec.md` dice qué.
+> Estado: **implementado, en revisión** (el humano dio la orden de empezar el 2026-12-07). Dice **cómo**; `spec.md` dice qué.
 > **Migración de BD: no** (el perfil viaja como JSON dentro de los registros de sync; se confirma en el paso 1). **Dependencias nuevas: no.**
 > **Contrato compartido: sí, aditivo** (`semesterStartDate` opcional). **Zona protegida: `sync/adapters/profile.ts`, autorizada el 2026-12-06, solo aditivo.**
 
@@ -33,3 +33,10 @@
 - **Dos fuentes de verdad** (`currentAcademicWeek` y la fecha): se resuelve calculando siempre desde la fecha cuando existe.
 - **Cambio de día con la app abierta:** cubierto con `visibilitychange`.
 - **Conflicto con el PR #33:** esta rama sale de la 018; si el #33 se fusiona antes, se rebasa sobre `main`.
+
+## Desviaciones respecto al plan aprobado
+- **`weeksUpTo` en vez de `visibleWeeks`:** `UniversityView` ya tenía una variable local con ese nombre.
+- **Eliminadas `CategoryCard` y `SourcesPanel`** (sus pruebas pasaron a `SourcesGrid.test.tsx`): las tarjetas de categoría de la 018 se sustituyeron por chips de filtro, como pidió el humano. Los criterios C1 y C2 de la 018 quedan como «reemplazados» en `features.json`.
+- **Pop-up sin pestañas:** al quedar solo energía y conceptos, se muestran los dos bloques seguidos.
+- **`scrollLeft` en vez de `scrollIntoView`** en `WeekBar`: `scrollIntoView` movía también la página en vertical al cargar.
+- **`QuickAddModal`:** el campo de semana pasó de `max=16` a `SEMESTER_WEEKS` y el selector de recursos usa `weeksUpTo`.
