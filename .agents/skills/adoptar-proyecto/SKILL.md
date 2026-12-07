@@ -10,7 +10,7 @@ Objetivo: que `AGENTS.md` y `docs/` describan **este** proyecto real, y que la m
 Principios:
 - **Lee antes de preguntar.** No preguntes nada que puedas averiguar leyendo el código, la configuración o el historial de git.
 - **No muevas ni reescribas el código del proyecto.** El harness se adapta al proyecto, no al revés. Si las carpetas no son `apps/web` y `apps/api`, cambia el mapa, no las carpetas.
-- **Trabaja en la rama `chore/adoptar-harness`.**
+- **Trabaja en la rama `chore/adoptar-harness`**, creada desde `origin/develop` si existe (si el proyecto aún no tiene `develop`, propón crearla según «Flujo de ramas» en `docs/rules/general.md`). Su PR va hacia `develop`.
 - Muestra al usuario lo que dedujiste para que lo confirme o lo corrija.
 
 ## Fase 1 · Exploración (sin preguntar)

@@ -318,7 +318,7 @@ test.describe('9. quehaceres deslizables', () => {
       expect(outside, `tarjetas o filas fuera de pantalla a ${width} px`).toBe(0);
 
       // En móvil, al llegar al final de la pestaña (con las secciones desplegadas) el último contenido queda sobre la barra inferior.
-      if (width < 768) {
+      if (width < 1024) {
         await a.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await a.page.waitForTimeout(150);
         const bar = (await a.page.getByRole('navigation', { name: 'Navegación móvil' }).locator('.glass').first().boundingBox())!;

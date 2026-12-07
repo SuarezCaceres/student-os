@@ -124,6 +124,23 @@ Cubren modo sin nube, login con Google, decisión del importador y sincronizaci�
 
 ---
 
+## 🌿 Flujo de ramas
+
+- **`main` = producción.** Solo recibe el PR de promoción desde `develop` (fusionado con *merge commit*) o un PR de `hotfix/*`.
+- **`develop` = integración y pruebas.** Es la rama por defecto: todo el trabajo llega a ella por PR y se valida aquí (CI y preview de Vercel) antes de promoverlo.
+- **Ramas de trabajo** (`feat/*`, `fix/*`, `chore/*`):
+
+  ```bash
+  git fetch origin && git switch -c feat/NNN-nombre origin/develop
+  # … commits …
+  git rebase origin/develop        # si develop avanzó mientras trabajabas
+  gh pr create --base develop
+  ```
+
+GitHub protege `main` y `develop`: nadie puede empujar directo, tampoco los administradores, y el hook `pre-push` lo bloquea también en local. La regla completa está en [`docs/rules/general.md`](docs/rules/general.md#flujo-de-ramas) y el porqué, en el [ADR 0009](docs/decisions/0009-flujo-de-ramas-develop-y-main.md).
+
+---
+
 ## 🛠️ Tecnologías
 
 - **Framework:** [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)

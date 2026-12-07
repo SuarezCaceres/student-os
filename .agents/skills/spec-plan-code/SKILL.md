@@ -21,7 +21,7 @@ description: Úsala para cualquier funcionalidad nueva o cambio grande. Guía el
 5. **Detente y pide la aprobación del plan.**
 
 ## Fase 3 · Código
-1. Crea la rama `feat/NNN-nombre`. Estado → `en_curso`.
+1. Crea la rama desde `develop` actualizada: `git fetch origin && git switch -c feat/NNN-nombre origin/develop`. Nunca desde `main` (ver «Flujo de ramas» en `docs/rules/general.md`). Estado → `en_curso`.
 2. Implementa paso a paso, siguiendo el plan. En cada paso:
    - escribe o actualiza las pruebas (skill `pruebas-proyecto`);
    - para el código de frontend o backend, usa la skill `frontend-proyecto` o `backend-proyecto`;
@@ -32,6 +32,7 @@ description: Úsala para cualquier funcionalidad nueva o cambio grande. Guía el
 1. Ejecuta `./scripts/check.sh` completo.
 2. Usa la skill `revisor`. Corrige lo que encuentre.
 3. Marca `pasa: true` solo en los criterios cuya prueba pasa de verdad. Estado → `revision`.
-4. Abre el PR con un enlace a la spec y la lista de criterios cubiertos.
-5. Actualiza `docs/TASKS.md` y añade una entrada a `docs/PROGRESS.md`.
-6. Cuando el humano haga merge, estado → `hecho`.
+4. Comprueba que la rama contiene `develop` actualizada: `git fetch origin && git merge-base --is-ancestor origin/develop HEAD`. Si falla, ejecuta `git rebase origin/develop` y vuelve a pasar `./scripts/check.sh`.
+5. Abre el PR **hacia `develop`** (`gh pr create --base develop --body-file <archivo>`), con un enlace a la spec y la lista de criterios cubiertos. Haz el `git push` en una llamada distinta del `gh pr create`.
+6. Actualiza `docs/TASKS.md` y añade una entrada a `docs/PROGRESS.md`.
+7. Cuando el humano fusione el PR en `develop`, estado → `hecho`. El paso a producción es la promoción `develop → main`, que va en un PR aparte.

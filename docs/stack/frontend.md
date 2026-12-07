@@ -8,6 +8,7 @@
 | Framework          | React                                                           | ^19.3            |
 | Bundler            | Vite (+ `@vitejs/plugin-react`)                                 | ^8.3             |
 | Estilos / UI       | Tailwind CSS v4 (`@tailwindcss/vite`), `clsx`, `tailwind-merge`, `lucide-react`, `canvas-confetti` | ^4.3 |
+| Animación          | `motion` (`motion/react`). En la navegación (`components/layout/`, spec 019) se usa con `LazyMotion` + `m.*` y las funciones de `domMax` se cargan con `import()` dinámico en un trozo aparte; siempre bajo `MotionConfig reducedMotion="user"` | ^15.0 |
 | Estado             | Estado de la app en un único `AppState` (`useSyncedAppState`: caché en `localStorage` + sync) + `syncStore` | — |
 | Persistencia local | `localStorage` + IndexedDB (`idb-keyval`)                        | ^6.3             |
 | Cliente HTTP / BD  | `src/services/api.ts` (API propia) y `@supabase/supabase-js` (auth) | ^2.119       |

@@ -35,4 +35,4 @@ Después, apúntalas en la sección «Skills de terceros» de `docs/stack/*.md` 
 ## 5. Cerrar
 - Escribe un ADR en `docs/decisions/` con el stack elegido y por qué.
 - Ejecuta `./scripts/check.sh` y comprueba que no queden verificaciones «sin configurar».
-- Actualiza `docs/TASKS.md` y `docs/PROGRESS.md`, y haz commit en la rama `chore/init-stack`.
+- Actualiza `docs/TASKS.md` y `docs/PROGRESS.md`, y haz commit en la rama `chore/init-stack`, creada desde `origin/develop`; su PR va hacia `develop` (ver «Flujo de ramas» en `docs/rules/general.md`).

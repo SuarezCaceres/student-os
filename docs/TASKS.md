@@ -39,6 +39,14 @@ Objetivo del humano: en la pantalla principal, una lista de tareas cotidianas (t
 
 ### 🔴 Alto
 
+#### A00 · Flujo de ramas `develop → main` (2026-12-06) · pasos del humano
+GitHub ya está configurado: `develop` creada desde `main` (`e295585`) y puesta como rama por defecto, y `main` y `develop` protegidas. Regla en `docs/rules/general.md` («Flujo de ramas») y ADR 0009.
+- [ ] Revisar y fusionar el PR de `chore/flujo-ramas-develop` hacia `develop` (*merge commit*).
+- [ ] Primera promoción `develop → main` (PR `merge: promueve develop a main`, *merge commit*) cuando el CI de `develop` esté en verde y la preview de Vercel de `develop` esté revisada.
+- [ ] Vercel: confirmar que la rama de producción sigue siendo `main` y, si se quiere una URL fija de staging, asignar un dominio a la rama `develop` (Settings → Domains).
+- [ ] Rebasar sobre `origin/develop` las ramas locales que nacieron de `main` antes de abrir su PR: `feat/018-tarjetas-aprendizaje` (worktree `student-os-018`).
+- [ ] El trabajo sin commitear de la landing (módulos, `useDialogFocus`, `useIsDark`, `useIsDesktopWidth`, E2E `11-landing-modulos`) está en la carpeta principal sobre `feat/016-kanban-detalle`, ya fusionada: llevarlo a una rama nueva creada desde `origin/develop`.
+
 #### A0 · Fusionar los PRs pendientes a `main` · lo hace el humano (parte 1 hecha el 2026-11-25)
 El `AGENTS.md` prohíbe que el agente haga merge a `main`: estos pasos son de la persona.
 - [x] **Hecho el 2026-11-25:** #12, #8, #13 y #14 fusionados a `main` con merge commit, sin conflictos (`main` en `ecd9ad5`). Verificación completa de `./scripts/check.sh` sobre `main` con los puertos por defecto: lint, tipos, 368 + 288 + 35 unitarias, 152 de integración y 14 E2E, todo en verde (confirma que `E2E_PORT_OFFSET` con valor 0 no cambia nada).
@@ -104,6 +112,7 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 ### 🟡 Medio
 
 - [ ] **M8 · Quehaceres (specs 014 y 015), seguimiento:** (1) probar el gesto de deslizar en un móvil real (Safari/iOS, incluido «atrás» desde el borde izquierdo); (2) caso límite de la spec 015 sin implementar: un quehacer **borrado** o que ya no aplica hoy desaparece de «Cumplidos hoy»/«No cumplidos» aunque el contador lo cuente (ver «Notas del cierre» en la spec 015; exige un campo nuevo en `summarizeChoreDay`); (3) cerrar sesión y volver a entrar sin recargar conserva la pestaña anterior; (4) falta una prueba a nivel `App` de que `selectTab` marca `markNavigated`. Los criterios 014 C4, C5 y C9 siguen en `pasa: false` porque la 015 los reemplaza a propósito. El despliegue exige **API antes que la web**.
+- [ ] **M9 · Navegación deslizante (spec 019), seguimiento:** probar en un móvil y una tablet reales (Safari/iOS: desenfoque del cristal, resorte de la píldora, área segura y rotación de la tablet), que no cubren las E2E. El conflicto con la 017 en `TopBar.tsx` se resolvió al llevar `main` a `develop` (rama `chore/sincroniza-main-en-develop`).
 - [x] **M1 · BUG-01:** corregido en la spec 009 (`handleLogout` espera a `signOut()` antes de volver a la landing); la E2E 2c ya no lleva `test.fail`.
 - [x] **M2 · `localStorage` directo:** resuelto en la spec 009 (paso 5e): `AuthModal` se reescribió y `BackupModal`, `DailyHabitsCard` y `GymTracker` ya pasan siempre por `App`. Falta quitar la excepción de `docs/rules/frontend.md` (línea 24), que es una regla y necesita tu permiso.
 - [ ] **M6 · Reabrir sin red tras perder IndexedDB:** el motor descarta `localStorage` cuando el documento de sync de la cuenta no está arrancado en el navegador (regla de la spec 009). Si el navegador borró IndexedDB, o está en memoria (modo privado restrictivo), una recarga **sin red** muestra el estado de una cuenta nueva en vez de la última caché hasta recuperar la conexión. Valorar conservar la caché cuando `localStorage` guarda el id de la cuenta que está entrando.

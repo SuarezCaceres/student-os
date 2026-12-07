@@ -62,7 +62,7 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 - Hoja del menú abierta y cambio de tamaño de ventana: se cierra o se recoloca sin quedar fuera de pantalla.
 
 ## Decisiones tomadas (antes «Preguntas abiertas»)
-- **Punto de corte:** se mantiene en 768 px. Si en la vista previa la barra de escritorio queda justa entre 768 y 1023 px, se ajusta.
+- **Punto de corte:** se mantiene en 768 px. Si en la vista previa la barra de escritorio queda justa entre 768 y 1023 px, se ajusta. **Reemplazado por la spec 019 (2026-12-06):** la barra inferior cubre móvil y tablet (menos de 1024 px) y las pestañas superiores empiezan en 1024 px; C1, C2, C4 y C11 se leen con ese corte.
 - **Insignia «Semana N»:** va dentro del menú de perfil (y se conserva la de escritorio ancho).
 - **«Portal»:** se queda en el menú de perfil.
 - **Vista previa:** el PR generará una URL de preview en Vercel para probarlo en el móvil. Producción no se toca.

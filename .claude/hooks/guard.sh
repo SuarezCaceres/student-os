@@ -9,7 +9,7 @@ bloquear() {
   exit 2
 }
 
-echo "$entrada" | grep -Eq 'git[^"]*push[^"]*[[:space:]](main|master)([^a-zA-Z0-9_/-]|$)' && bloquear "push a main/master"
+echo "$entrada" | grep -Eq 'git[^"]*push[^"]*[[:space:]](main|master|develop)([^a-zA-Z0-9_/-]|$)' && bloquear "push a una rama protegida (main, master o develop)"
 echo "$entrada" | grep -Eq 'git[^"]*push[^"]*(--force|[[:space:]]-f([[:space:]]|"|$))'     && bloquear "push forzado"
 echo "$entrada" | grep -Eq -- '--no-verify'                                                && bloquear "saltarse los hooks con --no-verify"
 echo "$entrada" | grep -Eq 'rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*[[:space:]]+(/|~|\$HOME|\.)([[:space:]]|"|$)' && bloquear "borrado recursivo de una ruta raíz"
