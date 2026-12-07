@@ -32,3 +32,12 @@ export function priorityLabel(priority: Priority): string {
 export function statusLabel(status: KanbanStatus): string {
   return STATUS_OPTIONS.find((o) => o.id === status)?.label ?? status;
 }
+
+export function statusColor(status: KanbanStatus): string {
+  return STATUS_OPTIONS.find((o) => o.id === status)?.dotColor ?? 'var(--action)';
+}
+
+/** Estado anterior o siguiente en el tablero; `null` en los extremos (spec 021, C5 y C6). */
+export function adjacentStatus(status: KanbanStatus, step: 1 | -1): KanbanStatus | null {
+  return STATUS_OPTIONS[STATUS_OPTIONS.findIndex((o) => o.id === status) + step]?.id ?? null;
+}

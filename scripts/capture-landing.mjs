@@ -28,13 +28,13 @@ const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 }, isMobile: false, scale: 1, quality: 78 },
   mobile: { viewport: { width: 390, height: 844 }, isMobile: true, scale: 1.5, quality: 74 },
 };
-const MOBILE_TAB = { Resumen: 'Resumen', Quehaceres: 'Quehac.', Gym: 'Gym', Horario: 'Horario', Kanban: 'Kanban' };
 
 // --- utilidades de página -----------------------------------------------------------------------------------------------
 
 async function goTab(page, device, tab) {
   if (device === 'mobile') {
-    await page.getByRole('navigation', { name: 'Navegación móvil' }).getByText(MOBILE_TAB[tab], { exact: true }).click();
+    // La barra móvil solo muestra el texto de la pestaña activa: se navega por nombre accesible.
+    await page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('tab', { name: tab }).or(page.getByRole('navigation', { name: 'Navegación móvil' }).getByRole('button', { name: tab })).first().click();
   } else {
     await page.getByRole('navigation', { name: 'Navegación principal' }).getByText(tab, { exact: true }).click();
   }
@@ -88,7 +88,9 @@ const HERO_SCENES = {
     run: async (p) => {
       await p.getByRole('tab', { name: /En curso/ }).click();
       await p.waitForTimeout(600);
-      await p.evaluate(() => window.scrollTo(0, 400));
+      // Encuadre: las pestañas de columna arriba y la columna «En progreso» debajo.
+      await p.getByRole('tablist', { name: 'Seleccionar columna del tablero' }).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100));
+      await p.waitForTimeout(600);
     },
   },
 };

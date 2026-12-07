@@ -362,6 +362,30 @@
         { "id": "C14", "descripcion": "Contraste, teclado y movimiento reducido: reutiliza las tarjetas de la 018 y los controles miden 44 px o mas (WeekBar.test, E2E 12d)", "pasa": true },
         { "id": "C15", "descripcion": "Sin dependencias, migraciones ni cambios en la API (git diff; check.sh)", "pasa": true }
       ]
+    },
+    {
+      "id": "021",
+      "nombre": "kanban-rediseno",
+      "spec": "docs/specs/021-kanban-rediseno/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "Dado el tablero, cuando se abre, entonces hay un selector con las vistas «Por estado», «Lista» y «Compacta», con la actual marcada, y cambiar de vista conserva las tareas y filtros activos.", "pasa": true },
+        { "id": "C2", "descripcion": "Dado que se eligió una vista, cuando se recarga la página, entonces se mantiene esa vista.", "pasa": true },
+        { "id": "C3", "descripcion": "Dado un ancho de 390 px en «Por estado», cuando se desliza lateralmente, entonces cada columna encaja a pantalla (imán), se ve el asomo de la siguiente y no hay desborde horizontal de la página.", "pasa": true },
+        { "id": "C4", "descripcion": "Dado un ancho de 1024 px o más en «Por estado», entonces se ven las tres columnas a la vez.", "pasa": true },
+        { "id": "C5", "descripcion": "Dada una tarjeta en «Por hacer», cuando se desliza a la derecha pasando el umbral, entonces pasa a «En curso»; desde «En curso» pasa a «Listo»; en «Listo» a la derecha no hace nada.", "pasa": true },
+        { "id": "C6", "descripcion": "Dada una tarjeta, cuando se desliza a la izquierda pasando el umbral, entonces retrocede un estado; en «Por hacer» no hace nada.", "pasa": true },
+        { "id": "C7", "descripcion": "Dado un deslizamiento que no llega al umbral, cuando se suelta, entonces la tarjeta vuelve a su sitio y el estado no cambia.", "pasa": true },
+        { "id": "C8", "descripcion": "Mientras se desliza, entonces se ve un fondo de color y el nombre del estado destino.", "pasa": true },
+        { "id": "C9", "descripcion": "Dado un deslizamiento vertical, cuando se hace sobre la lista, entonces la página hace scroll y la tarjeta no cambia de estado.", "pasa": true },
+        { "id": "C10", "descripcion": "Dado el teclado, cuando se usa el menú «⋯» o el desplegable de Estado, entonces se puede cambiar el estado sin gesto, y el cambio se anuncia a los lectores de pantalla.", "pasa": true },
+        { "id": "C11", "descripcion": "Dada la vista «Lista», cuando se pulsa la cabecera de una sección, entonces se pliega y se despliega, y el contador refleja las tareas visibles.", "pasa": true },
+        { "id": "C12", "descripcion": "Dada cada cabecera de estado, entonces el botón «Añadir» mide al menos 44 px de alto y crea la tarea en ese estado.", "pasa": true },
+        { "id": "C13", "descripcion": "Dado prefers-reduced-motion, entonces los gestos funcionan sin animaciones de desplazamiento.", "pasa": true },
+        { "id": "C14", "descripcion": "Dado el tema oscuro y el claro, entonces el texto de tarjetas, chips y cabeceras cumple contraste ≥ 4,5:1.", "pasa": true },
+        { "id": "C15", "descripcion": "Dado el rediseño completo, cuando se revisan package.json, el contrato y las migraciones, entonces no hay dependencias nuevas, ni migraciones, ni cambios en packages/shared ni en apps/web/src/sync/; las pruebas existentes de Kanban pasan sin debilitarse.", "pasa": true },
+        { "id": "C16", "descripcion": "Dado que una tarjeta pasa a «Listo» (gesto, botón o desplegable), entonces aparece «Deshacer» durante 5 s y al pulsarlo vuelve a su estado anterior.", "pasa": true }
+      ]
     }
   ]
 }

@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { ArrowRight, ArrowLeft, CheckCircle2, Clock, Flag, Hourglass, GripVertical } from 'lucide-react';
 import type { KanbanItem, KanbanStatus, Priority } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
-import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../utils/kanbanOptions';
+import { PRIORITY_OPTIONS, STATUS_OPTIONS, statusColor } from '../../utils/kanbanOptions';
 import { CategoryBadge, PriorityBadge } from './KanbanBadges';
 import { KanbanCardMenu } from './KanbanCardMenu';
 import { KanbanAssignees } from './KanbanAssignees';
 import { KanbanFieldSelect } from './KanbanFieldSelect';
 import { KanbanSubtasks } from './KanbanSubtasks';
+
+/** En pantallas táctiles la pulsación larga competiría con el gesto de deslizar (spec 021). */
+const coarsePointer = () => window.matchMedia?.('(pointer: coarse)').matches === true;
 
 export interface KanbanCardProps {
   item: KanbanItem;
@@ -49,15 +52,15 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
 
   return (
     <article
-      draggable={!popoverOpen}
+      draggable={!popoverOpen && !coarsePointer()}
       onDragStart={(e) => {
         setIsDragging(true);
         e.dataTransfer.setData('text/plain', item.id);
         e.dataTransfer.effectAllowed = 'move';
       }}
       onDragEnd={() => setIsDragging(false)}
-      style={isDragging ? { borderColor: 'var(--action)' } : undefined}
-      className={`t-card t-card-lift group relative p-4 cursor-grab active:cursor-grabbing ${
+      style={{ borderTop: `3px solid ${statusColor(status)}`, ...(isDragging ? { borderColor: 'var(--action)' } : null) }}
+      className={`t-card t-card-lift group relative p-4 shadow-md cursor-grab active:cursor-grabbing ${
         popoverOpen ? 'z-20' : ''
       } ${isDragging ? 'opacity-50 scale-[0.985] border-[var(--action)]' : ''}`}
     >
