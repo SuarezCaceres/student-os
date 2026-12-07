@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-07 · Claude Code · feat/021-kanban-rediseno
+- **Hecho:** spec 021 (rediseño del Kanban): vistas «Por estado», «Lista» y «Compacta», color por estado, deslizar la tarjeta para cambiar de estado, «Deshacer» de 5 s, E2E 14 y portada móvil de la landing regenerada.
+- **Verificación:** `./scripts/check.sh` completo (resultado en el PR).
+- **Pendiente:** probar el gesto y «Deshacer» en un móvil real; quitar el asa de arrastre en la vista «Lista»; fusionar a `develop`.
+- **Problemas:** reordenar dentro de la columna quedó fuera porque los datos no guardan orden.
+
 ## 2026-12-07 · Claude Code · feat/020-aprendizaje-rediseno
 - **Hecho:** spec 020 (aprobada) y plan. Rediseño de Aprendizaje: (1) la **semana actual se calcula sola** desde la fecha de inicio del semestre (`utils/semesterWeek.ts`, hook `useSemesterWeek`), con 18 semanas fijas; el campo opcional `semesterStartDate` viaja en el perfil (`packages/shared/src/profile.ts` y `sync/adapters/profile.ts`, autorizado y solo aditivo: sin la fecha el registro no cambia y un dispositivo sin actualizar nunca la borra); (2) la línea de tiempo es **una fila desplazable** con «Ir a la semana actual»; (3) el cuadro de texto de 340 px pasa a ser la tarjeta **«Nota de la semana»** (editor con prompts Feynman en un modal); (4) las fuentes de la semana son **tarjetas en la pantalla principal** con chips de categoría y una tarjeta **«+»**; (5) el pop-up de guardado conserva energía y conceptos. Universidad y «Agregar» ofrecen 1–18. Se eliminaron `CategoryCard` y `SourcesPanel` (las tarjetas de categoría de la 018 ya no existen).
 - **Verificación:** `E2E_PORT_OFFSET=2000 ./scripts/check.sh`: unitarias 419 + 894 + 68, integración 171 y 85 E2E en verde; el único fallo (tipos de `shared`, faltaba el campo en `legacyTypes.fixture.ts`) se corrigió y lo revalidó el hook de pre-commit. Revisión con `revisor` (sin subagente): 3 hallazgos recomendados corregidos. Pruebas nuevas: `semesterWeek`, `useSemesterWeek`, `profile` (7 casos de la fecha), `SemesterStartField`, `WeekBar`, `SourcesGrid`, `LearningView` y los E2E `13-aprendizaje-rediseno` (8) y `12-tarjetas-aprendizaje` adaptado (7).
