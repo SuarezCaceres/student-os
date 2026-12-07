@@ -7,6 +7,8 @@ import { useSyncedAppState } from './hooks/useSyncedAppState';
 import { useHasSynced } from './hooks/useHasSynced';
 import { useChores } from './hooks/useChores';
 import { useStartTab } from './hooks/useStartTab';
+import { useSemesterWeek } from './hooks/useSemesterWeek';
+import { localIsoToday, weekFromStart } from './utils/semesterWeek';
 import { isSyncConfigured } from './services/supabase';
 import { useAuthState } from './components/auth/useAuthState';
 import { SyncStatusBadge } from './components/sync/SyncStatusBadge';
@@ -114,6 +116,8 @@ import type { UserSession } from './components/auth/AuthModal';
 
 export const App: React.FC = () => {
   const [state, setState, resetState] = useSyncedAppState(emptyAppState);
+  // La semana actual se deriva de la fecha de inicio del semestre (spec 019).
+  useSemesterWeek(state.semesterStartDate, state.currentAcademicWeek, setState);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [quickAddInitialTab, setQuickAddInitialTab] = useState<'university' | 'gym' | 'kanban' | 'calendar' | 'learning'>('university');
@@ -410,6 +414,18 @@ export const App: React.FC = () => {
       document.documentElement.classList.remove('dark');
     }
   }, [isDark]);
+
+  // Fija el inicio del semestre y recalcula la semana al instante (spec 019).
+  const handleSetSemesterStart = useCallback(
+    (iso: string) => {
+      setState((prev) => ({
+        ...prev,
+        semesterStartDate: iso,
+        currentAcademicWeek: weekFromStart(iso, localIsoToday()),
+      }));
+    },
+    [setState]
+  );
 
   const toggleTheme = useCallback(() => {
     setState((prev) => ({
@@ -2588,6 +2604,8 @@ export const App: React.FC = () => {
           {activeTab === 'learning' && (
             <LearningView
               currentAcademicWeek={state.currentAcademicWeek}
+              semesterStartDate={state.semesterStartDate}
+              onSetSemesterStart={handleSetSemesterStart}
               assignments={state.universityAssignments}
               gymRoutines={state.gymRoutines}
               weeklyReflections={state.weeklyReflections}

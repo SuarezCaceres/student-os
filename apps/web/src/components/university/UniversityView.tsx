@@ -20,6 +20,7 @@ import { SectionHeader } from '../common/SectionHeader';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { AssignmentDetailModal } from './AssignmentDetailModal';
 import { GradesCalculatorModal } from './GradesCalculatorModal';
+import { SEMESTER_WEEKS, weeksUpTo } from '../../utils/semesterWeek';
 
 interface UniversityViewProps {
   assignments: UniversityAssignment[];
@@ -83,7 +84,7 @@ export const UniversityView: React.FC<UniversityViewProps> = ({
     return true;
   });
 
-  const allWeeks = Array.from({ length: 16 }, (_, i) => i + 1);
+  const allWeeks = weeksUpTo(Math.max(0, ...assignments.map((a) => a.week)));
   const visibleWeeks = allWeeks.filter((w) => {
     if (weekFilter === 'current') return w === currentWeek;
     if (weekFilter === 'upcoming') {
@@ -176,8 +177,8 @@ export const UniversityView: React.FC<UniversityViewProps> = ({
                 },
                 {
                   id: 'all',
-                  label: 'Ciclo 1–16',
-                  shortLabel: '1–16',
+                  label: `Ciclo 1–${SEMESTER_WEEKS}`,
+                  shortLabel: `1–${SEMESTER_WEEKS}`,
                 },
               ]}
             />
@@ -334,7 +335,7 @@ export const UniversityView: React.FC<UniversityViewProps> = ({
                       onClick={() => setWeekFilter('all')}
                       className="t-btn t-btn-ghost self-start sm:self-auto"
                     >
-                      Ver ciclo 1–16
+                      Ver ciclo 1–{SEMESTER_WEEKS}
                     </button>
                   )}
                 </div>

@@ -19,6 +19,10 @@ interface LearningCardProps {
   onClick?: () => void;
   /** Texto solo para lectores de pantalla (p. ej. «se abre en nueva pestaña»). */
   srHint?: string;
+  /** `meta` en hasta 3 líneas (vista previa de una nota) en vez de una sola. */
+  multilineMeta?: boolean;
+  /** Clase extra de la tarjeta (p. ej. `learning-card--note`). */
+  className?: string;
 }
 
 /** Cara de una tarjeta de Aprendizaje: título, texto inferior e icono 3D con efecto «agarrar». */
@@ -33,6 +37,8 @@ export const LearningCard: React.FC<LearningCardProps> = ({
   href,
   onClick,
   srHint,
+  multilineMeta,
+  className,
 }) => {
   const { ref, ...tilt } = useTiltOnHover<HTMLElement>();
 
@@ -44,7 +50,7 @@ export const LearningCard: React.FC<LearningCardProps> = ({
     tag,
     {
       ref,
-      className: 'learning-card',
+      className: className ? `learning-card ${className}` : 'learning-card',
       style: { '--card-bg': bg, '--card-ink': ink } as React.CSSProperties,
       onClick,
       ...linkProps,
@@ -55,7 +61,9 @@ export const LearningCard: React.FC<LearningCardProps> = ({
     <span className="learning-card__title" title={title}>
       {title}
     </span>,
-    meta ? <span className="learning-card__meta block">{meta}</span> : null,
+    meta ? (
+      <span className={`learning-card__meta block${multilineMeta ? ' learning-card__meta--lines' : ''}`}>{meta}</span>
+    ) : null,
     cta ? (
       <span className="learning-card__cta">
         {cta}

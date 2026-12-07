@@ -2,18 +2,20 @@ import { expect, test, type Page } from '@playwright/test';
 import { bootDevice, evidence, openProfileMenu, openTab, relevantConsoleErrors, sessionFor, userKey, type Device, type TestSession } from './support/harness';
 
 /**
- * Escenario 12 - Tarjetas de Aprendizaje (spec 018). La pestana «Fuentes» del pop-up «Consolidar y Guardar Semana»
- * muestra tarjetas: una por categoria (con icono 3D y contador) y, al entrar, una por fuente. Al pasar el cursor el
- * icono crece y se inclina; con teclado la tarjeta se eleva; el enlace se abre en pestana nueva y eliminar no lo abre.
+ * Escenario 12 - Tarjetas de Aprendizaje (specs 018 y 019). La pantalla principal muestra la «Nota de la semana», una
+ * tarjeta por fuente (icono 3D) y una tarjeta «+». Al pasar el cursor el icono crece y se inclina; con teclado la
+ * tarjeta se eleva; el enlace se abre en pestana nueva y eliminar no lo abre.
  */
 test.describe.configure({ mode: 'serial' });
 
 const TITLE = 'Prompts avanzados en Claude Code';
 const URL = 'https://www.youtube.com/watch?v=abc123';
 
-const openSources = async (page: Page) => {
-  await page.getByRole('button', { name: 'Abrir fuentes de estudio' }).click();
-  await expect(page.getByRole('button', { name: '+ Nueva Fuente' })).toBeVisible();
+const addSource = async (page: Page, title: string, url = '') => {
+  await page.getByRole('button', { name: 'Agregar fuente' }).click();
+  await page.getByLabel(/Título del recurso/).fill(title);
+  if (url) await page.getByLabel(/Enlace URL/).fill(url);
+  await page.getByRole('button', { name: 'Guardar Fuente' }).click();
 };
 const iconOf = (card: ReturnType<Page['locator']>) => card.locator('.learning-card__icon');
 
@@ -30,41 +32,39 @@ test.describe('12. tarjetas de aprendizaje', () => {
     await a?.context.close();
   });
 
-  test('12a. sin fuentes se ve el mensaje vacio y ninguna tarjeta (C10)', async () => {
+  test('12a. sin fuentes se ve el mensaje vacio, la nota de la semana y el «+» (C10)', async () => {
     await openTab(a.page, 'Aprendizaje');
-    await openSources(a.page);
     await expect(a.page.getByText('Aún no guardaste fuentes esta semana')).toBeVisible();
-    await expect(a.page.locator('.learning-card')).toHaveCount(0);
+    // La unica tarjeta con color es la nota; no hay textarea grande en la pantalla.
+    await expect(a.page.locator('.learning-card')).toHaveCount(1);
+    await expect(a.page.getByText('Nota de la semana')).toBeVisible();
+    await expect(a.page.getByRole('button', { name: 'Agregar fuente' })).toBeVisible();
+    await expect(a.page.locator('textarea')).toHaveCount(0);
   });
 
-  test('12b. una fuente nueva aparece en una tarjeta de su categoria con contador (C1, C3)', async () => {
-    await a.page.getByRole('button', { name: '+ Nueva Fuente' }).click();
-    await a.page.getByLabel(/Título del recurso/).fill(TITLE);
-    await a.page.getByLabel(/Enlace URL/).fill(URL);
-    await a.page.getByRole('button', { name: 'Guardar Fuente' }).click();
-
-    const category = a.page.getByRole('button', { name: /IA en Claude/ });
-    await expect(category).toBeVisible();
-    await expect(category).toContainText('1 fuente');
-    await expect(category).toContainText('Ver más');
+  test('12b. el «+» agrega una fuente que aparece como tarjeta con su icono 3D (C11)', async () => {
+    await addSource(a.page, TITLE, URL);
+    const card = a.page.getByRole('link', { name: new RegExp(TITLE) });
+    await expect(card).toBeVisible();
+    await expect(a.page.getByRole('button', { name: /Claude \(1\)/ })).toBeVisible();
     // El icono 3D carga de verdad (no cae al emoji de respaldo).
-    await expect(iconOf(category).locator('img')).toBeVisible();
-    await expect.poll(() => iconOf(category).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(iconOf(card).locator('img')).toBeVisible();
+    await expect.poll(() => iconOf(card).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   });
 
-  test('12c. al pasar el cursor el icono crece y se inclina hacia el cursor; al salir vuelve (C6)', async () => {
-    const card = a.page.getByRole('button', { name: /IA en Claude/ });
+  test('12c. al pasar el cursor el icono crece y se inclina hacia el cursor; al salir vuelve', async () => {
+    const card = a.page.getByRole('link', { name: new RegExp(TITLE) });
     const icon = iconOf(card);
+    await card.scrollIntoViewIfNeeded();
     const box = (await card.boundingBox())!;
 
     await expect(card).not.toHaveAttribute('data-active', 'true');
-    await a.page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.15, { steps: 6 });
+    // A la derecha pero fuera del boton de eliminar (esquina superior derecha, hermano de la tarjeta).
+    await a.page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.45, { steps: 6 });
     await expect(card).toHaveAttribute('data-active', 'true');
     await expect.poll(() => card.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--tilt-y'))).not.toBe('0deg');
-    // Esquina superior derecha: inclinacion positiva en Y y en X.
     const tiltY = parseFloat(await card.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--tilt-y')));
     expect(tiltY).toBeGreaterThan(5);
-    // El icono se agranda (escala ≈ 1.25) una vez termina la transicion.
     await expect.poll(() => icon.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m11)).toBeGreaterThan(1.1);
     await evidence(a.page, '12-tarjeta-hover');
 
@@ -73,17 +73,14 @@ test.describe('12. tarjetas de aprendizaje', () => {
     await expect.poll(() => card.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--tilt-y'))).toBe('0deg');
   });
 
-  test('12d. con teclado la tarjeta se eleva con anillo de foco y Enter la abre (C8)', async () => {
-    const card = a.page.getByRole('button', { name: /IA en Claude/ });
-    await a.page.getByRole('button', { name: '+ Nueva Fuente' }).focus();
+  test('12d. con teclado la tarjeta se eleva con anillo de foco', async () => {
+    const note = a.page.getByRole('button', { name: /Nota de la semana/ });
+    await note.focus();
     await a.page.keyboard.press('Tab');
+    const card = a.page.getByRole('link', { name: new RegExp(TITLE) });
     await expect(card).toBeFocused();
     await expect(card).toHaveAttribute('data-active', 'true');
     expect(await card.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
-
-    await a.page.keyboard.press('Enter');
-    await expect(a.page.getByRole('button', { name: /Volver/ })).toBeVisible();
-    await expect(a.page.getByRole('button', { name: /Todas \(1\)/ })).toBeVisible();
   });
 
   test('12e. la tarjeta de la fuente abre el enlace en pestana nueva y eliminar no lo abre (C4, C5)', async () => {
@@ -113,21 +110,12 @@ test.describe('12. tarjetas de aprendizaje', () => {
       await m.page.keyboard.press('Escape');
       await expect(m.page.locator('html')).not.toHaveClass(/dark/);
       await openTab(m.page, 'Aprendizaje');
-      await openSources(m.page);
-      for (const [title, url] of [
-        ['Guia oficial de Gemini', 'https://ai.google.dev/gemini'],
-        ['Apunte de redes', ''],
-      ]) {
-        await m.page.getByRole('button', { name: '+ Nueva Fuente' }).click();
-        await m.page.getByLabel(/Título del recurso/).fill(title);
-        if (url) await m.page.getByLabel(/Enlace URL/).fill(url);
-        await m.page.getByRole('button', { name: 'Guardar Fuente' }).click();
-      }
+      await addSource(m.page, 'Guia oficial de Gemini', 'https://ai.google.dev/gemini');
+      await addSource(m.page, 'Apunte de redes');
       const cards = m.page.locator('.learning-card');
-      await expect(cards).toHaveCount(2);
-      // El pop-up no desborda de lado (el pie con «Confirmar y Guardar» antes se salia 15 px).
-      const panel = m.page.getByRole('dialog');
-      expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await expect(cards).toHaveCount(3); // la nota + 2 fuentes
+      // La pagina no se desplaza de lado (spec 019, C6).
+      expect(await m.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       // Una columna en movil: ninguna tarjeta se sale del ancho de la pantalla.
       const width = m.page.viewportSize()!.width;
       for (const card of await cards.all()) {
@@ -135,11 +123,16 @@ test.describe('12. tarjetas de aprendizaje', () => {
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
       }
-      // En tactil no hay inclinacion aunque se toque la tarjeta.
+      // El pop-up de guardado no desborda de lado (el pie con «Confirmar y Guardar» antes se salia 15 px).
+      await m.page.getByRole('button', { name: /Guardar reflexiones de la semana/ }).click();
+      const panel = m.page.getByRole('dialog');
+      expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await m.page.getByRole('button', { name: 'Continuar editando' }).click();
+      // En tactil no hay inclinacion aunque se toque una tarjeta.
       await cards.first().tap();
-      await expect(m.page.getByRole('button', { name: /Volver/ })).toBeVisible();
+      await expect(m.page.getByRole('dialog')).toBeVisible();
       await expect(m.page.locator('.learning-card[data-active]')).toHaveCount(0);
-      await m.page.getByRole('button', { name: /Todas/ }).click();
+      await m.page.getByRole('button', { name: 'Listo' }).click();
       await evidence(m.page, '12-tarjetas-movil-claro');
     } finally {
       await m.context.close();

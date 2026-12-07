@@ -103,6 +103,49 @@
   text-transform: uppercase;
 }
 
+/* Vista previa de una nota: hasta 3 líneas, y la tarjeta es más alta para que el pie no se pise. */
+.learning-card__meta--lines {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.learning-card--note {
+  min-height: 11rem;
+  padding-bottom: 3.5rem;
+  border-color: var(--line-strong);
+}
+
+/* «+»: tarjeta punteada que invita a agregar otra. */
+.learning-add-card {
+  display: grid;
+  place-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 9rem;
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--r-lg, 20px);
+  transition:
+    color 150ms ease-out,
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.learning-add-card:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+  border-color: var(--action);
+}
+
+.learning-add-card:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
 /* Sin puntero fino o con «reducir movimiento»: nada de inclinación ni crecimiento. */
 @media (hover: none), (prefers-reduced-motion: reduce) {
   .learning-card,

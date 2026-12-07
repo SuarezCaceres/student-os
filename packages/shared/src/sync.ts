@@ -32,6 +32,7 @@ export const APP_STATE_TO_COLLECTION: Record<keyof AppState, Collection> = {
   studentName: 'profile',
   career: 'profile',
   currentAcademicWeek: 'profile',
+  semesterStartDate: 'profile',
   streak: 'profile',
   theme: 'profile',
   // kanban
