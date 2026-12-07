@@ -1,6 +1,6 @@
 # Spec · 022 · Rediseño de la landing pública
 
-> Estado: **borrador**, pendiente de aprobación del humano.
+> Estado: **aprobada** por el humano el 2026-12-07 (propuestas 🧭 aceptadas tal cual).
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > Origen: el humano pegó el código de un Hero de referencia («Ledger»: factura animada, titular serif con palabra subrayada, fondo casi negro con rayado de cuaderno, resplandores y grano) y pidió copiar su estilo, cambiar la factura por el teléfono con la app en movimiento, definir el fondo y hacer que las secciones y el pie aparezcan al bajar.
 > Decisiones del humano (2026-12-07): **fondo y paleta del diseño** (solo oscuro); titulares en **Georgia**, como el original; el teléfono muestra **«Un día en la app»**; se conservan **las secciones actuales**, pero **rediseñadas de forma radical**. Plan de acción aprobado («APRUEBO TODO»).

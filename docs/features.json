@@ -391,7 +391,7 @@
       "id": "022",
       "nombre": "landing-rediseno",
       "spec": "docs/specs/022-landing-rediseno/spec.md",
-      "estado": "spec",
+      "estado": "plan",
       "criterios": [
         { "id": "C1", "descripcion": "Dado un visitante sin sesión, la landing tiene fondo #0a0b0d y el titular usa Georgia; con el sistema en tema claro se ve igual (oscura).", "pasa": false },
         { "id": "C2", "descripcion": "No existen «Demo», «Crear cuenta» ni «Iniciar sesión»; todo acceso es «Continuar con Google» y abre el mismo modal (E2E 01, 02 y 06 siguen pasando).", "pasa": false },
