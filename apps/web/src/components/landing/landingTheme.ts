@@ -14,6 +14,8 @@ export const L = {
   amber: '#f5c46b',
   sky: '#8fb8ff',
   stone: '#a19e96',
+  /** Gym: naranja suave, en la línea del color del módulo en la app. */
+  coral: '#ff9b73',
 } as const;
 
 /** Curva de salida suave del diseño. */

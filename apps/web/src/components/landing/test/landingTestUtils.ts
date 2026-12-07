@@ -66,7 +66,10 @@ export class FakeIntersectionObserver {
   }
 }
 
+/**
+ * No se vacía la lista de instancias entre pruebas: `motion` comparte y guarda sus observadores a nivel de módulo, así
+ * que uno creado en una prueba anterior puede vigilar los elementos de la siguiente.
+ */
 export function stubIntersectionObserver(): void {
-  FakeIntersectionObserver.instances = [];
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
 }
