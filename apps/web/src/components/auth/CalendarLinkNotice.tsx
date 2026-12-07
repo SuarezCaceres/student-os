@@ -32,7 +32,7 @@ export const CalendarLinkNotice: React.FC = () => {
           type="button"
           onClick={retry}
           disabled={retrying}
-          className="min-h-[44px] rounded-[10px] bg-[var(--action)] px-4 font-semibold text-white disabled:opacity-60"
+          className="min-h-[44px] rounded-[10px] bg-[var(--action)] px-4 font-semibold text-[var(--action-ink)] disabled:opacity-60"
         >
           {retrying ? 'Abriendo Google…' : 'Continuar con Google'}
         </button>
