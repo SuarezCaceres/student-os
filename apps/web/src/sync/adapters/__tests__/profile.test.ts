@@ -86,6 +86,51 @@ describe('profileAdapter.apply', () => {
   });
 });
 
+describe('profileAdapter · semesterStartDate (spec 020, C4 y C13)', () => {
+  const WITH_DATE: AppState = { ...BASE, semesterStartDate: '2026-08-17' };
+
+  it('sin fecha el registro es IDENTICO al de antes (no cambia el hash ni genera push)', () => {
+    const data = profileAdapter.select(BASE)[0].data as Record<string, unknown>;
+    expect('semesterStartDate' in data).toBe(false);
+  });
+
+  it('con fecha viaja y cumple el contrato', () => {
+    const data = profileAdapter.select(WITH_DATE)[0].data;
+    expect(ProfileSchema.safeParse(data).success).toBe(true);
+    expect(data).toMatchObject({ semesterStartDate: '2026-08-17' });
+  });
+
+  it('round-trip: otro dispositivo recibe la fecha', () => {
+    const remote = profileAdapter.select(WITH_DATE)[0].data;
+    const next = profileAdapter.apply({ ...BASE, studentName: 'Otro' }, [rec(remote)]);
+    expect(next.semesterStartDate).toBe('2026-08-17');
+  });
+
+  it('es idempotente: misma referencia si la fecha ya es igual', () => {
+    const remote = profileAdapter.select(WITH_DATE)[0].data;
+    expect(profileAdapter.apply(WITH_DATE, [rec(remote)])).toBe(WITH_DATE);
+  });
+
+  it('un registro remoto SIN fecha (dispositivo sin actualizar) no borra la local', () => {
+    const old = profileAdapter.select(BASE)[0].data;
+    const next = profileAdapter.apply(WITH_DATE, [rec({ ...(old as object), streak: 9 })]);
+    expect(next.semesterStartDate).toBe('2026-08-17');
+    expect(next.streak).toBe(9);
+  });
+
+  it('una fecha invalida se ignora sin descartar el resto del perfil', () => {
+    const remote = { ...(profileAdapter.select(BASE)[0].data as object), semesterStartDate: '2026-02-31', streak: 11 };
+    const next = profileAdapter.apply(WITH_DATE, [rec(remote)]);
+    expect(next.semesterStartDate).toBe('2026-08-17');
+    expect(next.streak).toBe(11);
+  });
+
+  it('cambiar la fecha en un dispositivo reemplaza la del otro', () => {
+    const remote = profileAdapter.select({ ...WITH_DATE, semesterStartDate: '2026-09-01' })[0].data;
+    expect(profileAdapter.apply(WITH_DATE, [rec(remote)]).semesterStartDate).toBe('2026-09-01');
+  });
+});
+
 describe('profileAdapter con el motor de sync', () => {
   it('el perfil converge entre dispositivos y cambiar el tema no produce push ni parpadeo en el otro', async () => {
     const server = new FakeServer();

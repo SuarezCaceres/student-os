@@ -1,6 +1,7 @@
 import { PROFILE_RECORD_ID, ProfileSchema, type Profile, type SyncRecord } from '@student-os/shared';
 import type { AppState } from '../../types';
 import type { SyncAdapter } from '../adapterTypes';
+import { isIsoDate } from '../../utils/semesterWeek';
 
 /**
  * Adaptador de la coleccion `profile`: UN registro singleton (`PROFILE_RECORD_ID`) con
@@ -13,6 +14,10 @@ import type { SyncAdapter } from '../adapterTypes';
  *    NO cambia el hash del registro: no genera push, no pisa por "ultima edicion gana" una edicion
  *    concurrente del nombre/carrera/racha en otro dispositivo, y no puede haber eco.
  *  - `apply` ignora el `theme` remoto y conserva el local.
+ *
+ * `semesterStartDate` (spec 020) es opcional y ADITIVO: sin fecha no viaja (el hash del registro no cambia) y un
+ * registro remoto SIN la fecha (dispositivo sin actualizar) nunca borra la local. Una fecha invalida se ignora sola,
+ * sin descartar el resto del perfil.
  *
  * `streak` y `currentAcademicWeek` son escalares con ultima-edicion-gana sobre el objeto entero (limitacion del
  * contrato: dos dispositivos que incrementan la racha a la vez se quedan con la edicion mas reciente).
@@ -40,6 +45,7 @@ export const profileAdapter: SyncAdapter = {
       studentName: state.studentName,
       career: state.career,
       currentAcademicWeek: state.currentAcademicWeek,
+      ...(state.semesterStartDate ? { semesterStartDate: state.semesterStartDate } : {}),
       streak: state.streak,
       theme: PROFILE_SYNC_THEME,
     };
@@ -56,16 +62,20 @@ export const profileAdapter: SyncAdapter = {
       const parsed = ProfileSchema.safeParse(record.data);
       if (!parsed.success || !isSaneProfile(parsed.data)) continue;
       const { studentName, career, currentAcademicWeek, streak } = parsed.data;
+      // Sin fecha valida en el registro remoto se conserva la local.
+      const semesterStartDate = isIsoDate(parsed.data.semesterStartDate) ? parsed.data.semesterStartDate : next.semesterStartDate;
       if (
         next.studentName === studentName &&
         next.career === career &&
         next.currentAcademicWeek === currentAcademicWeek &&
+        next.semesterStartDate === semesterStartDate &&
         next.streak === streak
       ) {
         continue;
       }
       // `theme` se conserva (preferencia por dispositivo).
       next = { ...next, studentName, career, currentAcademicWeek, streak };
+      if (semesterStartDate) next = { ...next, semesterStartDate };
     }
     return next;
   },

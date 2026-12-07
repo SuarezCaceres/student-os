@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
 import { ModalShell } from '../common/ModalShell';
+import { weeksUpTo } from '../../utils/semesterWeek';
 
 interface AssignmentDetailModalProps {
   isOpen: boolean;
@@ -211,7 +212,7 @@ const AssignmentDetailDialog: React.FC<AssignmentDetailDialogProps> = ({
                 onChange={(e) => setWeek(Number(e.target.value))}
                 className="t-input t-num cursor-pointer"
               >
-                {Array.from({ length: 16 }, (_, i) => i + 1).map((w) => (
+                {weeksUpTo(week).map((w) => (
                   <option key={w} value={w}>
                     Semana {w}
                   </option>
