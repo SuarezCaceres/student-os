@@ -32,6 +32,7 @@
   --line: rgba(17, 19, 24, 0.10);
   --line-strong: rgba(17, 19, 24, 0.20);
   --card-hi: transparent;
+  --status-ink: #ffffff; /* texto sobre el relleno del color de estado (spec 021) */
 
   /* Legacy compatibility aliases */
   --color-bg-base: var(--bg);
@@ -118,6 +119,7 @@
   --line: rgba(233, 237, 243, 0.09);
   --line-strong: rgba(233, 237, 243, 0.18);
   --card-hi: rgba(255, 255, 255, 0.05);
+  --status-ink: #0a0d14;
 
   --glass-bg: rgba(19, 24, 36, 0.72);
   --glass-solid: #131824;
@@ -738,3 +740,9 @@ html:not([data-motion="off"]) .t-btn:active {
     transition-property: opacity;
   }
 }
+
+/* Tablero Kanban en claro: el texto de los chips sobre las columnas tintadas necesita 4,5:1 (spec 021, C14). */
+html:not(.dark) .k-board .t-badge-ok { color: color-mix(in oklab, var(--ok) 78%, #000); }
+html:not(.dark) .k-board .t-badge-warn { color: color-mix(in oklab, var(--warn) 78%, #000); }
+html:not(.dark) .k-board .t-badge-gym { color: color-mix(in oklab, var(--gym) 78%, #000); }
+html:not(.dark) .k-board .t-badge-danger { color: color-mix(in oklab, var(--danger) 78%, #000); }

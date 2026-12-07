@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { EmptyHint } from '../common/EmptyHint';
 import {
-  Plus,
   Search,
   X,
   Briefcase,
@@ -14,8 +13,14 @@ import { triggerConfetti } from '../../utils/confetti';
 import { SectionHeader } from '../common/SectionHeader';
 import { SegmentedControl } from '../common/SegmentedControl';
 import type { SegmentOption } from '../common/SegmentedControl';
-import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../utils/kanbanOptions';
+import { PRIORITY_OPTIONS, statusLabel } from '../../utils/kanbanOptions';
+import { useKanbanView, type KanbanView } from '../../hooks/useKanbanView';
 import { KanbanCard } from './KanbanCard';
+import { KanbanCompactRow } from './KanbanCompactRow';
+import { KanbanListView } from './KanbanListView';
+import { KanbanStatusView } from './KanbanStatusView';
+import { KanbanSwipeable } from './KanbanSwipeable';
+import { KanbanUndo } from './KanbanUndo';
 
 export interface KanbanBoardProps {
   items: KanbanItem[];
@@ -25,7 +30,11 @@ export interface KanbanBoardProps {
   onUpdateItem?: (item: KanbanItem) => void;
 }
 
-const COLUMNS = STATUS_OPTIONS;
+const VIEW_OPTIONS: SegmentOption<KanbanView>[] = [
+  { id: 'status', label: 'Por estado' },
+  { id: 'list', label: 'Lista' },
+  { id: 'compact', label: 'Compacta' },
+];
 
 const CATEGORY_OPTIONS: SegmentOption<Category | 'todas'>[] = [
   { id: 'todas', label: 'Todas' },
@@ -45,9 +54,10 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<Category | 'todas'>('todas');
   const [selectedPriority, setSelectedPriority] = useState<Priority | 'todas'>('todas');
   const [searchQuery, setSearchQuery] = useState('');
-  const [inlineTitles, setInlineTitles] = useState<{ [key in KanbanStatus]?: string }>({});
-  const [dragOverCol, setDragOverCol] = useState<KanbanStatus | null>(null);
-  const [mobileCol, setMobileCol] = useState<KanbanStatus>('todo');
+  const [view, setView] = useKanbanView();
+  const [undo, setUndo] = useState<{ id: string; title: string; previous: KanbanStatus } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const expireUndo = useCallback(() => setUndo(null), []);
 
   const handleUpdateItemSafe = (updated: KanbanItem) => {
     if (onUpdateItem) {
@@ -83,11 +93,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     setSearchQuery('');
   };
 
-  const handleInlineAdd = (status: KanbanStatus) => {
-    const title = (inlineTitles[status] || '').trim();
-    if (!title) return;
-
-    const newItem: KanbanItem = {
+  const handleAdd = (status: KanbanStatus, title: string) => {
+    if (status === 'done') triggerConfetti();
+    onAddItem({
       id: `k-${Date.now()}`,
       title,
       status,
@@ -95,57 +103,45 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
       priority: selectedPriority === 'todas' ? 'media' : selectedPriority,
       createdAt: new Date().toISOString().split('T')[0],
       checklist: [],
-    };
-
-    if (status === 'done') {
-      triggerConfetti();
-    }
-
-    onAddItem(newItem);
-    setInlineTitles((prev) => ({ ...prev, [status]: '' }));
+    });
   };
 
-  const handleDragOver = (e: React.DragEvent, colId: KanbanStatus) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    if (dragOverCol !== colId) {
-      setDragOverCol(colId);
-    }
+  /** Único camino para cambiar de estado: gesto, botones, desplegable y arrastre (spec 021, C10 y C16). */
+  const changeStatus = (id: string, next: KanbanStatus) => {
+    const target = items.find((i) => i.id === id);
+    if (!target || target.status === next) return;
+    onUpdateStatus(id, next);
+    setAnnouncement(`${target.title}: ${statusLabel(next)}`);
+    setUndo(next === 'done' ? { id, title: target.title, previous: target.status } : null);
   };
 
-  const handleDragLeave = (e: React.DragEvent, colId: KanbanStatus) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-    if (dragOverCol === colId) {
-      setDragOverCol(null);
-    }
+  const handleDrop = (id: string, status: KanbanStatus) => {
+    const target = items.find((i) => i.id === id);
+    if (!target || target.status === status) return;
+    if (status === 'done') triggerConfetti();
+    changeStatus(id, status);
   };
 
-  const handleDrop = (e: React.DragEvent, targetStatus: KanbanStatus) => {
-    e.preventDefault();
-    setDragOverCol(null);
-    const itemId = e.dataTransfer.getData('text/plain');
-    if (!itemId) return;
-
-    const targetItem = items.find((i) => i.id === itemId);
-    if (!targetItem || targetItem.status === targetStatus) return;
-
-    if (targetStatus === 'done') {
-      triggerConfetti();
-    }
-    onUpdateStatus(itemId, targetStatus);
-  };
-
-  const mobileColumnOptions: SegmentOption<KanbanStatus>[] = COLUMNS.map((col) => ({
-    id: col.id,
-    label: col.label,
-    shortLabel: col.shortLabel,
-    badge: filteredItems.filter((item) => item.status === col.id).length,
-  }));
+  const renderItem = (item: KanbanItem) => (
+    <KanbanSwipeable key={item.id} status={item.status} onMove={(next) => changeStatus(item.id, next)}>
+      {view === 'compact' ? (
+        <KanbanCompactRow item={item} onMove={(next) => changeStatus(item.id, next)} />
+      ) : (
+        <KanbanCard
+          item={item}
+          status={item.status}
+          onUpdateStatus={changeStatus}
+          onDeleteItem={onDeleteItem}
+          onUpdateItem={handleUpdateItemSafe}
+        />
+      )}
+    </KanbanSwipeable>
+  );
 
   const pendingCount = items.filter((item) => item.status !== 'done').length;
 
   return (
-    <section className="space-y-5">
+    <section className="k-board space-y-5">
       {items.length === 0 && (
         <EmptyHint>Aún no tienes tareas. Escribe la primera arriba y pulsa Enter.</EmptyHint>
       )}
@@ -236,127 +232,27 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         </div>
       </div>
 
-      {/* Selector de columnas (<1024px): con tres columnas por debajo de ahí las tarjetas quedan demasiado estrechas (spec 016) */}
-      <div className="lg:hidden">
-        <SegmentedControl
-          fullWidth
-          ariaLabel="Seleccionar columna del tablero"
-          options={mobileColumnOptions}
-          value={mobileCol}
-          onChange={setMobileCol}
+      <SegmentedControl ariaLabel="Elegir vista del tablero" options={VIEW_OPTIONS} value={view} onChange={setView} />
+
+      {view === 'status' ? (
+        <KanbanStatusView items={filteredItems} renderItem={renderItem} onAdd={handleAdd} onDropItem={handleDrop} />
+      ) : (
+        <KanbanListView items={filteredItems} compact={view === 'compact'} renderItem={renderItem} onAdd={handleAdd} />
+      )}
+
+      <p role="status" className="sr-only">{announcement}</p>
+      {undo && items.some((i) => i.id === undo.id) && (
+        <KanbanUndo
+          key={undo.id}
+          title={undo.title}
+          onExpire={expireUndo}
+          onUndo={() => {
+            onUpdateStatus(undo.id, undo.previous);
+            setAnnouncement(`${undo.title}: ${statusLabel(undo.previous)}`);
+            setUndo(null);
+          }}
         />
-      </div>
-
-      {/* 3-Column Kanban Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {COLUMNS.map((col) => {
-          const colItems = filteredItems.filter((item) => item.status === col.id);
-          const isOverThisCol = dragOverCol === col.id;
-          const isVisibleOnMobile = mobileCol === col.id;
-
-          return (
-            <div
-              key={col.id}
-              onDragOver={(e) => handleDragOver(e, col.id)}
-              onDragLeave={(e) => handleDragLeave(e, col.id)}
-              onDrop={(e) => handleDrop(e, col.id)}
-              className={`${
-                isVisibleOnMobile ? 'flex' : 'hidden lg:flex'
-              } flex-col rounded-[20px] p-4 border transition-colors duration-150 min-h-[480px] ${
-                isOverThisCol
-                  ? 'border-[var(--action)] bg-[color-mix(in_oklab,var(--action)_6%,var(--surface-2))]'
-                  : 'bg-[var(--surface-2)]/60 border-[var(--line)]'
-              }`}
-            >
-              {/* Column Header */}
-              <div className="flex items-center justify-between gap-2 mb-3 px-0.5">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: col.dotColor }}
-                    aria-hidden="true"
-                  />
-                  <h3 className="text-[15px] font-medium text-[var(--ink)]">
-                    {col.label}
-                  </h3>
-                </div>
-                <span className="t-badge t-num">
-                  {colItems.length}
-                </span>
-              </div>
-
-              {/* Quick Inline Add Input */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleInlineAdd(col.id);
-                }}
-                className="flex items-center gap-2 mb-4"
-              >
-                <input
-                  type="text"
-                  placeholder="Escribe una tarea y pulsa Enter..."
-                  aria-label={`Agregar tarea en ${col.label}`}
-                  value={inlineTitles[col.id] || ''}
-                  onChange={(e) =>
-                    setInlineTitles((prev) => ({ ...prev, [col.id]: e.target.value }))
-                  }
-                  className="t-input min-h-[44px]"
-                  style={{ minHeight: '44px' }}
-                />
-                <button
-                  type="submit"
-                  disabled={!(inlineTitles[col.id] || '').trim()}
-                  className="t-btn t-btn-secondary t-btn-icon shrink-0"
-                  aria-label={`Guardar tarea en ${col.label}`}
-                  title={`Agregar en ${col.label}`}
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </form>
-
-              {/* Cards List */}
-              <div className="space-y-3 flex-1">
-                {colItems.length === 0 ? (
-                  <div
-                    className={`min-h-[150px] flex flex-col items-center justify-center text-center border border-dashed rounded-[14px] p-5 transition-colors ${
-                      isOverThisCol
-                        ? 'border-[var(--action)] bg-[color-mix(in_oklab,var(--action)_8%,transparent)] text-[var(--action)]'
-                        : 'border-[var(--line-strong)] text-[var(--muted)]'
-                    }`}
-                  >
-                    {isOverThisCol ? (
-                      <span className="text-[14px] font-medium">
-                        Suelta la tarjeta aquí
-                      </span>
-                    ) : (
-                      <>
-                        <span className="text-[14px] font-medium text-[var(--ink)]">
-                          Sin tareas en esta columna
-                        </span>
-                        <span className="text-[13px] text-[var(--muted)] mt-1">
-                          Escribe arriba y pulsa Enter o arrastra una tarjeta.
-                        </span>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  colItems.map((item) => (
-                    <KanbanCard
-                      key={item.id}
-                      item={item}
-                      status={col.id}
-                      onUpdateStatus={onUpdateStatus}
-                      onDeleteItem={onDeleteItem}
-                      onUpdateItem={handleUpdateItemSafe}
-                    />
-                  ))
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      )}
     </section>
   );
 };
