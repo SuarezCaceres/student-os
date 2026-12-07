@@ -50,6 +50,7 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 - **C10:** Dado el Resumen, cuando hay tareas urgentes y de otras prioridades en progreso (o sugeridas desde «Por hacer»), entonces las urgentes salen primero y con la insignia «Urgente». Dado el tablero, cuando se filtra por «Urgente» solo se ven tareas urgentes; cuando se busca el nombre de un asignado se encuentran sus tareas; y el selector de «Añadir rápido» ofrece «Urgente».
 - **C11:** Dados anchos de 320 a 1440 px, cuando se ve el tablero con tarjetas que tienen asignados, subtareas y nombres largos, entonces no hay desplazamiento horizontal, el texto largo se corta o se divide sin desbordar y los controles miden al menos 44 × 44 px.
 - **C12:** Dado el cambio completo, cuando se revisan `package.json` y las migraciones, entonces no hay dependencias nuevas ni migraciones, y el contrato y el adaptador de sync solo cambian de forma aditiva; las pruebas existentes de Kanban y de sync pasan sin debilitarse.
+  - **Excepción registrada (2026-12-06):** el commit de cierre `0a5996c` arrastró por error `motion ^15.0.1` en `apps/web/package.json` y `package-lock.json`. Es una dependencia de la landing (spec 017), no de esta spec, y se deja en `main` porque la 017 la va a usar. Ningún código de la 016 la importa.
 
 ## Casos límite y errores
 - Una tarea con prioridad `urgente` abierta en una versión **anterior** de la web o del API puede rechazarse por el esquema: hay que desplegar web y API a la vez (se anota en el plan y en `docs/stack/backend.md` si procede).
