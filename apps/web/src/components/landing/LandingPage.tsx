@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { LandingNavbar } from './LandingNavbar';
 import { HeroSection } from './HeroSection';
@@ -19,6 +19,7 @@ import { CalendarLinkNotice } from '../auth/CalendarLinkNotice';
  */
 export const LandingPage: React.FC = () => {
   useLandingTheme();
+  useScrollToHashOnMount();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const openAuth = () => setIsAuthOpen(true);
 
@@ -58,3 +59,16 @@ export const LandingPage: React.FC = () => {
     </MotionConfig>
   );
 };
+
+/**
+ * Si se entra con un ancla (`/#para-quienes`), el navegador intenta saltar antes de que React pinte la landing y se queda
+ * arriba. Al montarse se salta a la sección a mano (spec 022, casos límite).
+ */
+function useScrollToHashOnMount(): void {
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return;
+    const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, []);
+}

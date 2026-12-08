@@ -46,4 +46,22 @@ describe('LandingPage (spec 022)', () => {
       expect(screen.queryByText(prohibited)).toBeNull();
     }
   });
+
+  it('al entrar con un ancla (/#para-quienes) salta a esa sección aunque React pinte después', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      cb(0);
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    window.history.replaceState(null, '', '/#para-quienes');
+    try {
+      render(<LandingPage />);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('para-quienes'));
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
 });

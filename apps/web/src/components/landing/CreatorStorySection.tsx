@@ -1,83 +1,59 @@
 import React from 'react';
-import { ShieldCheck, Award } from 'lucide-react';
+import { Reveal } from './motion/Reveal';
 
-export const CreatorStorySection: React.FC = () => {
-  return (
-    <section 
-      id="manifiesto" 
-      className="relative border-b border-[var(--line)] bg-[var(--bg)] py-20 sm:py-28 transition-colors"
-    >
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto">
-          <h2 className="font-sans text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-[var(--ink)]">
-            ¿Por qué decidí hacer <span className="text-[var(--action)]">este proyecto</span>?
-          </h2>
+const PRINCIPLES = [
+  {
+    title: 'Privado y bajo tu control',
+    body: 'Tus notas y rutinas son tuyas. Se guardan en tu cuenta, sin rastreadores ni venta de datos, y puedes exportarlas o borrarlas cuando quieras.',
+  },
+  {
+    title: 'Cero fricción',
+    body: 'Añadir una entrega o marcar una serie es un toque. Si una herramienta te hace perder tiempo, no sirve.',
+  },
+];
+
+/** «Por qué existe» (spec 022): la historia del creador como carta, con la cita en grande. */
+export const CreatorStorySection: React.FC = () => (
+  <Reveal as="section" id="manifiesto" aria-labelledby="manifiesto-title" className="relative scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-28">
+    <div className="mx-auto max-w-7xl px-5 sm:px-8">
+      <h2 id="manifiesto-title" className="font-serif text-4xl font-normal leading-[1.05] tracking-[-0.02em] text-[var(--l-paper)] sm:text-5xl">
+        Por qué existe StudentOS
+      </h2>
+
+      <blockquote className="mt-12 max-w-5xl border-l-2 border-[var(--action)] pl-6 sm:pl-10">
+        <p className="text-balance font-serif text-[1.85rem] italic leading-[1.2] text-[var(--l-paper)] sm:text-[2.6rem]">
+          «Ninguna herramienta entendía la realidad de un universitario: semanas de la 1 a la 16, parciales, proyectos de código y las
+          ganas de no dejar el gimnasio.»
+        </p>
+      </blockquote>
+
+      <div className="mt-14 grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
+        <div className="max-w-2xl space-y-6 font-serif text-lg leading-[1.75] text-[var(--muted)] sm:text-xl">
+          <p>
+            <span className="text-[var(--ink)]">Todo empezó en una semana de parciales.</span> Tenía seis pestañas abiertas: una plantilla de
+            Notion que tardaba en cargar, un tablero con tareas atrasadas, hojas de cálculo con porcentajes confusos y una app de gimnasio que
+            cobraba una suscripción solo por anotar cuánto levantaba en press de banca.
+          </p>
+          <p>
+            Estaba harto de perder quince minutos configurando bases de datos en lugar de estudiar. Y, sobre todo, de sentir que para ser
+            disciplinado en la universidad había que sacrificar la salud y el tiempo libre.
+          </p>
+          <p>
+            Por eso programé StudentOS: con la cabeza de quien pasa el día entre el aula, el laboratorio y la sala de pesas, para rendir sin
+            perder la tranquilidad.
+          </p>
+          <p className="pt-2 font-sans text-sm text-[var(--l-dim)]">Hecho por un estudiante, para estudiantes · código abierto con licencia MIT</p>
         </div>
 
-        {/* The Manifest Story Card */}
-        <div className="mt-12 t-card p-8 sm:p-12 relative overflow-hidden">
-          <div className="relative z-10 space-y-6 text-[var(--muted)] font-sans text-base sm:text-lg leading-relaxed">
-            <p>
-              <strong className="text-[var(--ink)] font-semibold">Todo comenzó durante una semana de exámenes parciales.</strong> Tenía 6 pestañas abiertas en el navegador: una plantilla sobrecargada de Notion que tardaba 4 segundos en abrirse, un tablero con tareas atrasadas, hojas de cálculo con porcentajes confusos y una app de gimnasio que cobraba suscripción mensual solo por registrar cuántos kilos levantaba en press de banca.
-            </p>
-
-            <blockquote className="p-4 my-6 font-mono text-sm text-[var(--action)] italic bg-[var(--surface-2)] rounded-xl border border-[var(--line)]">
-              &ldquo;Ninguna herramienta en el mercado entendía la realidad de un estudiante universitario: semanas de 1 a 16, parciales implacables, proyectos de código y el deseo inquebrantable de no abandonar el gimnasio.&rdquo;
-            </blockquote>
-
-            <p>
-              Estaba harto de la fricción. Harto de perder 15 minutos configurando bases de datos en lugar de estudiar o programar. Y sobre todo, harto de sentir que para ser disciplinado en la universidad tenías que sacrificar tu salud física y tu tiempo libre.
-            </p>
-
-            <p>
-              Por eso decidí programar <strong className="text-[var(--ink)] font-semibold">StudentOS</strong>:
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6 font-mono text-xs sm:text-sm">
-              <div className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/60 p-4">
-                <ShieldCheck className="h-5 w-5 text-[var(--ok)] shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-[var(--ink)] block font-semibold mb-1">Privado y bajo tu control</strong>
-                  <span className="text-[var(--muted)]">Tus calificaciones y rutinas son tuyas. Se guardan en tu cuenta, sin rastreadores ni venta de datos, y puedes exportarlos o borrarlos cuando quieras.</span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-2)]/60 p-4">
-                <Award className="h-5 w-5 text-[var(--action)] shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-[var(--ink)] block font-semibold mb-1">Cero Fricción (2 clics)</strong>
-                  <span className="text-[var(--muted)]">Añade una entrega o marca una serie en 1 toque. Si una herramienta te hace perder tiempo, no sirve.</span>
-                </div>
-              </div>
+        <dl className="flex flex-col gap-8 self-start">
+          {PRINCIPLES.map((p) => (
+            <div key={p.title} className="border-t border-[var(--line-strong)] pt-5">
+              <dt className="text-lg text-[var(--ink)]">{p.title}</dt>
+              <dd className="mt-2 text-pretty text-base leading-relaxed text-[var(--muted)]">{p.body}</dd>
             </div>
-
-            <p>
-              StudentOS está hecho con la mentalidad de quien está en las trincheras del aula, del laboratorio y de la sala de pesas. Es una herramienta abierta, creada para ayudarte a rendir al máximo nivel sin perder tu tranquilidad mental en el camino.
-            </p>
-
-            {/* Author Signature & Note */}
-            <div className="mt-10 pt-6 border-t border-[var(--line)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono text-xs">
-              <div>
-                <div className="font-semibold text-[var(--ink)]">
-                  Desarrollado con rigor para la comunidad estudiantil
-                </div>
-                <div className="text-[var(--action)] mt-0.5">
-                  StudentOS Core Team • Open Source bajo Licencia MIT
-                </div>
-              </div>
-
-              <div className="text-[var(--muted)] bg-[var(--surface-2)] border border-[var(--line)] px-3 py-1.5 rounded-lg">
-                Hecho para universitarios disciplinados
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-
+          ))}
+        </dl>
       </div>
-    </section>
-  );
-};
+    </div>
+  </Reveal>
+);
