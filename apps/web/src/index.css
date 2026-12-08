@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* La landing (spec 022) es siempre oscura: sus `dark:` se aplican aunque la app esté en tema claro. */
+@custom-variant dark (&:where(.dark, .dark *, .landing-theme, .landing-theme *));
 
 @theme {
   --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -138,6 +139,35 @@
   --danger: #f87171;
   --danger-ink: #0a0d14; /* texto sobre relleno --danger en oscuro: 7:1 */
   --gym: #ff6b35;
+}
+
+/* Landing pública (spec 022): paleta propia, solo oscura. `LandingPage` pone la clase en <html> al montarse y la quita al
+   desmontarse, así que también la usan los popups que se abren por portal y la app interna nunca la ve. Gana a `.dark` y
+   a `:root` por especificidad. Los grises por debajo de 4,5:1 (--l-faint) son solo decoración, nunca texto. */
+html.landing-theme {
+  --bg: #0a0b0d;
+  --surface: #121417;
+  --surface-2: #17191d;
+  --ink: #f2efe8;
+  --muted: #a9a69e;
+  --action: #7ee2a8;
+  --action-ink: #0a0b0d;
+  --line: rgba(242, 239, 232, 0.08);
+  --line-strong: rgba(242, 239, 232, 0.16);
+  --card-hi: rgba(255, 255, 255, 0.04);
+  --status-ink: #0a0b0d;
+  --border: rgba(242, 239, 232, 0.16);
+
+  --l-paper: #f4f1ea;
+  --l-dim: #8d8a83; /* texto secundario pequeño: 5,9:1 sobre --bg */
+  --l-faint: #6f6c66; /* solo decoración */
+  --l-amber: #f5c46b;
+  --l-sky: #8fb8ff;
+  --l-stone: #a19e96;
+  --l-margin: #e26d6d;
+
+  --font-serif: Georgia, 'Times New Roman', serif;
+  color-scheme: dark;
 }
 
 @layer base {

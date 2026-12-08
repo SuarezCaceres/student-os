@@ -1,11 +1,11 @@
-// Genera las capturas reales de la app que usa la landing: el Hero (PC + iPhone) y los popups de los módulos.
+// Genera las capturas reales de la app que usa la landing: los popups de los módulos. El Hero ya no usa capturas: su
+// teléfono se dibuja en código (spec 022).
 //
 //   1) Levanta el stack local:  node apps/api/test/e2e-harness/stack.mjs --skip-build     (o `npm run e2e:stack -w @student-os/web`)
-//   2) Ejecuta:                 node scripts/capture-landing.mjs [hero|modules]            (sin argumento: todo)
+//   2) Ejecuta:                 node scripts/capture-landing.mjs
 //   3) Apaga el stack:          POST http://127.0.0.1:54343/shutdown
 //
 // Datos 100 % ficticios (scripts/landing-seed.mjs), sembrados por la API de sync. Salida:
-//   apps/web/public/landing/hero-{desktop|mobile}-{dark|light}.jpg
 //   apps/web/public/landing/modules/{modulo}-{1..3}-{desktop|mobile}-{dark|light}.jpg
 // Cuando cambie la interfaz de la app, vuelve a ejecutarlo para que las capturas no envejezcan.
 import { mkdirSync } from 'node:fs';
@@ -20,7 +20,6 @@ const chromium = playwright.chromium ?? playwright.default.chromium;
 const { PORTS } = await import(pathToFileURL(join(ROOT, 'apps/api/test/e2e-harness/config.mjs')).href);
 const { buildSeed } = await import(pathToFileURL(join(ROOT, 'scripts/landing-seed.mjs')).href);
 
-const only = process.argv[2]; // 'hero' | 'modules' | undefined
 const OUT = join(ROOT, 'apps/web/public/landing');
 mkdirSync(join(OUT, 'modules'), { recursive: true });
 
@@ -81,20 +80,6 @@ const MODULE_SCENES = [
   { module: 'quehaceres', n: 3, tab: 'Quehaceres', run: async (p) => { await p.getByRole('button', { name: /Editar/ }).first().click(); await p.waitForTimeout(800); } },
 ];
 
-const HERO_SCENES = {
-  desktop: { tab: 'Resumen', run: async () => {} },
-  mobile: {
-    tab: 'Kanban',
-    run: async (p) => {
-      await p.getByRole('tab', { name: /En curso/ }).click();
-      await p.waitForTimeout(600);
-      // Encuadre: las pestañas de columna arriba y la columna «En progreso» debajo.
-      await p.getByRole('tablist', { name: 'Seleccionar columna del tablero' }).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100));
-      await p.waitForTimeout(600);
-    },
-  },
-};
-
 // --- ejecución ----------------------------------------------------------------------------------------------------------
 
 const ctl = async (path) => (await fetch(`http://127.0.0.1:${PORTS.control}${path}`)).json();
@@ -143,22 +128,14 @@ try {
   for (const theme of ['dark', 'light']) {
     for (const device of ['desktop', 'mobile']) {
       const { ctx, page } = await openApp(browser, device, theme);
-      if (only !== 'modules') {
-        const hero = HERO_SCENES[device];
-        await goTab(page, device, hero.tab);
-        await hero.run(page, device);
-        await shoot(page, device, join(OUT, `hero-${device}-${theme}.jpg`));
-      }
-      if (only !== 'hero') {
-        for (const scene of MODULE_SCENES) {
-          await closeOverlays(page);
-          await goTab(page, device, scene.tab);
-          await scene.run(page, device);
-          await shoot(page, device, join(OUT, 'modules', `${scene.module}-${scene.n}-${device}-${theme}.jpg`));
-          await closeOverlays(page);
-          const hide = page.getByRole('button', { name: /Ocultar historial/ });
-          if (await hide.isVisible().catch(() => false)) await hide.click();
-        }
+      for (const scene of MODULE_SCENES) {
+        await closeOverlays(page);
+        await goTab(page, device, scene.tab);
+        await scene.run(page, device);
+        await shoot(page, device, join(OUT, 'modules', `${scene.module}-${scene.n}-${device}-${theme}.jpg`));
+        await closeOverlays(page);
+        const hide = page.getByRole('button', { name: /Ocultar historial/ });
+        if (await hide.isVisible().catch(() => false)) await hide.click();
       }
       await ctx.close();
     }

@@ -1,163 +1,107 @@
 import React from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowRight, ArrowUp } from 'lucide-react';
 import { LegalLinks } from '../legal/LegalLinks';
+import { LANDING_SECTIONS } from './LandingNavbar';
+import { Reveal } from './motion/Reveal';
 
 const CURRENT_YEAR = new Date().getFullYear();
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]';
 
 interface LandingFooterProps {
   onOpenAuth: () => void;
 }
 
+/**
+ * Pie de la landing (spec 022, C12): cierre con el acceso, navegación, enlaces legales (Google exige la política de
+ * privacidad visible en la página de inicio) y «Subir». Aparece al llegar a él (C7).
+ */
 export const LandingFooter: React.FC<LandingFooterProps> = ({ onOpenAuth }) => {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const reduceMotionQuery = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: reduceMotionQuery ? 'auto' : 'smooth' });
 
   return (
-    <footer className="border-t border-[var(--line)] bg-[var(--surface)] py-14 text-[var(--muted)] transition-colors">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        
-        {/* Main Footer Row */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-12 border-b border-[var(--line)]">
-          
-          {/* Brand Info (Span 5) */}
-          <div className="md:col-span-5 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-[8px] overflow-hidden border border-[var(--line)] bg-[var(--surface-2)] flex items-center justify-center shrink-0">
-                  <img
-                    src="/logo.png"
-                    alt="Logo de StudentOS"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="text-base font-semibold text-[var(--ink)]">
-                  StudentOS PRO MAX
-                </span>
-              </div>
-              <p className="mt-3 text-sm text-[var(--muted)] max-w-sm leading-relaxed">
-                El centro de control unificado y reactivo para organizar tus entregas académicas, entrenamientos y proyectos en un solo lugar.
-              </p>
-            </div>
-
-            <div className="mt-6 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
-              <span>Construido para estudiantes de alto rendimiento</span>
-            </div>
-          </div>
-
-          {/* Navigation Links (Span 3) */}
-          <div className="md:col-span-3 font-mono text-xs">
-            <h4 className="font-semibold text-[var(--ink)] uppercase tracking-wider mb-3">
-              Navegación
-            </h4>
-            <nav aria-label="Navegación del pie de página">
-              <ul className="space-y-1">
-                <li>
-                  <a 
-                    href="#inicio" 
-                    className="hover:text-[var(--ink)] transition-colors py-1.5 inline-flex items-center min-h-[36px]"
-                    aria-label="Ir al inicio de la página"
-                  >
-                    Inicio
-                  </a>
-                </li>
-                <li>
-                  <a 
-                    href="#problema" 
-                    className="hover:text-[var(--ink)] transition-colors py-1.5 inline-flex items-center min-h-[36px]"
-                    aria-label="Ir a la sección de diagnóstico del problema"
-                  >
-                    Diagnóstico del Problema
-                  </a>
-                </li>
-                <li>
-                  <a 
-                    href="#para-que-sirve" 
-                    className="hover:text-[var(--ink)] transition-colors py-1.5 inline-flex items-center min-h-[36px]"
-                    aria-label="Ir a la sección ¿Para qué sirve?"
-                  >
-                    ¿Para qué sirve?
-                  </a>
-                </li>
-                <li>
-                  <a 
-                    href="#para-quienes" 
-                    className="hover:text-[var(--ink)] transition-colors py-1.5 inline-flex items-center min-h-[36px]"
-                    aria-label="Ir a la sección ¿Para quiénes está hecho?"
-                  >
-                    ¿Para quiénes está hecho?
-                  </a>
-                </li>
-                <li>
-                  <a 
-                    href="#manifiesto" 
-                    className="hover:text-[var(--ink)] transition-colors py-1.5 inline-flex items-center min-h-[36px]"
-                    aria-label="Ir a la sección del manifiesto del creador"
-                  >
-                    ¿Por qué se creó?
-                  </a>
-                </li>
-              </ul>
-            </nav>
-          </div>
-
-          {/* Quick Access (Span 4) */}
-          <div className="md:col-span-4 font-mono text-xs">
-            <h4 className="font-semibold text-[var(--ink)] uppercase tracking-wider mb-3">
-              Acceso Inmediato
-            </h4>
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="t-btn t-btn-primary w-full min-h-[44px] text-xs font-medium"
-                aria-label="Continuar con Google para entrar a StudentOS"
-              >
-                Continuar con Google
-              </button>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Enlaces legales (Google exige la politica de privacidad visible en la pagina de inicio) */}
-        <LegalLinks className="mt-6" />
-
-        {/* Bottom Bar */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono">
-          <div className="flex items-center gap-3 text-[var(--muted)]">
-            <span>
-              © {CURRENT_YEAR} StudentOS.{' '}
-              <a
-                href="https://opensource.org/licenses/MIT"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--ink)] underline underline-offset-2 transition-colors"
-                aria-label="Ver Licencia MIT de código abierto (abre en una pestaña nueva)"
-              >
-                Licencia MIT
-              </a>
-              .
-            </span>
-            <span>•</span>
-            <span className="text-[var(--action)] font-medium">Tus datos en tu cuenta</span>
-          </div>
-
-          <div className="flex items-center gap-3">
+    <Reveal as="footer" id="pie" className="relative border-t border-[var(--line)] bg-[var(--bg)] text-[var(--muted)]">
+      {/* Cierre: el último empujón antes de los enlaces */}
+      <div className="mx-auto max-w-7xl px-5 pb-16 pt-20 sm:px-8 sm:pt-28">
+        <div className="grid items-end gap-10 lg:grid-cols-[1.4fr_1fr]">
+          <h2 className="max-w-3xl text-balance font-serif text-[2.4rem] font-normal leading-[1.04] tracking-[-0.02em] text-[var(--l-paper)] sm:text-6xl">
+            Empieza la semana sabiendo qué toca.
+          </h2>
+          <div className="flex flex-col items-start gap-4 lg:items-end">
+            <p className="max-w-sm text-pretty text-base leading-relaxed lg:text-right">
+              Entras con tu cuenta de Google y tu calendario queda conectado. Sin formularios ni tarjeta.
+            </p>
             <button
               type="button"
-              onClick={scrollToTop}
-              className="t-btn t-btn-ghost min-h-[44px] px-3 text-xs inline-flex items-center gap-1.5"
-              aria-label="Volver arriba al inicio de la página"
-              title="Volver arriba"
+              onClick={onOpenAuth}
+              className={`group inline-flex h-12 items-center gap-3 rounded-full bg-[var(--l-paper)] pl-6 pr-2 text-[15px] font-medium text-[var(--bg)] shadow-[0_10px_40px_-12px_rgba(126,226,168,0.55)] transition-colors hover:bg-white motion-reduce:transition-none ${focusRing}`}
             >
-              <span>Subir</span>
-              <ArrowUp className="h-3 w-3" />
+              Continuar con Google
+              <span className="grid size-8 place-items-center rounded-full bg-[var(--bg)] text-[var(--l-paper)] transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none">
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </span>
             </button>
           </div>
         </div>
-
       </div>
-    </footer>
+
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="grid gap-10 border-t border-[var(--line)] py-12 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <div className="flex items-center gap-2.5">
+              <img src="/logo.png" alt="" width={28} height={28} className="size-7 rounded-[8px] border border-[var(--line)]" />
+              <span className="font-serif text-xl text-[var(--l-paper)]">StudentOS</span>
+            </div>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed">
+              Entregas por semanas, Kanban, quehaceres, gym, horario y lo que aprendes, en una sola app que se sincroniza entre tus
+              dispositivos.
+            </p>
+          </div>
+
+          <nav aria-label="Secciones de la página" className="md:col-span-4">
+            <p className="mb-2 text-sm font-medium text-[var(--ink)]">En esta página</p>
+            <ul className="grid grid-cols-2 gap-x-6 md:grid-cols-1">
+              {LANDING_SECTIONS.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} className={`inline-flex min-h-[44px] items-center rounded-md text-sm transition-colors hover:text-[var(--ink)] ${focusRing}`}>
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="md:col-span-3">
+            <p className="mb-2 text-sm font-medium text-[var(--ink)]">Legal</p>
+            <LegalLinks layout="stacked" />
+          </div>
+        </div>
+
+        <div className="flex flex-col items-start justify-between gap-3 border-t border-[var(--line)] py-6 font-mono text-xs text-[var(--l-dim)] sm:flex-row sm:items-center">
+          <p>
+            © {CURRENT_YEAR} StudentOS ·{' '}
+            <a
+              href="https://opensource.org/licenses/MIT"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`underline underline-offset-2 transition-colors hover:text-[var(--ink)] ${focusRing}`}
+            >
+              Licencia MIT
+            </a>{' '}
+            · Tus datos en tu cuenta
+          </p>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[var(--muted)] transition-colors hover:bg-white/[0.05] hover:text-[var(--ink)] ${focusRing}`}
+          >
+            Subir
+            <ArrowUp className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </Reveal>
   );
 };
