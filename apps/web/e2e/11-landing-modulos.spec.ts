@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { contrastOf } from './support/contrast';
 import { PageTap, WEB, evidence, newContext, relevantConsoleErrors } from './support/harness';
 
 /**
@@ -16,24 +17,6 @@ const dialog = (page: Page) => page.getByRole('dialog');
 async function openLanding(page: Page): Promise<void> {
   await page.goto(WEB, { waitUntil: 'networkidle' });
   await page.locator('#conoce-la-app').scrollIntoViewIfNeeded();
-}
-
-/** Contraste WCAG entre el color del texto y el fondo opaco que lo rodea, medidos por el navegador. */
-function contrastOf(page: Page, selector: string): Promise<number> {
-  return page.locator(selector).first().evaluate((el) => {
-    const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-    const lum = ([r, g, b]: number[]) =>
-      [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-    let bgEl: Element | null = el;
-    let bg = 'rgba(0, 0, 0, 0)';
-    while (bgEl) {
-      bg = getComputedStyle(bgEl).backgroundColor;
-      if (!/rgba\(.*,\s*0\)$/.test(bg) && bg !== 'transparent') break;
-      bgEl = bgEl.parentElement;
-    }
-    const [a, b] = [lum(parse(getComputedStyle(el).color)), lum(parse(bg))].sort((x, y) => y - x);
-    return (a + 0.05) / (b + 0.05);
-  });
 }
 
 test.describe('11. landing: tarjetas de módulos con popup', () => {

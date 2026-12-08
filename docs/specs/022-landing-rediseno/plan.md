@@ -1,6 +1,6 @@
 # Plan · 022 · Rediseño de la landing pública
 
-> Estado: **borrador**, pendiente de aprobación del humano.
+> Estado: **aprobado** por el humano el 2026-12-07 (incluido el borrado de los archivos que quedaban sin uso).
 > Spec: `docs/specs/022-landing-rediseno/spec.md` (aprobada el 2026-12-07).
 > Skills al implementar: `frontend-proyecto` (con `frontend-design`, `design-taste-frontend` y `ui-ux-pro-max`) y `pruebas-proyecto`.
 
@@ -22,7 +22,7 @@ La aparición al hacer scroll usa `whileInView` de `motion`, que ya está instal
 | Datos    | —                  | Sin migraciones. |
 | Contrato | —                  | Sin cambios en `packages/shared`. |
 | Estilos  | `src/index.css`    | Bloque `html.landing-theme { … }`: tokens de la paleta del diseño (fondo `#0a0b0d`, tinta `#f2efe8`, texto atenuado `#a9a69e` y `#8d8a83`, acento `#7ee2a8` con `--action-ink: #0a0b0d`, líneas `rgba(242,239,232,…)`), `--font-serif: Georgia, 'Times New Roman', serif` y `color-scheme: dark`. Los grises del diseño por debajo de 4,5:1 (`#6f6c66`, `#7d7a73`) solo se usan en decoración, nunca en texto. |
-| Frontend · base | `landing/LandingPage.tsx`, `landing/landingTheme.ts` (nuevo), `landing/useLandingTheme.ts` (nuevo) | La clase en `<html>` se pone en `useLayoutEffect` para que no haya parpadeo; constantes `EASE`, colores de estado y `alpha()`. |
+| Frontend · base | `landing/LandingPage.tsx`, `landing/landingTheme.ts` (nuevo; incluye `useLandingTheme`) | La clase en `<html>` se pone en `useLayoutEffect` para que no haya parpadeo; constantes `EASE`, colores de estado y `alpha()`. |
 | Frontend · fondo y movimiento | `landing/chrome/Backdrop.tsx`, `landing/motion/Reveal.tsx` (nuevos) | Rayado de cuaderno, doble margen rojo (solo desde `lg`), dos resplandores, grano SVG y fundido inferior. `Reveal` hace subida y fundido con `whileInView` y `once: true`; con movimiento reducido no anima. |
 | Frontend · barra | `landing/LandingNavbar.tsx` (se reescribe) | Logo de StudentOS, 5 enlaces a las anclas y «Continuar con Google». En móvil, menú con `aria-expanded` y `aria-controls`, que se cierra con Esc, al elegir un enlace y al pasar de 768 px. |
 | Frontend · Hero | `landing/HeroSection.tsx` (se reescribe), `landing/hero/HeroHeadline.tsx`, `landing/hero/HeroFacts.tsx` (nuevos) | Aviso «Nuevo» (Kanban deslizable, enlaza a `#para-que-sirve`); titular palabra por palabra con «crecer» subrayado; subtítulo; las dos llamadas; tres ventajas y tres datos. Conserva `id="inicio"`. |
@@ -56,14 +56,14 @@ Se **conservan** las 24 capturas claras de módulos: no se mostrarán, pero el s
 | C1 | e2e | `15a`: el fondo calculado es `rgb(10, 11, 13)` y la familia del `h1` empieza por Georgia; se repite quitando `.dark` de `<html>` y con `colorScheme: 'light'`. |
 | C2 | unit + e2e | `LandingPage.test.tsx`: cada «Continuar con Google» abre el modal. Los E2E 01, 02 y 06 sin tocar. |
 | C3 | unit | `HeroSection.test.tsx`: textos, ventajas, datos y `href="#conoce-la-app"`. |
-| C4 | unit | `useDayLoop.test.ts` y `DayInAppPhone.test.tsx` con temporizadores falsos: orden 1→5→1, `cycle` sube, el aviso y la ficha cambian. |
+| C4 | unit | `phone/DayInAppPhone.test.tsx` con temporizadores falsos (cubre también `useDayLoop`): orden 1→5→1, `cycle` sube, el aviso y la ficha cambian. |
 | C5 | unit + e2e | `DayInAppPhone.test.tsx`: `role="img"` y descripción; Pausar/Reanudar; `visibilitychange` e `IntersectionObserver` simulados pausan. `15b`: el botón mide 44 × 44 px. |
 | C6 | unit + e2e | Unit con `useReducedMotion` simulado: momento fijo y sin avanzar. `15c` con `reducedMotion: 'reduce'`: el `h1` sin `filter`, secciones y pie con `opacity: 1` sin hacer scroll, `data-estado="ordenado"`. |
 | C7 | e2e | `15d`: antes de bajar, el pie y «Para quiénes» tienen `opacity < 1`; al llegar, `1`; al volver arriba siguen en `1`. `goto('/#para-quienes')` la deja visible. |
 | C8 | e2e | `15e`: cada enlace de la barra (escritorio y menú móvil) y del pie lleva a su sección. |
 | C9 | unit + e2e | `LandingNavbar.test.tsx`: Esc, clic en enlace y `resize`. `15f` a 390 px: `aria-expanded` cambia y el menú se ve. |
 | C10 | unit + e2e | `ModulesSection.test.tsx` actualizado (captura oscura). E2E 11 actualizado y pasando completo (11a–11e). |
-| C11 | unit + e2e | `AudienceSection.test.tsx`: `tablist`, `aria-selected`, ← → Inicio Fin y el día de cada perfil. `15g` con teclado. |
+| C11 | unit + e2e | `AudienceAndStory.test.tsx`: `tablist`, `aria-selected`, ← → Inicio Fin y el día de cada perfil. `15g` con teclado. |
 | C12 | unit + e2e | `LandingFooter.test.tsx`: CTA, navegación, enlaces legales y «Subir» llama a `scrollTo`. E2E 01 (enlaces legales) y `15e` («Subir» vuelve arriba). |
 | C13 | e2e | `15h`: a 320, 360, 390, 768, 1024, 1280 y 1536 px ningún elemento de la página se sale por la derecha y los botones y enlaces principales miden al menos 44 px de alto. |
 | C14 | e2e | `15i`: `contrastOf` en muestras de texto (titular, subtítulo, atenuados, datos, pie, pestañas); foco visible al tabular por la barra, el Hero y el pie; sin errores de consola ni de página. |

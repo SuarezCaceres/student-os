@@ -44,7 +44,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ title, tab, children }) 
         </span>
       </div>
       <div className="shrink-0 px-4 pb-2 pt-3">
-        <p className="text-[10px] text-[var(--l-dim)]">Semana 8 de 16 · miércoles</p>
+        <p className="text-[10px] text-[var(--l-dim)]">Semana 9 de 18 · miércoles</p>
         <div className="relative h-7 overflow-hidden">{title}</div>
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden px-3">{children}</div>

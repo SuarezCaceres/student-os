@@ -10,7 +10,7 @@ const ROWS = [
   { course: 'Programación', title: 'Laboratorio 5', due: 'jue' },
 ];
 
-/** Universidad: la entrega nueva aparece en la semana 8. */
+/** Universidad: la entrega nueva aparece en la semana en curso (la 9 de 18). */
 export const DeliveryScreen: React.FC<ScreenProps> = ({ play }) => {
   const pressed = useAfter(500, play);
   const added = useAfter(950, play);

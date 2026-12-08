@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { L, alpha } from '../landingTheme';
 
@@ -13,6 +13,28 @@ const ITEMS = [
 ] as const;
 
 const ROW = 64; // alto de fila + separación, en px
+/** Lo más que un pendiente desordenado sobresale por un lado con todo el desorden: desplazamiento + giro, en px. */
+const MAX_REACH = 44;
+
+/**
+ * Cuánto desorden cabe (0,25 a 1): en pantallas estrechas el margen a los lados es pequeño y, con todo el desorden, los
+ * pendientes se saldrían de la pantalla (C13). Se escala para que lo que sobresale quepa en ese margen.
+ */
+function useSpread(ref: React.RefObject<HTMLDivElement | null>): number {
+  const [spread, setSpread] = useState(1);
+  useEffect(() => {
+    const measure = () => {
+      const r = ref.current?.getBoundingClientRect();
+      if (!r) return;
+      const margin = Math.min(r.left, window.innerWidth - r.right);
+      setSpread(Math.min(1, Math.max(0.25, (margin - 4) / MAX_REACH)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [ref]);
+  return spread;
+}
 
 /**
  * «Tu semana hoy» (spec 022): seis pendientes empiezan amontonados y girados y se alinean en una lista por día a medida
@@ -26,11 +48,12 @@ export const WeekPile: React.FC = () => {
   const [ordered, setOrdered] = useState(false);
   useMotionValueEvent(scrollYProgress, 'change', (v) => setOrdered(v >= 0.98));
 
+  const spread = useSpread(ref);
   const isOrdered = reduce || ordered;
   return (
     <div ref={ref} data-estado={isOrdered ? 'ordenado' : 'desordenado'} className="relative mx-auto w-full max-w-md" style={{ height: ITEMS.length * ROW }}>
       {ITEMS.map((item, i) => (
-        <PileItem key={item.title} item={item} index={i} progress={scrollYProgress} animate={!reduce} />
+        <PileItem key={item.title} item={item} index={i} progress={scrollYProgress} animate={!reduce} spread={spread} />
       ))}
     </div>
   );
@@ -42,12 +65,14 @@ interface PileItemProps {
   progress: MotionValue<number>;
   /** Sin animar, el pendiente se pinta directamente en su fila. */
   animate: boolean;
+  /** Fracción del desorden horizontal y del giro que cabe en pantalla (ver `useSpread`). */
+  spread: number;
 }
 
-const PileItem: React.FC<PileItemProps> = ({ item, index, progress, animate }) => {
-  const x = useTransform(progress, [0, 1], [item.messy.x, 0]);
+const PileItem: React.FC<PileItemProps> = ({ item, index, progress, animate, spread }) => {
+  const x = useTransform(progress, [0, 1], [item.messy.x * spread, 0]);
   const y = useTransform(progress, [0, 1], [item.messy.y, 0]);
-  const rotate = useTransform(progress, [0, 1], [item.messy.r, 0]);
+  const rotate = useTransform(progress, [0, 1], [item.messy.r * spread, 0]);
   const style = animate ? { x, y, rotate, top: index * ROW } : { top: index * ROW };
 
   return (

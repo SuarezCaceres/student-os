@@ -12,7 +12,7 @@ export const PURPOSE_BLOCKS: { id: DayMomentId; title: string; body: string }[] 
   {
     id: 'entrega',
     title: 'Entregas ordenadas por semanas',
-    body: 'Cada entrega vive en su semana del semestre, de la 1 a la 16. Abres la app y ves qué vence esta semana, sin buscar en el chat del grupo.',
+    body: 'Cada entrega vive en su semana del semestre, de la 1 a la 18. Abres la app y ves qué vence esta semana, sin buscar en el chat del grupo.',
   },
   {
     id: 'kanban',

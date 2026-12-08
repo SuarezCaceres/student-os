@@ -58,9 +58,14 @@ e2e/              pruebas Playwright (01-nocloud … 04-two-devices) y support/h
 
 Asignadas en la Fase 5 (2026-11-23) y enlazadas desde `frontend-proyecto` y `pruebas-proyecto`. Si contradicen `docs/rules/frontend.md` o `PRODUCT.md`, gana lo del proyecto.
 
-## Capturas de la landing (Hero y tarjetas de módulos)
-Las imágenes de `apps/web/public/landing/` son capturas **reales** de la app con datos ficticios; no se editan a mano.
-- **Regenerar** (tras cambiar la interfaz de Resumen, Gym, Horario, Quehaceres o Kanban): levantar el stack E2E (`npm run e2e:stack -w @student-os/web`), ejecutar `node scripts/capture-landing.mjs [hero|modules]` y apagar el stack (`POST http://127.0.0.1:54343/shutdown`). Genera el Hero (4 imágenes) y los módulos (48: 4 módulos × 3 pantallas × PC/teléfono × claro/oscuro, ≈ 4 MB).
+## Landing (spec 022)
+- **Tema propio, siempre oscuro:** `LandingPage` pone la clase `landing-theme` en `<html>` mientras se ve (`landingTheme.ts`) y la quita al entrar a la app. Esa clase redefine los tokens (`--bg`, `--ink`, `--action`…) en `src/index.css`, así que también la usan los popups abiertos por portal. Titulares en Georgia (`font-serif`), cuerpo en Plus Jakarta Sans. La app interna nunca tiene esa clase.
+- **Teléfono del Hero:** se dibuja en código (`components/landing/phone/`): guion en `dayScript.ts`, bucle en `useDayLoop.ts` (se pausa con botón, fuera de pantalla o con la pestaña oculta) y una pantalla por momento en `phone/screens/`, que reutiliza «Para qué sirve». No usa capturas.
+- **Aparición al hacer scroll:** `motion/Reveal.tsx` (`whileInView`, una sola vez); con «reducir movimiento» se pinta sin animar.
+- **Animación:** librería `motion`, siempre bajo `MotionConfig reducedMotion="user"`. En pruebas unitarias, jsdom no corre fotogramas: las salidas de `AnimatePresence` no terminan, así que se comprueban atributos (`data-step`, `data-moment`…) y el texto visible lo comprueba el E2E 15.
+
+## Capturas de la landing (tarjetas de módulos)
+Las imágenes de `apps/web/public/landing/modules/` son capturas **reales** de la app con datos ficticios; no se editan a mano. La landing muestra siempre las oscuras.
+- **Regenerar** (tras cambiar la interfaz de Resumen, Gym, Horario o Quehaceres): levantar el stack E2E (`npm run e2e:stack -w @student-os/web`), ejecutar `node scripts/capture-landing.mjs` y apagar el stack (`POST http://127.0.0.1:54343/shutdown`). Genera 48 imágenes: 4 módulos × 3 pantallas × PC/teléfono × claro/oscuro, ≈ 4 MB.
 - **Datos:** `scripts/landing-seed.mjs` (siembra por la API de sync; las fechas son relativas a hoy). Nunca datos reales.
 - **Contenido del popup:** `components/landing/modules/modulesShowcase.ts`; una prueba unitaria comprueba que existen las 48 capturas.
-- **Animación de la landing:** librería `motion` (solo en `components/landing/`); respeta `prefers-reduced-motion`.
