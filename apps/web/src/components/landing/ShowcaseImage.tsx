@@ -1,5 +1,4 @@
 import React from 'react';
-import { useIsDark } from '../../hooks/useIsDark';
 import { useIsDesktopWidth } from '../../hooks/useIsDesktopWidth';
 import { Iphone15Pro } from './Iphone15Pro';
 import { showcaseImageSrc, type ModuleId } from './modules/modulesShowcase';
@@ -11,9 +10,9 @@ interface ShowcaseImageProps {
   alt: string;
 }
 
-/** Captura de una pantalla en el formato (PC o teléfono) y el tema (claro u oscuro) que le corresponden al visitante. */
+/** Captura de una pantalla en el formato (PC o teléfono) del visitante; siempre la oscura, como la landing (spec 022). */
 export const ShowcaseImage: React.FC<ShowcaseImageProps> = ({ moduleId, step, alt }) => {
-  const theme = useIsDark() ? 'dark' : 'light';
+  const theme = 'dark';
   const isDesktop = useIsDesktopWidth();
 
   if (isDesktop) {

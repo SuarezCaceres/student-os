@@ -1,118 +1,99 @@
-import React from 'react';
-import { Code2, Dumbbell, Laptop, Target } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { EASE } from './landingTheme';
+import { Reveal } from './motion/Reveal';
+import { AUDIENCE_PROFILES } from './sections/audienceProfiles';
 
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--action)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]';
+
+/**
+ * «Para quiénes» (spec 022, C11): perfiles en pestañas accesibles (← → Inicio Fin cambian y enfocan la pestaña), cada uno
+ * con su día de ejemplo en StudentOS.
+ */
 export const AudienceSection: React.FC = () => {
-  const personas = [
-    {
-      icon: Code2,
-      category: 'Software & Ingeniería',
-      title: 'Estudiantes de Software, Sistemas y Ciencias',
-      description:
-        'Para quienes tienen entregas de código, proyectos de laboratorio y semanas de parciales donde cada porcentaje cuenta.',
-      highlights: [
-        'Tablero Kanban con soporte para proyectos de programación',
-        'Separación clara entre materias teóricas y proyectos prácticos',
-        'Cero latencia y atajos de teclado ágiles',
-      ],
-      badge: 'Foco Tech',
-    },
-    {
-      icon: Dumbbell,
-      category: 'Atletas & Rendimiento',
-      title: 'Estudiantes que entrenan fuerza y priorizan su salud',
-      description:
-        'El rendimiento intelectual y el entrenamiento van de la mano. Registra tus series y descansos en segundos sin distraerte.',
-      highlights: [
-        'Rutinas de Lunes a Domingo (Push/Pull/Legs o Torso/Pierna)',
-        'Burbujas de series (S1..S4) con peso en kg y repeticiones',
-        'Racha de días de entrenamiento para no perder la disciplina',
-      ],
-      badge: 'Constancia',
-    },
-    {
-      icon: Laptop,
-      category: 'Builders & Proyectos',
-      title: 'Jóvenes que estudian y trabajan o emprenden',
-      description:
-        'Si además de tus clases tienes clientes freelance o proyectos personales, necesitas una separación nítida para no colapsar.',
-      highlights: [
-        'Filtro por categorías: Universidad, Trabajo, Gym y Personal',
-        'Semáforo visual de entregas críticas que vencen en 48 horas',
-        'Exportación rápida a formato de calendario universal .ics',
-      ],
-      badge: 'Alto Rendimiento',
-    },
-  ];
+  const [selected, setSelected] = useState(0);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const profile = AUDIENCE_PROFILES[selected];
+
+  const select = (i: number) => {
+    const n = AUDIENCE_PROFILES.length;
+    const next = (i + n) % n;
+    setSelected(next);
+    tabs.current[next]?.focus();
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const keys: Record<string, () => void> = {
+      ArrowRight: () => select(selected + 1),
+      ArrowLeft: () => select(selected - 1),
+      Home: () => select(0),
+      End: () => select(AUDIENCE_PROFILES.length - 1),
+    };
+    if (!keys[e.key]) return;
+    e.preventDefault();
+    keys[e.key]();
+  };
 
   return (
-    <section 
-      id="para-quienes" 
-      className="relative border-b border-[var(--line)] bg-[var(--surface)] py-20 sm:py-28 transition-colors"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto">
-          <h2 className="font-sans text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-[var(--ink)]">
-            ¿Para quiénes está hecho <span className="text-[var(--action)]">StudentOS</span>?
-          </h2>
+    <Reveal as="section" id="para-quienes" aria-labelledby="para-quienes-title" className="relative scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-28">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <h2 id="para-quienes-title" className="max-w-3xl text-balance font-serif text-4xl font-normal leading-[1.05] tracking-[-0.02em] text-[var(--l-paper)] sm:text-5xl">
+          Hecho para semanas que no caben en una agenda.
+        </h2>
 
-          <p className="mt-4 text-base text-[var(--muted)] leading-relaxed">
-            No es un software corporativo genérico. Está calibrado a la medida de los perfiles que se exigen al máximo tanto en el aula como en su vida diaria.
-          </p>
+        <div role="tablist" aria-label="Perfiles" onKeyDown={onKeyDown} className="mt-10 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--line-strong)] p-1 sm:inline-flex sm:rounded-full">
+          {AUDIENCE_PROFILES.map((p, i) => (
+            <button
+              key={p.id}
+              ref={(el) => {
+                tabs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`perfil-tab-${p.id}`}
+              aria-selected={i === selected}
+              aria-controls={`perfil-panel-${p.id}`}
+              tabIndex={i === selected ? 0 : -1}
+              onClick={() => setSelected(i)}
+              className={`relative min-h-[44px] rounded-xl px-2 py-1.5 text-[13px] leading-tight transition-colors sm:shrink-0 sm:whitespace-nowrap sm:rounded-full sm:px-4 sm:text-sm motion-reduce:transition-none ${focusRing} ${
+                i === selected ? 'text-[var(--bg)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {i === selected && <motion.span layoutId="perfil-activo" className="absolute inset-0 rounded-xl bg-[var(--l-paper)] sm:rounded-full" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+              <span className="relative">{p.tab}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Personas Grid */}
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {personas.map((p, idx) => {
-            const Icon = p.icon;
-            return (
-              <div 
-                key={idx}
-                className="t-card p-6 sm:p-7 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface-2)] border border-[var(--line)] text-[var(--action)]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="font-mono text-xs text-[var(--action)] bg-[color-mix(in_oklab,var(--action)_12%,transparent)] border border-[color-mix(in_oklab,var(--action)_25%,transparent)] px-2.5 py-0.5 rounded-full">
-                      {p.badge}
-                    </span>
-                  </div>
-
-                  <span className="font-mono text-xs font-medium text-[var(--muted)] uppercase tracking-wider">
-                    {p.category}
-                  </span>
-
-                  <h3 className="mt-1.5 font-sans text-lg font-semibold text-[var(--ink)] leading-snug">
-                    {p.title}
-                  </h3>
-
-                  <p className="mt-3 text-sm text-[var(--muted)] leading-relaxed">
-                    {p.description}
-                  </p>
-
-                  <div className="mt-5 space-y-2 border-t border-[var(--line)] pt-4">
-                    {p.highlights.map((h, i) => (
-                      <div key={i} className="flex items-start gap-2 text-xs font-mono text-[var(--muted)]">
-                        <Target className="h-3.5 w-3.5 text-[var(--action)] shrink-0 mt-0.5" />
-                        <span>{h}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-[var(--line)] flex items-center justify-between font-mono text-xs text-[var(--muted)]">
-                  <span>Diseñado para tu ritmo</span>
-                  <span className="text-[var(--action)]">Zero burocracia</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
+        {/* Al cambiar de perfil el panel nuevo entra con un fundido; sin animación de salida, para que el cambio sea inmediato. */}
+        <motion.div
+          key={profile.id}
+          role="tabpanel"
+          id={`perfil-panel-${profile.id}`}
+          aria-labelledby={`perfil-tab-${profile.id}`}
+          tabIndex={0}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: EASE }}
+          className={`mt-10 grid gap-10 rounded-[24px] lg:grid-cols-[1fr_1.2fr] lg:gap-16 ${focusRing}`}
+        >
+          <div>
+            <h3 className="text-balance font-serif text-3xl font-normal leading-tight text-[var(--l-paper)]">{profile.title}</h3>
+            <p className="mt-4 max-w-md text-pretty text-base leading-relaxed text-[var(--muted)] sm:text-lg">{profile.description}</p>
+          </div>
+          <ol aria-label={`Un día de ejemplo: ${profile.tab}`} className="flex flex-col">
+            {profile.day.map((d) => (
+              <li key={d.time} className="grid grid-cols-[3.5rem_1fr] gap-4 border-t border-[var(--line)] py-4 last:border-b">
+                <span className="pt-0.5 font-mono text-sm text-[var(--l-dim)]">{d.time}</span>
+                <span>
+                  <span className="block text-base text-[var(--ink)]">{d.action}</span>
+                  <span className="text-sm text-[var(--l-dim)]">{d.module}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </motion.div>
       </div>
-    </section>
+    </Reveal>
   );
 };

@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { contrastOf } from './support/contrast';
 import { PageTap, WEB, evidence, newContext, relevantConsoleErrors } from './support/harness';
 
 /**
  * Escenario 11 - Landing: tarjetas de módulos con popup de pantallas (spec 017). Sin sesión, justo después del Hero hay
  * cuatro tarjetas (Resumen, Gym, Horario, Quehaceres); su «+» abre un popup con 3 pantallas reales que se recorren con
  * flechas, puntos o teclado, se cierra con Esc, «×» o fuera, y devuelve el foco. Las capturas son de PC o de teléfono
- * según el ancho y siguen el tema; no se descargan hasta abrir el popup.
+ * según el ancho y siempre oscuras, como la landing (spec 022); no se descargan hasta abrir el popup.
  */
 const MODULES = ['Resumen', 'Gym', 'Horario', 'Quehaceres'] as const;
 const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1536];
@@ -16,24 +17,6 @@ const dialog = (page: Page) => page.getByRole('dialog');
 async function openLanding(page: Page): Promise<void> {
   await page.goto(WEB, { waitUntil: 'networkidle' });
   await page.locator('#conoce-la-app').scrollIntoViewIfNeeded();
-}
-
-/** Contraste WCAG entre el color del texto y el fondo opaco que lo rodea, medidos por el navegador. */
-function contrastOf(page: Page, selector: string): Promise<number> {
-  return page.locator(selector).first().evaluate((el) => {
-    const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-    const lum = ([r, g, b]: number[]) =>
-      [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-    let bgEl: Element | null = el;
-    let bg = 'rgba(0, 0, 0, 0)';
-    while (bgEl) {
-      bg = getComputedStyle(bgEl).backgroundColor;
-      if (!/rgba\(.*,\s*0\)$/.test(bg) && bg !== 'transparent') break;
-      bgEl = bgEl.parentElement;
-    }
-    const [a, b] = [lum(parse(getComputedStyle(el).color)), lum(parse(bg))].sort((x, y) => y - x);
-    return (a + 0.05) / (b + 0.05);
-  });
 }
 
 test.describe('11. landing: tarjetas de módulos con popup', () => {
@@ -138,7 +121,7 @@ test.describe('11. landing: tarjetas de módulos con popup', () => {
     await context.close();
   });
 
-  test('11c. C6: capturas de PC o de teléfono según el ancho, siguiendo el tema, y sin descargar las del popup antes de abrirlo', async ({ browser }) => {
+  test('11c. C6 (y C10 de la 022): capturas de PC o de teléfono según el ancho, siempre oscuras, y sin descargar las del popup antes de abrirlo', async ({ browser }) => {
     // PC, oscuro (el tema por defecto de la landing).
     const desktop = await newContext(browser, { viewport: { width: 1440, height: 900 } });
     const page = await desktop.newPage();
@@ -161,14 +144,15 @@ test.describe('11. landing: tarjetas de módulos con popup', () => {
     await expect(dialog(page).locator('img').first()).toHaveAttribute('src', '/landing/modules/gym-2-desktop-dark.jpg');
     await page.keyboard.press('Escape');
 
-    // Mismo ancho, tema claro: la clase `dark` de <html> la pone la app; sin ella, capturas claras.
+    // Mismo ancho, tema claro de la app (sin la clase `dark` en <html>): la landing es siempre oscura (spec 022, C10),
+    // así que la captura sigue siendo la oscura.
     await page.evaluate(() => document.documentElement.classList.remove('dark'));
     await openButton(page, 'Gym').click();
-    await expect(dialog(page).locator('img').first()).toHaveAttribute('src', '/landing/modules/gym-1-desktop-light.jpg');
-    await evidence(page, '11-popup-gym-pc-claro');
+    await expect(dialog(page).locator('img').first()).toHaveAttribute('src', '/landing/modules/gym-1-desktop-dark.jpg');
+    await evidence(page, '11-popup-gym-pc-tema-claro');
     // Todas las imágenes mostradas cargan de verdad (no hay capturas rotas).
     await expect
-      .poll(() => dialog(page).locator('img').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 20_000, message: `la captura clara no cargó; problemas de red: ${JSON.stringify(imageProblems)}` })
+      .poll(() => dialog(page).locator('img').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 20_000, message: `la captura no cargó; problemas de red: ${JSON.stringify(imageProblems)}` })
       .toBe(true);
     expect(imageProblems, 'ninguna captura falla al descargarse').toEqual([]);
     await desktop.close();
