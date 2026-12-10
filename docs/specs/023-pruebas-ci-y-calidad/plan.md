@@ -1,6 +1,6 @@
 # Plan · 023 · Pruebas en GitHub, prueba de carga y controles de calidad
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobado** por el humano el 2026-12-10 (con las tres decisiones: excepciones de Prisma con caducidad, `@axe-core/playwright` y los ajustes de GitHub con `gh`).
 > Spec: `docs/specs/023-pruebas-ci-y-calidad/spec.md` (aprobada el 2026-12-10).
 
 ## Enfoque

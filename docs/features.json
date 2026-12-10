@@ -415,7 +415,7 @@
       "id": "023",
       "nombre": "pruebas-ci-y-calidad",
       "spec": "docs/specs/023-pruebas-ci-y-calidad/spec.md",
-      "estado": "plan",
+      "estado": "en_curso",
       "criterios": [
         { "id": "C1", "descripcion": "PR a develop: compilación, lint, unitarias, integración del API y control de migraciones en GitHub, en unos 10 min o menos.", "pasa": false },
         { "id": "C2", "descripcion": "Promoción develop → main: además las 116 E2E completas, sin excluir ninguna, con informe y trazas como artefacto si fallan.", "pasa": false },
