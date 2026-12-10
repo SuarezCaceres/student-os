@@ -13,7 +13,8 @@ name: E2E
 
 on:
   pull_request:
-    branches: [ main ]
+    # TEMPORAL (spec 023): develop solo para validar este workflow en el PR #48. Se quita en el cierre.
+    branches: [ main, develop ]
   schedule:
     # 06:00 UTC = 01:00 en Perú.
     - cron: '0 6 * * *'
