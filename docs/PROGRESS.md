@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-10 · Claude Code · docs/cierra-specs-009-010-018
+- **Hecho:** la spec 018 pasa a «hecho» (C1 y C2 quedan como reemplazados por la 020). Las 009 y 010 salen de «En curso» y pasan a «Bloqueado»: su código está en `main` y solo faltan las comprobaciones manuales en producción (009 C12 y 010 C1), que dependen de las specs 007 y 008. Se borraron los worktrees `student-os-018`, `student-os-flujo` y `student-os-sync`, la carpeta suelta `student-os-019` y sus ramas locales, todas ya fusionadas en `develop`.
+- **Verificación:** solo docs; hook de pre-commit (`./scripts/check.sh --rapido`).
+- **Pendiente:** avanzar la 007 (producción) y la 008 (verificación de Google) para poder cerrar la 009 y la 010. La 005 C3 (Calendar sigue conectado al día siguiente, con Google real) también es manual y sigue abierta.
+- **Problemas:** ninguno.
+
 ## 2026-12-10 · Claude Code · docs/022-hecho
 - **Hecho:** cierre tras la promoción #45 a `main` (Vercel en producción en verde). Las specs 016, 017, 020, 021 y 022, fusionadas y con todos sus criterios en verde, pasan a «hecho» en `features.json` y `TASKS.md`; sus pruebas manuales pendientes quedan agrupadas en una tarea de «Pendiente». Se borró la rama `feat/022-landing-rediseno` (local y remota).
 - **Verificación:** solo docs; el hook de pre-commit ejecutó `./scripts/check.sh --rapido`.

@@ -303,7 +303,7 @@
       "id": "018",
       "nombre": "tarjetas-aprendizaje",
       "spec": "docs/specs/018-tarjetas-aprendizaje/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Con fuentes de varias categorias, la pestana Fuentes muestra una tarjeta por categoria con icono 3D, color y contador (SourcesPanel.test, E2E 12b). REEMPLAZADO por la spec 020: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
         { "id": "C2", "descripcion": "Al pulsar una categoria se ven sus fuentes, el boton Volver y el filtro Todas (SourcesPanel.test). REEMPLAZADO por la spec 020: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
