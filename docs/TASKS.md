@@ -5,16 +5,13 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
-- [ ] **Spec 022 en revisión** (rama `feat/022-landing-rediseno`): rediseño de la landing con la paleta del diseño de referencia (fondo `#0a0b0d`, crema y menta, solo oscura), titulares en Georgia, Hero con el teléfono «Un día en la app» (5 momentos en bucle, pausable), mosaico de módulos, «Tu semana hoy» que se ordena al bajar, «Para qué sirve» con teléfono fijo, perfiles en pestañas, carta del creador y pie que aparecen al hacer scroll. Sin dependencias ni migraciones. **Pendiente del humano:** revisar los textos, probarla en un móvil real y fusionar el PR hacia `develop`.
-- [ ] **Spec 021 en revisión** (rama `feat/021-kanban-rediseno`): rediseño del Kanban con tres vistas, gesto para cambiar de estado y «Deshacer». **Pendiente del humano:** probar el gesto en un móvil real (que «Deshacer» responda al primer toque) y fusionar. Menor: quitar el asa de arrastre en la vista «Lista».
-- [ ] **Spec 020 en revisión** (rama `feat/020-aprendizaje-rediseno`): rediseño de Aprendizaje. La **semana actual se calcula sola** desde la fecha de inicio del semestre (18 semanas; campo opcional `semesterStartDate` en el perfil, sincronizado), la línea de tiempo es una fila desplazable, la **«Nota de la semana»** es la primera tarjeta, las fuentes de la semana son tarjetas con chips de categoría y una tarjeta **«+»** para agregar otra; el pop-up de guardado solo conserva energía y conceptos. Reemplaza las tarjetas de categoría de la 018. Sin migración ni dependencias; toca `sync/adapters/profile.ts` (autorizado, solo aditivo). **Pendiente del humano:** poner tu fecha de inicio, probarlo con el ratón y en un móvil real, y fusionar el PR hacia `develop`.
-- [ ] **Spec 017 en revisión** (rama `feat/017-landing-modulos-popup`): Hero nuevo de la landing (PC con iPhone encima, capturas reales), fuente Plus Jakarta Sans solo en la landing, botón «+» sin texto en móvil en la barra superior y sección «Conoce la app» con 4 tarjetas (Resumen, Gym, Horario, Quehaceres) y popup de 3 pantallas por módulo. Pendiente del humano: revisar los textos del popup (`modulesShowcase.ts`) y fusionar. Las capturas se regeneran con `node scripts/capture-landing.mjs` (ver `docs/stack/frontend.md`).
 - [ ] **Spec 018 en revisión** (rama `feat/018-tarjetas-aprendizaje`, PR #33): la pestaña «Fuentes» del pop-up de Aprendizaje muestra tarjetas de color con icono 3D (Fluent Emoji, MIT): una por categoría y, al entrar, una por fuente, con el efecto «agarrar» al pasar el cursor. `check.sh` completo pasa. Sin migración, sin dependencias, sin tocar el sync. **Pendiente del humano:** probarlo con el ratón y en un móvil real y fusionar.
-- [ ] **Spec 016 en revisión** (rama `feat/016-kanban-detalle`): tarjeta de Kanban con prioridad (nivel «Urgente») y estado editables desde la tarjeta, progreso en píldora con subtareas en árbol, personas asignadas y menú «⋯». `check.sh` completo pasa. **Al desplegar: API antes que la web** (ver `docs/stack/backend.md`). Pendiente del humano: probarlo en un móvil real y fusionar. Ojo: la rama arrastra el commit `d4e1312` (docs de las specs 014/015, de otra sesión, también en `docs/014-015-hecho`).
 - [ ] **Spec 010 en revisión** (rama `feat/010-entorno-de-trabajo-por-usuario`, PR apilado sobre la 009): C2 y C5 a C9 con prueba; C1 es manual y espera a producción (A3) y a la verificación de Google (A4).
 - [ ] **Spec 009 en revisión** (rama `feat/009-login-google-calendar-automatico`, sin subir) · agente + humano. Código completo; falta la revisión final y el PR. **No fusionar hasta que producción (A3) esté configurada.**
 
 ## Pendiente
+
+- [ ] **Probar en un móvil real lo ya publicado** (specs 016, 017, 020, 021 y 022, todas en `main`): el gesto y «Deshacer» del Kanban (021), la landing nueva y sus textos (022, 017), la prioridad y el estado de las tarjetas (016) y Aprendizaje con tu fecha de inicio del semestre (020). Menor de la 021: quitar el asa de arrastre en la vista «Lista».
 
 ### ⭐ Pedidos por el humano (2026-11-23) · van antes que el resto
 
@@ -149,6 +146,7 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 - [ ] Enlace simbólico de skills · Windows exige Modo desarrollador o administrador · que el humano lo active
 
 ## Hecho
+- 2026-12-08 · Specs 016, 017, 020, 021 y 022 fusionadas en `develop` y promovidas a `main` (PR #31, #36, #40, #42, #44 y promoción #45); producción desplegada en Vercel
 - 2026-11-24 · Spec 009 implementada en `feat/009-login-google-calendar-automatico` (pasos 1 a 8): login solo con Google con Calendar vinculado, sin modo local ni importador; pendiente de revisión y de producción para fusionar
 - 2026-11-24 · PR #7 fusionado: harness de agentes adoptado en `main` y desplegado en Vercel (web en modo local; sin API en producción)
 - 2026-11-23 · Fase 6: `features.json` poblado, `memories.md` y los planes archivados en `docs/references/historial/`, carpetas de spec, prioridades

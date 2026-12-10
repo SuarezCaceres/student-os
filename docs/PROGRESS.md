@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-10 · Claude Code · docs/022-hecho
+- **Hecho:** cierre tras la promoción #45 a `main` (Vercel en producción en verde). Las specs 016, 017, 020, 021 y 022, fusionadas y con todos sus criterios en verde, pasan a «hecho» en `features.json` y `TASKS.md`; sus pruebas manuales pendientes quedan agrupadas en una tarea de «Pendiente». Se borró la rama `feat/022-landing-rediseno` (local y remota).
+- **Verificación:** solo docs; el hook de pre-commit ejecutó `./scripts/check.sh --rapido`.
+- **Pendiente:** las specs 009, 010 y 018 están fusionadas pero con criterios sin marcar (manuales o de producción): revisarlas con el humano antes de cerrarlas.
+- **Problemas:** quedan worktrees de sesiones anteriores (`student-os-018`, `student-os-flujo`, `student-os-sync`) y ramas locales ya fusionadas; no se tocaron porque no son de esta sesión.
+
 ## 2026-12-08 · Claude Code · feat/022-landing-rediseno
 - **Hecho:** spec 022 (aprobada) y plan. Rediseño completo de la landing a partir del diseño de referencia: paleta propia siempre oscura (`html.landing-theme`, fondo `#0a0b0d`, crema y menta) con titulares en Georgia; Hero con titular animado y el teléfono **«Un día en la app»** (5 momentos en bucle, aviso y ficha flotantes, botón de pausa, se detiene fuera de pantalla o con la pestaña oculta); mosaico de módulos con mini animaciones y capturas siempre oscuras; «Tu semana hoy», que se ordena al bajar; «Para qué sirve» con teléfono fijo; «Para quiénes» en pestañas; la carta «Por qué existe»; y un pie nuevo. Todo aparece al hacer scroll y respeta «reducir movimiento». Al entrar con un ancla (`/#para-quienes`) se salta a la sección. Se borraron (aprobado) `AnimatedGroup`, `DiagnosticComparisonVisual`, `useIsDark` y las capturas `hero-*.jpg`.
 - **Verificación:** `E2E_PORT_OFFSET=2000 ./scripts/check.sh` completo en verde: lint, tipos, 419 unitarias del API, 987 de la web, 68 de `shared`, 171 de integración y 116 E2E (31 min). E2E nuevo `15-landing-rediseno` (9 escenarios) y el 11 adaptado a las capturas oscuras. Revisión con `revisor` (sin subagente): se reforzaron 15f, 15h y 15i. La 15h, más estricta, encontró que la pila de «Tu semana hoy» se salía de la pantalla a 320 px; se corrigió escalando el desorden al margen disponible.
