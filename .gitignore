@@ -47,6 +47,8 @@ dist-ssr
 
 # Artefactos de ejecución de Playwright (contienen rutas locales)
 apps/web/e2e/.results/
+apps/web/blob-report/
+apps/web/playwright-report/
 docs/qa/artifacts/
 
 # Añadido por el harness
