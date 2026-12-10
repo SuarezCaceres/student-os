@@ -5,9 +5,6 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
-- [ ] **Spec 018 en revisión** (rama `feat/018-tarjetas-aprendizaje`, PR #33): la pestaña «Fuentes» del pop-up de Aprendizaje muestra tarjetas de color con icono 3D (Fluent Emoji, MIT): una por categoría y, al entrar, una por fuente, con el efecto «agarrar» al pasar el cursor. `check.sh` completo pasa. Sin migración, sin dependencias, sin tocar el sync. **Pendiente del humano:** probarlo con el ratón y en un móvil real y fusionar.
-- [ ] **Spec 010 en revisión** (rama `feat/010-entorno-de-trabajo-por-usuario`, PR apilado sobre la 009): C2 y C5 a C9 con prueba; C1 es manual y espera a producción (A3) y a la verificación de Google (A4).
-- [ ] **Spec 009 en revisión** (rama `feat/009-login-google-calendar-automatico`, sin subir) · agente + humano. Código completo; falta la revisión final y el PR. **No fusionar hasta que producción (A3) esté configurada.**
 
 ## Pendiente
 
@@ -143,9 +140,11 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 - [ ] Comentarios de código y `PRODUCT.md` (línea 47) que aún citan `memories.md` y `PLAN_BACKEND.md`: actualizar la ruta.
 
 ## Bloqueado
+- [ ] **Specs 009 (C12) y 010 (C1): comprobación manual en producción** · el código está fusionado y en `main`; solo faltan las pruebas con cuentas reales de Google: que una cuenta fuera de la lista de prueba entre sin la advertencia de «app no verificada» (009 C12) y que dos cuentas reales vean solo sus propios datos desde cualquier dispositivo (010 C1) · bloqueadas por la spec 007 (producción) y la 008 (verificación de la app en Google)
 - [ ] Enlace simbólico de skills · Windows exige Modo desarrollador o administrador · que el humano lo active
 
 ## Hecho
+- 2026-12-10 · Spec 018 cerrada (PR #33, en `main`): sus criterios C1 y C2 (tarjetas por categoría) los reemplazó la spec 020 con chips de filtro; el resto pasa
 - 2026-12-08 · Specs 016, 017, 020, 021 y 022 fusionadas en `develop` y promovidas a `main` (PR #31, #36, #40, #42, #44 y promoción #45); producción desplegada en Vercel
 - 2026-11-24 · Spec 009 implementada en `feat/009-login-google-calendar-automatico` (pasos 1 a 8): login solo con Google con Calendar vinculado, sin modo local ni importador; pendiente de revisión y de producción para fusionar
 - 2026-11-24 · PR #7 fusionado: harness de agentes adoptado en `main` y desplegado en Vercel (web en modo local; sin API en producción)
