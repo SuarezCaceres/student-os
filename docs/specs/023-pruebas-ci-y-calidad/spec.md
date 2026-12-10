@@ -1,6 +1,6 @@
 # Spec · 023 · Pruebas en GitHub, prueba de carga y controles de calidad
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobada** por el humano el 2026-12-10.
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > Decisiones del humano (2026-12-10):
 > - **Staging:** las vistas previas de Vercel siguen siendo **solo visuales**. No se crean un Supabase ni una API de staging.
