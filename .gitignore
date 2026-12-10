@@ -60,3 +60,5 @@ __pycache__/
 test-results/
 playwright-report/
 Thumbs.db
+lighthouse-informe/
+.lighthouseci/
