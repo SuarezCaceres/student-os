@@ -63,7 +63,7 @@ const buttonContrast = (page: Page) =>
         .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
         .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
     };
-    return [...document.querySelectorAll('button[aria-label^="Guardar tarea en"]')].map((el) => {
+    return [...document.querySelectorAll('button[aria-label^="Añadir tarea en"]')].map((el) => {
       const style = getComputedStyle(el);
       const [hi, lo] = [lum(style.color), lum(style.backgroundColor)].sort((a, b) => b - a);
       return (hi + 0.05) / (lo + 0.05);

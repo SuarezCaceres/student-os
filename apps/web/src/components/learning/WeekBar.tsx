@@ -61,8 +61,8 @@ export const WeekBar: React.FC<WeekBarProps> = ({ weeks, selected, current, hasN
                     className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-[var(--action-ink)]' : 'bg-[var(--action)]'}`}
                   />
                 )}
-              </span>
-              <span className="text-[10px] font-mono leading-none h-2.5 mt-0.5 opacity-80">{label}</span>
+              </span>{' '}
+              <span className="text-[10px] font-mono leading-none h-2.5 mt-0.5">{label}</span>
             </button>
           );
         })}

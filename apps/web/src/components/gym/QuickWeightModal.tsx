@@ -203,7 +203,7 @@ export const QuickWeightModal: React.FC<QuickWeightModalProps> = ({
                 onClick={() => setReps(preset)}
                 className={`hidden sm:inline-block px-2.5 py-2 rounded-lg text-xs font-mono border cursor-pointer transition-colors ${
                   reps === preset
-                    ? 'bg-[var(--action)] text-[#0a0d14] border-[var(--action)] font-semibold'
+                    ? 'bg-[var(--action)] text-[var(--action-ink)] border-[var(--action)] font-semibold'
                     : 'bg-[var(--surface-2)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]'
                 }`}
               >

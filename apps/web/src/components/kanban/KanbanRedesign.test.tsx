@@ -72,7 +72,7 @@ describe('KanbanBoard · vistas (spec 021)', () => {
   it('C12: el botón «Añadir tarea» crea en su estado y, vacío, lleva el foco al campo', () => {
     render(<Harness start={[]} />);
     const input = screen.getByLabelText('Agregar tarea en En progreso');
-    const button = screen.getByRole('button', { name: 'Guardar tarea en En progreso' });
+    const button = screen.getByRole('button', { name: 'Añadir tarea en En progreso' });
     fireEvent.click(button);
     expect(document.activeElement).toBe(input);
     fireEvent.change(input, { target: { value: 'Nueva' } });
