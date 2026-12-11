@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-11 · Claude Code · docs/023-cierre
+- **Hecho:** validaciones de la spec 023 después de fusionar el PR #48. C3: `E2E` a mano con `probar_aviso` + `simular_fallo` abrió el issue #55 (run 48736111128) y la siguiente, sin fallo simulado, lo cerró sola (run 48736935753). C6: `Humo en producción` a mano, 7/7 (run 48736115310); las ejecuciones por `status` de las vistas previas de `develop` se omiten como se diseñó. C7: Dependabot abrió los PR #50 a #54 hacia `develop`.
+- **Verificación:** `./scripts/check.sh --rapido` en el hook del commit (solo documentación).
+- **Pendiente:** fusionar la promoción `develop → main` (la abre el agente, la fusiona el humano) y comprobar que el humo se lance solo tras el despliegue de Vercel en `main` (último criterio, C6). Decidir los PR mayores de Dependabot (#51 a #54).
+- **Problemas:** #52 (NestJS 12) y #54 (Prisma 7) tienen el CI en rojo; son cambios mayores y no deben fusionarse sin una tarea propia.
+
 ## 2026-12-11 · Claude Code · feat/023-pruebas-ci-y-calidad
 - **Hecho:** spec 023 implementada (PR #48 → `develop`). `ci.yml` añade integración, migraciones y auditoría de dependencias de producción (con excepciones que caducan) en cada PR. `e2e.yml`: E2E en 4 máquinas en la promoción a `main` y cada noche, con issue `e2e-nocturna`. Escenario E2E 16 con axe en la landing y las 7 pantallas, en claro y oscuro; sus correcciones: tokens de estado y acción del tema claro más oscuros (4,5:1 también sobre sus tintes), etiquetas accesibles que contienen el texto visible y sin opacidades que bajen el contraste. `calidad.yml` + `lighthouserc.json` (línea base 65/100/100/92 → SEO 100 con `robots.txt`). `codeql.yml`, `dependabot.yml`. `humo.yml` + legales en `verificar-produccion.mjs` (variable `PROD_WEB_URL` creada). `carga.yml` + `apps/api/test/carga/` (k6; 50 estudiantes: p95 7-11 ms, 0 % de errores). Docs: ADR 0010, `docs/stack/ci.md`, `docs/rules/testing.md`, `AGENTS.md`.
 - **Verificación:** en GitHub, todos los workflows en verde sobre `30c917c` (CI, E2E 119/119, Lighthouse, CodeQL y Carga). C11 con evidencia negativa: el commit temporal `2f3f03f` hizo fallar «Migraciones» (run 48730103703) y se revirtió. En local, `E2E_PORT_OFFSET=2000 ./scripts/check.sh` (ver el PR).
