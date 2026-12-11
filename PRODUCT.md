@@ -38,7 +38,7 @@ La única plataforma personalizada que unifica la estructura semestral académic
 - **Voz y tono:** Directo, sobrio, enfocado en el rendimiento y la eficiencia ("Zero-Friction UX"). Sin adornos superfluos ni textos de relleno.
 - **Identidad visual:**
   - Logotipo oficial 3D Badge presente en `public/logo.png` y `public/favicon.png`.
-  - Paleta gobernada por la regla 92% neutros con 1 acento de acción (`#1a4be0` en claro / `#5ab9fc` en oscuro) y acento de estado Gym (`#e04f16` / `#ff6b35`).
+  - Paleta gobernada por la regla 92% neutros con 1 acento de acción (`#1846d4` en claro / `#5ab9fc` en oscuro) y acento de estado Gym (`#a8380a` / `#ff6b35`).
   - Prohibición estricta de degradados violeta/lavanda genéricos ("AI slop").
 
 ## Evidence on Hand

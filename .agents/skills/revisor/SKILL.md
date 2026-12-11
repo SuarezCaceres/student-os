@@ -15,7 +15,7 @@ Actúa como un revisor que **no** escribió este código. Tu trabajo es encontra
 ## Lista de comprobación
 1. **Spec:** ¿cada criterio de aceptación está implementado? ¿Hay algo implementado que la spec no pedía?
 2. **Pruebas:** ¿cada criterio tiene una prueba que de verdad comprueba el comportamiento, y no solo que no hay error? ¿Se borró, saltó o debilitó alguna prueba?
-3. **Verificación:** ejecuta `./scripts/check.sh`. Comunica el resultado real, no el esperado.
+3. **Verificación:** ejecuta `./scripts/check.sh --rapido` (y las E2E que toque la rama) y revisa el CI del PR en GitHub. Comunica el resultado real, no el esperado.
 4. **Reglas:** ¿se respetan `docs/rules/` (capas, validación, seguridad, convenciones)?
 5. **Seguridad:** ¿hay secretos, entradas sin validar o endpoints sin autorización?
 6. **Limpieza:** ¿quedó código muerto, logs de depuración o TODOs sin tarea?

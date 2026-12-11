@@ -5,8 +5,7 @@ name: Calidad (Lighthouse)
 
 on:
   pull_request:
-    # TEMPORAL: develop solo mientras se valida la spec 023 en su PR; se quita en el cierre.
-    branches: [ main, develop ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:

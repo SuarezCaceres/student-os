@@ -2,7 +2,7 @@
 name: StudentOS PRO MAX
 description: Life, Gym & College Hub for Engineering Students
 colors:
-  action-light: "#1a4be0"
+  action-light: "#1846d4"
   action-dark: "#5ab9fc"
   bg-light: "#f7f8fa"
   bg-dark: "#0a0d14"
@@ -18,13 +18,13 @@ colors:
   line-dark: "rgba(233, 237, 243, 0.09)"
   line-strong-light: "rgba(17, 19, 24, 0.20)"
   line-strong-dark: "rgba(233, 237, 243, 0.18)"
-  ok: "#0f9f6e"
+  ok: "#066a45"
   ok-dark: "#34d399"
-  warn: "#d97706"
+  warn: "#9a4507"
   warn-dark: "#fbbf24"
-  danger: "#dc2626"
+  danger: "#be1c1c"
   danger-dark: "#f87171"
-  gym: "#e04f16"
+  gym: "#a8380a"
   gym-dark: "#ff6b35"
 typography:
   display:
@@ -127,13 +127,14 @@ El sistema opera con tokens funcionales semánticos soportando tema claro (`whit
 
 ### Action & Functional Accent
 - **Primary Action (Link-Blue / Cornflower):** 
-  - Light: `--action` (`#1a4be0`), texto `--action-ink` (`#ffffff`).
+  - Light: `--action` (`#1846d4`), texto `--action-ink` (`#ffffff`).
   - Dark: `--action` (`#5ab9fc`), texto `--action-ink` (`#0a0d14`).
-- **Gym Accent:** `--gym` (`#e04f16` en light / `#ff6b35` en dark). Usado en marcas de series, récords personales (PR) y cronómetros de entrenamiento.
+- **Gym Accent:** `--gym` (`#a8380a` en light / `#ff6b35` en dark). Usado en marcas de series, récords personales (PR) y cronómetros de entrenamiento.
 - **Status Indicators:**
-  - Success: `--ok` (`#0f9f6e` / `#34d399`).
-  - Warning: `--warn` (`#d97706` / `#fbbf24`).
-  - Danger: `--danger` (`#dc2626` / `#f87171`).
+  - Success: `--ok` (`#066a45` / `#34d399`).
+  - Warning: `--warn` (`#9a4507` / `#fbbf24`).
+  - Danger: `--danger` (`#be1c1c` / `#f87171`).
+  - En claro, los cinco tonos (acción y estado) llegan a 4,5:1 también sobre su propio tinte del 14-16 % (insignias y chips); el texto sobre su relleno usa `--status-ink` / `--action-ink`. Lo comprueba axe en `apps/web/e2e/16-accesibilidad.spec.ts` (spec 023).
 
 ## Typography
 

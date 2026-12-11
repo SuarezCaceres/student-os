@@ -11,9 +11,6 @@ on:
         description: 'Duración de cada escalón (10, 25 y 50 estudiantes), p. ej. 60s o 2m'
         required: false
         default: '60s'
-  # TEMPORAL: también en el PR de la spec 023 para validarlo (workflow_dispatch solo existe una vez en develop).
-  pull_request:
-    branches: [ develop ]
 
 permissions:
   contents: read

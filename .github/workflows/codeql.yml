@@ -4,8 +4,7 @@ name: CodeQL
 
 on:
   pull_request:
-    # TEMPORAL: develop solo mientras se valida la spec 023 en su PR; se quita en el cierre.
-    branches: [ main, develop ]
+    branches: [ main ]
   schedule:
     - cron: '0 7 * * 1'
   workflow_dispatch:

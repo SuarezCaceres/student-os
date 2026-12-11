@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-11 · Claude Code · feat/023-pruebas-ci-y-calidad
+- **Hecho:** spec 023 implementada (PR #48 → `develop`). `ci.yml` añade integración, migraciones y auditoría de dependencias de producción (con excepciones que caducan) en cada PR. `e2e.yml`: E2E en 4 máquinas en la promoción a `main` y cada noche, con issue `e2e-nocturna`. Escenario E2E 16 con axe en la landing y las 7 pantallas, en claro y oscuro; sus correcciones: tokens de estado y acción del tema claro más oscuros (4,5:1 también sobre sus tintes), etiquetas accesibles que contienen el texto visible y sin opacidades que bajen el contraste. `calidad.yml` + `lighthouserc.json` (línea base 65/100/100/92 → SEO 100 con `robots.txt`). `codeql.yml`, `dependabot.yml`. `humo.yml` + legales en `verificar-produccion.mjs` (variable `PROD_WEB_URL` creada). `carga.yml` + `apps/api/test/carga/` (k6; 50 estudiantes: p95 7-11 ms, 0 % de errores). Docs: ADR 0010, `docs/stack/ci.md`, `docs/rules/testing.md`, `AGENTS.md`.
+- **Verificación:** en GitHub, todos los workflows en verde sobre `30c917c` (CI, E2E 119/119, Lighthouse, CodeQL y Carga). C11 con evidencia negativa: el commit temporal `2f3f03f` hizo fallar «Migraciones» (run 48730103703) y se revirtió. En local, `E2E_PORT_OFFSET=2000 ./scripts/check.sh` (ver el PR).
+- **Pendiente:** tras fusionar en `develop`: validar C3 (aviso nocturno a mano), C6 (humo a mano) y C7 (primer PR de Dependabot); C4 (protección de ramas) se aplica en este PR. Opcional para el humano: activar las alertas de Dependabot en *Settings → Code security* (hoy desactivadas; las actualizaciones semanales funcionan sin ellas).
+- **Problemas:** la E2E 09c era intermitente en CI: medía respecto a la ventana y la página se mueve cuando aparece el aviso de sincronización. Se arregló midiendo dentro de la tarjeta; el salto del aviso queda como tarea (zona del sync, no se tocó).
+
 ## 2026-12-10 · Claude Code · docs/cierra-specs-009-010-018
 - **Hecho:** la spec 018 pasa a «hecho» (C1 y C2 quedan como reemplazados por la 020). Las 009 y 010 salen de «En curso» y pasan a «Bloqueado»: su código está en `main` y solo faltan las comprobaciones manuales en producción (009 C12 y 010 C1), que dependen de las specs 007 y 008. Se borraron los worktrees `student-os-018`, `student-os-flujo` y `student-os-sync`, la carpeta suelta `student-os-019` y sus ramas locales, todas ya fusionadas en `develop`.
 - **Verificación:** solo docs; hook de pre-commit (`./scripts/check.sh --rapido`).

@@ -13,8 +13,7 @@ name: E2E
 
 on:
   pull_request:
-    # TEMPORAL (spec 023): develop solo para validar este workflow en el PR #48. Se quita en el cierre.
-    branches: [ main, develop ]
+    branches: [ main ]
   schedule:
     # 06:00 UTC = 01:00 en Perú.
     - cron: '0 6 * * *'
@@ -163,6 +162,11 @@ jobs:
           gh label create "$ETIQUETA" --color B60205 --description "La E2E nocturna sobre develop falló" 2>/dev/null || true
           ABIERTO=$(gh issue list --label "$ETIQUETA" --state open --json number --jq '.[0].number // empty')
           HOY=$(date -u +%F)
+          # Una ejecución cancelada (p. ej. sustituida por otra sobre la misma rama) no dice nada de las pruebas.
+          if [ "$RESULTADO" != "success" ] && [ "$RESULTADO" != "failure" ]; then
+            echo "Resultado «$RESULTADO»: no se abre ni se cierra ningún issue."
+            exit 0
+          fi
           if [ "$RESULTADO" = "success" ]; then
             if [ -n "$ABIERTO" ]; then
               gh issue close "$ABIERTO" --comment "✔ La E2E de $HOY sobre \`$RAMA\` volvió a pasar: $EJECUCION"
