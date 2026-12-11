@@ -5,6 +5,7 @@
 //   node scripts/verificar-produccion.mjs --api https://api.<dominio> --web https://<dominio>
 //   API_URL=https://api.<dominio> WEB_URL=https://<dominio> node scripts/verificar-produccion.mjs
 //
+// Comprueba la API (salud, base de datos, ruta protegida y CORS), la web y sus dos páginas legales, que Google exige.
 // Solo hace peticiones GET sin credenciales: no escribe nada, no necesita tokens ni secretos y no imprime el
 // cuerpo de las respuestas. Sale con 0 si todo pasa, 1 si alguna comprobación falla y 2 si faltan argumentos.
 // Opcional: VERIFICAR_TIMEOUT_MS (por defecto 60000; el plan gratuito de Render tarda en despertar).
@@ -46,6 +47,12 @@ function normalizarUrl(valor, nombre) {
 async function pedir(url, { timeoutMs, headers = {} }) {
   return fetch(url, { method: 'GET', headers, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
 }
+
+/** Páginas legales servidas como archivos estáticos: deben responder 200 con su propio título (no la app). */
+export const PAGINAS_LEGALES = [
+  { ruta: '/legal/privacidad.html', titulo: 'Política de privacidad' },
+  { ruta: '/legal/terminos.html', titulo: 'Términos de uso' },
+];
 
 async function cuerpoJson(respuesta) {
   try {
@@ -98,6 +105,15 @@ function comprobaciones({ api, web }, timeoutMs) {
         return res.status === 200 ? null : `respondió ${res.status}`;
       },
     },
+    ...PAGINAS_LEGALES.map(({ ruta, titulo }) => ({
+      nombre: `GET ${ruta} responde 200 con su título`,
+      ejecutar: async () => {
+        const res = await pedir(`${web}${ruta}`, { timeoutMs });
+        if (res.status !== 200) return `respondió ${res.status}`;
+        const html = await res.text();
+        return /<title>[^<]*<\/title>/i.exec(html)?.[0].includes(titulo) ? null : `no es la página «${titulo}»`;
+      },
+    })),
   ];
 }
 
