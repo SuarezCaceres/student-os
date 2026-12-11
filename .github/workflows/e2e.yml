@@ -84,6 +84,8 @@ jobs:
           path: |
             apps/web/e2e/.results
             apps/web/e2e/.run/stack.log
+          # Las carpetas empiezan por punto: sin esto upload-artifact las omite.
+          include-hidden-files: true
           retention-days: 7
 
   # Check exigible para fusionar en main: solo pasa si pasaron los 4 shards.
