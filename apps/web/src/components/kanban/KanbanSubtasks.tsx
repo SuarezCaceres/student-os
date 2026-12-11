@@ -45,13 +45,13 @@ export const KanbanSubtasks: React.FC<KanbanSubtasksProps> = ({ checklist, onCha
           <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="t-num text-[var(--ink)] whitespace-nowrap">
             {done} de {total}
-          </span>
+          </span>{' '}
           <span className="flex-1 min-w-[24px] h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden" aria-hidden="true">
             <span
               className="block h-full rounded-full transition-[width] duration-200"
               style={{ width: `${percent}%`, backgroundColor: percent === 100 ? 'var(--ok)' : 'var(--action)' }}
             />
-          </span>
+          </span>{' '}
           <span className="t-num">{percent}%</span>
           {open ? <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" /> : <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />}
         </button>

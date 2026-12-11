@@ -163,13 +163,21 @@ test.describe('9. quehaceres deslizables', () => {
     expect(dialogs, 'ningún alert/confirm del navegador').toEqual([]);
     await expect(card(a.page).getByTestId('chore-card').getByTestId('chore-reasons'), 'los motivos nunca van en la lista de pendientes').toHaveCount(0);
 
-    // Elegir el motivo no mueve ni cambia la lista de pendientes.
+    // Elegir el motivo no mueve ni cambia la lista de pendientes. Se mide dentro de su tarjeta: la posición en la
+    // ventana también cambia si la página se desplaza para pulsar el botón o si aparece arriba el aviso de
+    // sincronización pendiente, y nada de eso es lo que se comprueba aquí.
     const list = card(a.page).getByRole('list', { name: 'Quehaceres de hoy' });
-    const before = (await list.boundingBox())!;
+    const inCard = () =>
+      list.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const c = el.closest('[data-testid="chores-card"]')!.getBoundingClientRect();
+        return { x: r.left - c.left, y: r.top - c.top, width: r.width, height: r.height };
+      });
+    const before = await inCard();
     await reasons.getByRole('button', { name: 'Cansado' }).click();
     await expect(reasons.getByRole('button', { name: 'Cansado' })).toHaveAttribute('aria-pressed', 'true');
     await expect(row(a.page, BASE[1]).getByTestId('chore-skip-reason')).toHaveText(/cansado/);
-    const after = (await list.boundingBox())!;
+    const after = await inCard();
     expect(after, 'la lista de pendientes no cambia de tamaño ni de sitio').toEqual(before);
     expect(await pendingNames(a.page)).toEqual(BASE.slice(2));
     await expect(a.page.getByRole('dialog')).toHaveCount(0);

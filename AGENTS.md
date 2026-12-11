@@ -38,6 +38,7 @@ scripts/          verificación y utilidades
 | Tocar el backend                   | `docs/stack/backend.md`, `docs/rules/backend.md`              |
 | Cambiar el contrato web↔api        | `packages/shared/AGENTS.md`                                   |
 | Escribir o ejecutar pruebas        | `docs/rules/testing.md`                                       |
+| Entender el CI o un check de GitHub| `docs/stack/ci.md`                                            |
 | Manejar datos sensibles, auth o API| `docs/rules/security.md`                                      |
 | Hacer commits, ramas o PRs         | `docs/rules/general.md`                                       |
 | Crear una funcionalidad nueva      | skill `spec-plan-code`                                        |
@@ -65,8 +66,8 @@ Siempre desde la raíz. Detalle por área en `docs/stack/`.
 | Acción                      | Comando                     |
 |-----------------------------|-----------------------------|
 | Preparar el entorno         | `./init.sh`                 |
-| Verificación completa       | `./scripts/check.sh`        |
 | Verificación rápida (sin E2E)| `./scripts/check.sh --rapido` |
+| Verificación completa (opcional)| `./scripts/check.sh`     |
 | Frontend en desarrollo      | `npm run dev:web`           |
 | Backend en desarrollo       | `npm run dev:api`           |
 | Build de todo               | `npm run build`             |
@@ -87,7 +88,7 @@ Toda funcionalidad nueva sigue la skill `spec-plan-code`:
 Los cambios pequeños (un bugfix o una errata) pueden saltarse la spec y el plan, pero **no** las pruebas.
 
 ## Definición de terminado
-- `./scripts/check.sh` pasa (lint, tipos y pruebas).
+- `./scripts/check.sh --rapido` pasa en local (lint, tipos, unitarias e integración) y el CI del PR está en verde en GitHub (en la promoción a `main` incluye las E2E). La completa en local es opcional, para depurar E2E. Si la rama añade o modifica pruebas E2E, ejecuta esos archivos en local (`E2E_PORT_OFFSET=2000 npx playwright test e2e/NN-*.spec.ts` desde `apps/web`): en los PR a `develop` GitHub no corre E2E.
 - Cada criterio de aceptación de la spec tiene al menos una prueba que pasa.
 - `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md` están actualizados.
 - Nunca declares algo terminado sin haber ejecutado la verificación. Si no pudiste ejecutarla, dilo explícitamente.

@@ -11,6 +11,30 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-11 · Claude Code · docs/023-cierre
+- **Hecho:** validaciones de la spec 023 después de fusionar el PR #48. C3: `E2E` a mano con `probar_aviso` + `simular_fallo` abrió el issue #55 (run 48736111128) y la siguiente, sin fallo simulado, lo cerró sola (run 48736935753). C6: `Humo en producción` a mano, 7/7 (run 48736115310); las ejecuciones por `status` de las vistas previas de `develop` se omiten como se diseñó. C7: Dependabot abrió los PR #50 a #54 hacia `develop`.
+- **Verificación:** `./scripts/check.sh --rapido` en el hook del commit (solo documentación).
+- **Pendiente:** fusionar la promoción `develop → main` (la abre el agente, la fusiona el humano) y comprobar que el humo se lance solo tras el despliegue de Vercel en `main` (último criterio, C6). Decidir los PR mayores de Dependabot (#51 a #54).
+- **Problemas:** #52 (NestJS 12) y #54 (Prisma 7) tienen el CI en rojo; son cambios mayores y no deben fusionarse sin una tarea propia.
+
+## 2026-12-11 · Claude Code · feat/023-pruebas-ci-y-calidad
+- **Hecho:** spec 023 implementada (PR #48 → `develop`). `ci.yml` añade integración, migraciones y auditoría de dependencias de producción (con excepciones que caducan) en cada PR. `e2e.yml`: E2E en 4 máquinas en la promoción a `main` y cada noche, con issue `e2e-nocturna`. Escenario E2E 16 con axe en la landing y las 7 pantallas, en claro y oscuro; sus correcciones: tokens de estado y acción del tema claro más oscuros (4,5:1 también sobre sus tintes), etiquetas accesibles que contienen el texto visible y sin opacidades que bajen el contraste. `calidad.yml` + `lighthouserc.json` (línea base 65/100/100/92 → SEO 100 con `robots.txt`). `codeql.yml`, `dependabot.yml`. `humo.yml` + legales en `verificar-produccion.mjs` (variable `PROD_WEB_URL` creada). `carga.yml` + `apps/api/test/carga/` (k6; 50 estudiantes: p95 7-11 ms, 0 % de errores). Docs: ADR 0010, `docs/stack/ci.md`, `docs/rules/testing.md`, `AGENTS.md`.
+- **Verificación:** en GitHub, todos los workflows en verde sobre `30c917c` (CI, E2E 119/119, Lighthouse, CodeQL y Carga). C11 con evidencia negativa: el commit temporal `2f3f03f` hizo fallar «Migraciones» (run 48730103703) y se revirtió. En local, `E2E_PORT_OFFSET=2000 ./scripts/check.sh` (ver el PR).
+- **Pendiente:** tras fusionar en `develop`: validar C3 (aviso nocturno a mano), C6 (humo a mano) y C7 (primer PR de Dependabot); C4 aplicado: `develop` exige los 6 checks de `ci.yml` y `main` además «E2E (completas)» y «Lighthouse (landing, móvil)», sin exigir rama al día; el resto de la protección no cambió. Opcional para el humano: activar las alertas de Dependabot en *Settings → Code security* (hoy desactivadas; las actualizaciones semanales funcionan sin ellas).
+- **Problemas:** la E2E 09c era intermitente en CI: medía respecto a la ventana y la página se mueve cuando aparece el aviso de sincronización. Se arregló midiendo dentro de la tarjeta; el salto del aviso queda como tarea (zona del sync, no se tocó).
+
+## 2026-12-10 · Claude Code · docs/cierra-specs-009-010-018
+- **Hecho:** la spec 018 pasa a «hecho» (C1 y C2 quedan como reemplazados por la 020). Las 009 y 010 salen de «En curso» y pasan a «Bloqueado»: su código está en `main` y solo faltan las comprobaciones manuales en producción (009 C12 y 010 C1), que dependen de las specs 007 y 008. Se borraron los worktrees `student-os-018`, `student-os-flujo` y `student-os-sync`, la carpeta suelta `student-os-019` y sus ramas locales, todas ya fusionadas en `develop`.
+- **Verificación:** solo docs; hook de pre-commit (`./scripts/check.sh --rapido`).
+- **Pendiente:** avanzar la 007 (producción) y la 008 (verificación de Google) para poder cerrar la 009 y la 010. La 005 C3 (Calendar sigue conectado al día siguiente, con Google real) también es manual y sigue abierta.
+- **Problemas:** ninguno.
+
+## 2026-12-10 · Claude Code · docs/022-hecho
+- **Hecho:** cierre tras la promoción #45 a `main` (Vercel en producción en verde). Las specs 016, 017, 020, 021 y 022, fusionadas y con todos sus criterios en verde, pasan a «hecho» en `features.json` y `TASKS.md`; sus pruebas manuales pendientes quedan agrupadas en una tarea de «Pendiente». Se borró la rama `feat/022-landing-rediseno` (local y remota).
+- **Verificación:** solo docs; el hook de pre-commit ejecutó `./scripts/check.sh --rapido`.
+- **Pendiente:** las specs 009, 010 y 018 están fusionadas pero con criterios sin marcar (manuales o de producción): revisarlas con el humano antes de cerrarlas.
+- **Problemas:** quedan worktrees de sesiones anteriores (`student-os-018`, `student-os-flujo`, `student-os-sync`) y ramas locales ya fusionadas; no se tocaron porque no son de esta sesión.
+
 ## 2026-12-08 · Claude Code · feat/022-landing-rediseno
 - **Hecho:** spec 022 (aprobada) y plan. Rediseño completo de la landing a partir del diseño de referencia: paleta propia siempre oscura (`html.landing-theme`, fondo `#0a0b0d`, crema y menta) con titulares en Georgia; Hero con titular animado y el teléfono **«Un día en la app»** (5 momentos en bucle, aviso y ficha flotantes, botón de pausa, se detiene fuera de pantalla o con la pestaña oculta); mosaico de módulos con mini animaciones y capturas siempre oscuras; «Tu semana hoy», que se ordena al bajar; «Para qué sirve» con teléfono fijo; «Para quiénes» en pestañas; la carta «Por qué existe»; y un pie nuevo. Todo aparece al hacer scroll y respeta «reducir movimiento». Al entrar con un ancla (`/#para-quienes`) se salta a la sección. Se borraron (aprobado) `AnimatedGroup`, `DiagnosticComparisonVisual`, `useIsDark` y las capturas `hero-*.jpg`.
 - **Verificación:** `E2E_PORT_OFFSET=2000 ./scripts/check.sh` completo en verde: lint, tipos, 419 unitarias del API, 987 de la web, 68 de `shared`, 171 de integración y 116 E2E (31 min). E2E nuevo `15-landing-rediseno` (9 escenarios) y el 11 adaptado a las capturas oscuras. Revisión con `revisor` (sin subagente): se reforzaron 15f, 15h y 15i. La 15h, más estricta, encontró que la pila de «Tu semana hoy» se salía de la pantalla a 320 px; se corrigió escalando el desorden al margen disponible.

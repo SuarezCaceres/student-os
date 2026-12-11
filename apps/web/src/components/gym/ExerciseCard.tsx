@@ -68,7 +68,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           tabIndex={0}
           onClick={() => onOpenVideo(exercise)}
           onKeyDown={handleKeyDownOnThumb}
-          aria-label={`Ver video explicativo y técnica de ${exercise.name}`}
+          aria-label={`Ver técnica de ${exercise.name} (video explicativo)`}
           title="¡Haz clic para ver el video explicativo y técnica de este ejercicio!"
           className="relative w-full sm:w-36 md:w-40 lg:w-48 h-32 sm:h-24 md:h-24 rounded-xl overflow-hidden shrink-0 border border-[var(--line)] bg-[#07090e] cursor-pointer group/thumb shadow-sm focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-2 transition-transform duration-200 active:scale-[0.98]"
         >
@@ -165,7 +165,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                 key={setIdx}
                 type="button"
                 aria-pressed={isDone}
-                aria-label={`Serie ${setIdx + 1} de ${exercise.name}: ${
+                aria-label={`S${setIdx + 1} · Serie ${setIdx + 1} de ${exercise.name}: ${
                   isDone ? 'completada' : 'pendiente'
                 }`}
                 onClick={() =>
@@ -178,7 +178,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                 }
                 className={`min-w-[48px] min-h-[48px] rounded-xl t-num text-sm font-medium inline-flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none border transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-2 ${
                   isDone
-                    ? 'bg-[var(--ok)] text-[#0a0d14] border-[var(--ok)]'
+                    ? 'bg-[var(--ok)] text-[var(--status-ink)] border-[var(--ok)]'
                     : 'bg-[var(--surface-2)] text-[var(--ink)] border-[var(--line-strong)] hover:border-[var(--action)]'
                 }`}
               >

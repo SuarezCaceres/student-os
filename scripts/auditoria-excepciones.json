@@ -1,0 +1,17 @@
+{
+  "nota": "Avisos altos o críticos aceptados temporalmente (spec 023, C7). Cada excepción es por aviso y paquete, con motivo y caducidad: al caducar, el CI vuelve a fallar. No añadas una sin motivo ni sin fecha.",
+  "excepciones": [
+    {
+      "ghsa": "GHSA-ggr8-5vv4-36mx",
+      "paquete": "deepmerge-ts",
+      "motivo": "Lo trae prisma@6 (CLI) vía @prisma/config. El CLI solo se usa al compilar y en migraciones, no dentro de la API en ejecución. Solo lo corrige Prisma 7 (cambio mayor): tarea «Migrar a Prisma 7» en docs/TASKS.md.",
+      "caduca": "2027-03-31"
+    },
+    {
+      "ghsa": "GHSA-7589-6fvf-x4pw",
+      "paquete": "effect",
+      "motivo": "Lo trae prisma@6 (CLI) vía @prisma/config. El CLI solo se usa al compilar y en migraciones, no dentro de la API en ejecución. Solo lo corrige Prisma 7 (cambio mayor): tarea «Migrar a Prisma 7» en docs/TASKS.md.",
+      "caduca": "2027-03-31"
+    }
+  ]
+}

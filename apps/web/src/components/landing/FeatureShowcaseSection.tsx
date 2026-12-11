@@ -76,7 +76,7 @@ export const FeatureShowcaseSection: React.FC = () => {
                 data-active={i === active ? 'true' : 'false'}
                 className="flex flex-col gap-8 lg:min-h-[70vh] lg:justify-center"
               >
-                <div className={`max-w-md transition-opacity duration-500 motion-reduce:transition-none ${i === active ? 'lg:opacity-100' : 'lg:opacity-40'}`}>
+                <div className={`max-w-md transition-opacity duration-500 motion-reduce:transition-none ${i === active ? 'lg:opacity-100' : 'lg:opacity-80'}`}>
                   <h3 className="font-serif text-3xl font-normal leading-tight text-[var(--l-paper)]">{b.title}</h3>
                   <p className="mt-3 text-pretty text-base leading-relaxed text-[var(--muted)] sm:text-lg">{b.body}</p>
                 </div>

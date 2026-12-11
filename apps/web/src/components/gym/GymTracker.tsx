@@ -768,7 +768,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                aria-label={`${day}${isToday ? ' (Hoy)' : ''}: ${dayStatusLabel}`}
+                aria-label={`${day}${isToday ? ', hoy' : ''}: ${dayStatusLabel}`}
                 onClick={() => {
                   setPinnedMissDay(null);
                   setSelectedDay(day);
@@ -786,6 +786,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
                 {statusIcon}
                 <span className="sm:hidden">{day.slice(0, 3)}</span>
                 <span className="hidden sm:inline">{day}</span>
+                {isToday && ' '}
                 {isToday && (
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[13px] leading-none font-medium ${

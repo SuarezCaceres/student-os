@@ -114,7 +114,7 @@ export const GymProfileCard: React.FC<GymProfileCardProps> = ({
                 className={`inline-flex items-center justify-center text-[13px] h-7 px-2.5 rounded-[var(--r-sm)] select-none transition-colors ${
                   isActive
                     ? 'bg-[var(--surface-2)] text-[var(--ink)] font-semibold border border-[var(--line-strong)]'
-                    : 'text-[var(--muted)] opacity-35 border border-transparent'
+                    : 'text-[var(--muted)] border border-dashed border-[var(--line-strong)]'
                 }`}
                 title={`${day.key}: ${isActive ? 'Entrenamiento programado' : 'Día de descanso'}`}
               >

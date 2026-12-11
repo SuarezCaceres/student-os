@@ -264,7 +264,7 @@
       "id": "016",
       "nombre": "kanban-detalle",
       "spec": "docs/specs/016-kanban-detalle/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "El contrato acepta prioridad urgente y asignados de texto, y una tarea antigua sin asignados sigue valida y no se modifica", "pasa": true },
         { "id": "C2", "descripcion": "El desplegable Prioridad de la tarjeta cambia la prioridad, actualiza la insignia y sincroniza", "pasa": true },
@@ -284,7 +284,7 @@
       "id": "017",
       "nombre": "landing-modulos-popup",
       "spec": "docs/specs/017-landing-modulos-popup/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Justo despues del Hero hay 4 tarjetas (Resumen, Gym, Horario, Quehaceres), cada una con captura, nombre y boton + (unitaria ModulesSection.test, E2E 11a)", "pasa": true },
         { "id": "C2", "descripcion": "El + abre un dialogo modal nombrado con el modulo, con la captura, el titulo, la descripcion y exactamente 3 puntos clave (ModulesSection.test, modulesShowcase.test, E2E 11b)", "pasa": true },
@@ -303,7 +303,7 @@
       "id": "018",
       "nombre": "tarjetas-aprendizaje",
       "spec": "docs/specs/018-tarjetas-aprendizaje/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Con fuentes de varias categorias, la pestana Fuentes muestra una tarjeta por categoria con icono 3D, color y contador (SourcesPanel.test, E2E 12b). REEMPLAZADO por la spec 020: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
         { "id": "C2", "descripcion": "Al pulsar una categoria se ven sus fuentes, el boton Volver y el filtro Todas (SourcesPanel.test). REEMPLAZADO por la spec 020: las tarjetas de categoria se sustituyeron por chips de filtro", "pasa": false },
@@ -344,7 +344,7 @@
       "id": "020",
       "nombre": "aprendizaje-rediseno",
       "spec": "docs/specs/020-aprendizaje-rediseno/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "La semana actual es floor(dias/7)+1 desde la fecha de inicio y se ve igual en la app (semesterWeek.test, useSemesterWeek.test, E2E 13c)", "pasa": true },
         { "id": "C2", "descripcion": "Antes del inicio la semana es 1 y pasadas 18 semanas es 18 (semesterWeek.test)", "pasa": true },
@@ -367,7 +367,7 @@
       "id": "021",
       "nombre": "kanban-rediseno",
       "spec": "docs/specs/021-kanban-rediseno/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Dado el tablero, cuando se abre, entonces hay un selector con las vistas «Por estado», «Lista» y «Compacta», con la actual marcada, y cambiar de vista conserva las tareas y filtros activos.", "pasa": true },
         { "id": "C2", "descripcion": "Dado que se eligió una vista, cuando se recarga la página, entonces se mantiene esa vista.", "pasa": true },
@@ -391,7 +391,7 @@
       "id": "022",
       "nombre": "landing-rediseno",
       "spec": "docs/specs/022-landing-rediseno/spec.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Dado un visitante sin sesión, la landing tiene fondo #0a0b0d y el titular usa Georgia; con el sistema en tema claro se ve igual (oscura).", "pasa": true },
         { "id": "C2", "descripcion": "No existen «Demo», «Crear cuenta» ni «Iniciar sesión»; todo acceso es «Continuar con Google» y abre el mismo modal (E2E 01, 02 y 06 siguen pasando).", "pasa": true },
@@ -409,6 +409,27 @@
         { "id": "C14", "descripcion": "Contraste ≥ 4,5:1 (≥ 3:1 en titulares grandes), foco visible en todo elemento interactivo y sin errores de consola.", "pasa": true },
         { "id": "C15", "descripcion": "El aviso de Calendar no vinculado (spec 009, C9) sigue apareciendo en la landing nueva.", "pasa": true },
         { "id": "C16", "descripcion": "Sin dependencias nuevas, migraciones ni cambios en packages/shared ni en apps/web/src/sync/; la app interna no cambia de aspecto.", "pasa": true }
+      ]
+    },
+    {
+      "id": "023",
+      "nombre": "pruebas-ci-y-calidad",
+      "spec": "docs/specs/023-pruebas-ci-y-calidad/spec.md",
+      "estado": "en_curso",
+      "criterios": [
+        { "id": "C1", "descripcion": "PR a develop: compilación, lint, unitarias, integración del API y control de migraciones en GitHub, en unos 10 min o menos.", "pasa": true },
+        { "id": "C2", "descripcion": "Promoción develop → main: además las 116 E2E completas, sin excluir ninguna, con informe y trazas como artefacto si fallan.", "pasa": true },
+        { "id": "C3", "descripcion": "E2E completas cada noche sobre develop; si fallan se abre o actualiza un issue, que se cierra solo cuando vuelven a pasar.", "pasa": true },
+        { "id": "C4", "descripcion": "La protección de ramas impide fusionar en develop con C1 en rojo y en main con C1, C2, C9 o C10 en rojo.", "pasa": true },
+        { "id": "C5", "descripcion": "Carga con k6 lanzada a mano contra el stack simulado en GitHub: escalones de 10, 25 y 50 usuarios con informe p50/p95/p99 y errores; nunca contra producción.", "pasa": true },
+        { "id": "C6", "descripcion": "Humo tras cada despliegue de producción (y a mano): web y legales 200, /health y /health/ready 200 y ruta protegida sin token 401; solo lecturas y sin secretos.", "pasa": false },
+        { "id": "C7", "descripcion": "Dependabot abre PR semanales agrupados hacia develop (npm y Actions) y el CI falla con vulnerabilidades altas o críticas en dependencias de producción.", "pasa": true },
+        { "id": "C8", "descripcion": "CodeQL analiza el código en cada PR a main y cada semana, con hallazgos en la pestaña Security.", "pasa": true },
+        { "id": "C9", "descripcion": "Lighthouse móvil en la landing: accesibilidad ≥ 95, buenas prácticas ≥ 90, SEO ≥ 90 y rendimiento ≥ umbral del plan.", "pasa": true },
+        { "id": "C10", "descripcion": "axe sin infracciones serias ni críticas en la landing y las pantallas principales, en claro y en oscuro.", "pasa": true },
+        { "id": "C11", "descripcion": "El control de migraciones falla si el esquema de Prisma y las migraciones no coinciden.", "pasa": true },
+        { "id": "C12", "descripcion": "docs/rules/testing.md y docs/stack explican qué corre en cada momento y cómo lanzar y leer la carga.", "pasa": true },
+        { "id": "C13", "descripcion": "Ningún workflow hace push a main ni a develop, ninguno usa secretos de producción y ni la carga ni el humo escriben en producción.", "pasa": true }
       ]
     }
   ]
