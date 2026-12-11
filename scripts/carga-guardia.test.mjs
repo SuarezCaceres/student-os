@@ -16,8 +16,22 @@ test('rechaza producción y cualquier otro host, aunque se parezca a localhost',
     'http://127.0.0.1.nip.io',
     'http://10.0.0.5:3100',
     'http://0.0.0.0:3100',
+    'http://localhost:3100@evil.example',
+    'http://localhost:abc',
+    'http://[::1',
   ]) {
     assert.equal(urlLocalPermitida(url), false, url);
+  }
+});
+
+test('no depende de URL (k6 no la tiene)', () => {
+  const original = globalThis.URL;
+  globalThis.URL = undefined;
+  try {
+    assert.equal(urlLocalPermitida('http://localhost:3100'), true);
+    assert.equal(urlLocalPermitida('https://student-os-api.onrender.com'), false);
+  } finally {
+    globalThis.URL = original;
   }
 });
 
