@@ -5,7 +5,7 @@
 // Tres escalones seguidos de estudiantes simultáneos (10, 25 y 50), cada uno de ESCALON (60 s por defecto). Cada
 // estudiante virtual tiene su propia sesión, sus propios datos sembrados y su propia IP (X-Forwarded-For: la API
 // confía en el primer proxy, como en Render), así que se respeta el límite real de 120 peticiones/minuto por IP.
-// En cada vuelta hace lo que hace la app: un pull incremental con su cursor y un push de un cambio, con una pausa
+// En cada vuelta hace lo que hace la app: un pull incremental con su cursor y un push de 1 a 5 cambios, con una pausa
 // de 1 a 3 s entre vueltas.
 //
 // Uso local (con el arnés levantado):  k6 run -e API_URL=http://localhost:3100 -e CONTROL_URL=http://127.0.0.1:54343 apps/api/test/carga/sync.k6.js
@@ -34,6 +34,8 @@ function segundos(duracion) {
 }
 
 // Un escenario por nivel, uno detrás de otro, para medir cada nivel por separado.
+// Umbrales ajustados con la primera medición en GitHub (2026-12-11, 50 estudiantes: p95 11 ms, p99 80 ms,
+// 0 % de errores): dejan ~15× de margen para la variación entre máquinas y fallan ante una regresión seria.
 const scenarios = {};
 const thresholds = { checks: ['rate>0.99'] };
 let inicio = 0;
@@ -41,9 +43,9 @@ for (const n of NIVELES) {
   const nombre = `u${n}`;
   scenarios[nombre] = { executor: 'constant-vus', vus: n, duration: ESCALON, startTime: `${inicio}s`, gracefulStop: '10s' };
   thresholds[`http_req_failed{scenario:${nombre}}`] = ['rate<0.01'];
-  thresholds[`http_req_duration{scenario:${nombre}}`] = ['p(95)<1000'];
+  thresholds[`http_req_duration{scenario:${nombre}}`] = ['p(95)<250', 'p(99)<500'];
   thresholds[`http_reqs{scenario:${nombre}}`] = ['count>0'];
-  for (const fase of ['pull', 'push']) thresholds[`http_req_duration{scenario:${nombre},fase:${fase}}`] = ['p(95)<1000'];
+  for (const fase of ['pull', 'push']) thresholds[`http_req_duration{scenario:${nombre},fase:${fase}}`] = ['p(95)<250'];
   inicio += segundos(ESCALON) + PAUSA_ENTRE_ESCALONES;
 }
 
@@ -97,8 +99,9 @@ export default function (data) {
   const okPull = check(pull, { 'pull 200': (r) => r.status === 200 });
   if (okPull) cursor = pull.json('cursor');
 
-  const cambio = tarea(i, __ITER % TAREAS_SEMBRADAS, `Editada en la vuelta ${__ITER}`);
-  const push = http.post(`${API}/sync/push`, JSON.stringify({ changes: [cambio] }), {
+  const cuantos = 1 + Math.floor(Math.random() * 5);
+  const changes = Array.from({ length: cuantos }, (_, k) => tarea(i, (__ITER * 5 + k) % TAREAS_SEMBRADAS, `Editada en la vuelta ${__ITER}`));
+  const push = http.post(`${API}/sync/push`, JSON.stringify({ changes }), {
     headers: { ...headers, 'content-type': 'application/json' },
     tags: { name: 'POST /sync/push', fase: 'push' },
   });
