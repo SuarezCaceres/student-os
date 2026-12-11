@@ -419,11 +419,11 @@
       "criterios": [
         { "id": "C1", "descripcion": "PR a develop: compilación, lint, unitarias, integración del API y control de migraciones en GitHub, en unos 10 min o menos.", "pasa": true },
         { "id": "C2", "descripcion": "Promoción develop → main: además las 116 E2E completas, sin excluir ninguna, con informe y trazas como artefacto si fallan.", "pasa": true },
-        { "id": "C3", "descripcion": "E2E completas cada noche sobre develop; si fallan se abre o actualiza un issue, que se cierra solo cuando vuelven a pasar.", "pasa": false },
+        { "id": "C3", "descripcion": "E2E completas cada noche sobre develop; si fallan se abre o actualiza un issue, que se cierra solo cuando vuelven a pasar.", "pasa": true },
         { "id": "C4", "descripcion": "La protección de ramas impide fusionar en develop con C1 en rojo y en main con C1, C2, C9 o C10 en rojo.", "pasa": true },
         { "id": "C5", "descripcion": "Carga con k6 lanzada a mano contra el stack simulado en GitHub: escalones de 10, 25 y 50 usuarios con informe p50/p95/p99 y errores; nunca contra producción.", "pasa": true },
         { "id": "C6", "descripcion": "Humo tras cada despliegue de producción (y a mano): web y legales 200, /health y /health/ready 200 y ruta protegida sin token 401; solo lecturas y sin secretos.", "pasa": false },
-        { "id": "C7", "descripcion": "Dependabot abre PR semanales agrupados hacia develop (npm y Actions) y el CI falla con vulnerabilidades altas o críticas en dependencias de producción.", "pasa": false },
+        { "id": "C7", "descripcion": "Dependabot abre PR semanales agrupados hacia develop (npm y Actions) y el CI falla con vulnerabilidades altas o críticas en dependencias de producción.", "pasa": true },
         { "id": "C8", "descripcion": "CodeQL analiza el código en cada PR a main y cada semana, con hallazgos en la pestaña Security.", "pasa": true },
         { "id": "C9", "descripcion": "Lighthouse móvil en la landing: accesibilidad ≥ 95, buenas prácticas ≥ 90, SEO ≥ 90 y rendimiento ≥ umbral del plan.", "pasa": true },
         { "id": "C10", "descripcion": "axe sin infracciones serias ni críticas en la landing y las pantallas principales, en claro y en oscuro.", "pasa": true },
