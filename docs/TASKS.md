@@ -5,7 +5,7 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
-- [ ] **Spec 023 en revisión** (PR #48 → `develop`): todas las pruebas en GitHub (integración y migraciones en cada PR; E2E en la promoción a `main` y cada noche), prueba de carga con k6, prueba de humo tras desplegar, Dependabot, `npm audit`, CodeQL, Lighthouse y axe. 9 de 13 criterios comprobados. Faltan, **después de fusionar en `develop`**: C3 (lanzar `E2E` a mano con `probar_aviso` + `simular_fallo` y ver el issue; luego sin `simular_fallo` y ver que se cierra), C6 (lanzar `Humo en producción` a mano), C7 (ver el primer PR de Dependabot el lunes) y C4 (protección de ramas, se aplica al abrir el PR).
+- [ ] **Spec 023 en revisión** (PR #48 → `develop`): todas las pruebas en GitHub (integración y migraciones en cada PR; E2E en la promoción a `main` y cada noche), prueba de carga con k6, prueba de humo tras desplegar, Dependabot, `npm audit`, CodeQL, Lighthouse y axe. 10 de 13 criterios comprobados (C4: protección de ramas aplicada el 2026-12-11; el PR #48 quedó bloqueado mientras corría el CI). Faltan, **después de fusionar en `develop`**: C3 (lanzar `E2E` a mano con `probar_aviso` + `simular_fallo` y ver el issue; luego sin `simular_fallo` y ver que se cierra), C6 (lanzar `Humo en producción` a mano) y C7 (ver el primer PR de Dependabot el lunes).
 
 ## Pendiente
 
