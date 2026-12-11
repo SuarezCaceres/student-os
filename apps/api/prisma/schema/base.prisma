@@ -20,7 +20,6 @@ datasource db {
 /// Los modelos de otros modulos referencian a Profile con `userId String` + relacion a Profile.
 model Profile {
   id        String   @id @db.Uuid
-  campoDePrueba023 String? // TEMPORAL: evidencia negativa de C11 (spec 023), se revierte en el commit siguiente
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
