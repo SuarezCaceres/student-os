@@ -29,6 +29,6 @@ description: Úsala cuando haya que escribir, ejecutar, arreglar o revisar prueb
 4. Nunca uses `skip`, ni borres o debilites aserciones, para que pase.
 
 ## Requisitos para darlo por terminado
-- `./scripts/check.sh` pasa completo.
+- `./scripts/check.sh --rapido` pasa en local, las E2E nuevas o modificadas pasan en local y el CI del PR está en verde en GitHub.
 - Cada criterio de aceptación tiene su prueba. Indica cuál en el PR.
 - Ninguna prueba se ha omitido sin justificarlo en `docs/PROGRESS.md`.

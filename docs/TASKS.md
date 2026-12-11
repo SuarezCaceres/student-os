@@ -5,6 +5,7 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
+- [ ] **Spec 023 en revisión** (PR #48 → `develop`): todas las pruebas en GitHub (integración y migraciones en cada PR; E2E en la promoción a `main` y cada noche), prueba de carga con k6, prueba de humo tras desplegar, Dependabot, `npm audit`, CodeQL, Lighthouse y axe. 10 de 13 criterios comprobados (C4: protección de ramas aplicada el 2026-12-11; el PR #48 quedó bloqueado mientras corría el CI). Faltan, **después de fusionar en `develop`**: C3 (lanzar `E2E` a mano con `probar_aviso` + `simular_fallo` y ver el issue; luego sin `simular_fallo` y ver que se cierra), C6 (lanzar `Humo en producción` a mano) y C7 (ver el primer PR de Dependabot el lunes).
 
 ## Pendiente
 
@@ -107,6 +108,9 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 > **Orden de ejecución sugerido:** A3 (producción) y A4 (verificación, que tarda semanas) **en paralelo y cuanto antes**; después A1 y A2, que se pueden desarrollar ya con servicios simulados y se validan al final contra producción.
 
 ### 🟡 Medio
+- [ ] **El aviso de sincronización empuja la página** · al aparecer «Pendiente (n) · Sincronizar ahora» arriba, todo el contenido baja ~18 px (salto de diseño visible y medido en CI, spec 023). Vive junto al motor de sync (zona protegida): **preguntar antes de tocar**. Idea: reservar su alto siempre o mostrarlo superpuesto.
+- [ ] **Rendimiento de la landing en móvil** · Lighthouse 65/100 (FCP 4,3 s, LCP 7,6 s en móvil simulado). El CI exige ≥ 60 (`lighthouserc.json`). Revisar el tamaño del JS inicial, las fuentes y la imagen del Hero; al mejorar, subir el umbral.
+- [ ] **Migrar a Prisma 7** · `prisma@6` (CLI) arrastra dos avisos altos (GHSA-ggr8-5vv4-36mx en `deepmerge-ts` y GHSA-7589-6fvf-x4pw en `effect`) que solo corrige Prisma 7, un cambio mayor. Están como excepción en `scripts/auditoria-excepciones.json` hasta el **2027-03-31**: ese día el CI vuelve a fallar. Merece su propia spec (cliente, `prisma.config.ts` y migraciones).
 
 - [ ] **M8 · Quehaceres (specs 014 y 015), seguimiento:** (1) probar el gesto de deslizar en un móvil real (Safari/iOS, incluido «atrás» desde el borde izquierdo); (2) caso límite de la spec 015 sin implementar: un quehacer **borrado** o que ya no aplica hoy desaparece de «Cumplidos hoy»/«No cumplidos» aunque el contador lo cuente (ver «Notas del cierre» en la spec 015; exige un campo nuevo en `summarizeChoreDay`); (3) cerrar sesión y volver a entrar sin recargar conserva la pestaña anterior; (4) falta una prueba a nivel `App` de que `selectTab` marca `markNavigated`. Los criterios 014 C4, C5 y C9 siguen en `pasa: false` porque la 015 los reemplaza a propósito. El despliegue exige **API antes que la web**.
 - [ ] **M9 · Navegación deslizante (spec 019), seguimiento:** probar en un móvil y una tablet reales (Safari/iOS: desenfoque del cristal, resorte de la píldora, área segura y rotación de la tablet), que no cubren las E2E. El conflicto con la 017 en `TopBar.tsx` se resolvió al llevar `main` a `develop` (rama `chore/sincroniza-main-en-develop`).

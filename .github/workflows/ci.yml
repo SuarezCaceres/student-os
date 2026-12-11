@@ -8,6 +8,10 @@ on:
   pull_request:
     branches: [ main, develop ]
 
+# Solo lectura: ningún job escribe en el repositorio (spec 023, C13).
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -92,3 +96,90 @@ jobs:
           else
             echo "packages/shared no existe todavia; se omite."
           fi
+
+  # --- Spec 023: lo que antes solo corría en el PC con ./scripts/check.sh -------------------------
+  # Los nombres de estos jobs los exige la protección de ramas: si cambias uno, actualiza docs/stack/ci.md
+  # y la protección de develop y main.
+  integracion:
+    name: Integración (API + Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      # `prepare` compila shared y genera el cliente de Prisma.
+      - name: Install dependencies (monorepo root)
+        run: npm ci
+
+      - name: Pruebas de integración (Postgres embebido, Supabase y Google simulados)
+        run: npm run test:e2e -w @student-os/api
+
+  migraciones:
+    name: Migraciones (esquema = migraciones)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      # Base temporal (shadow) donde Prisma reproduce las migraciones para compararlas con el esquema.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: shadow-only
+          POSTGRES_DB: shadow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      - name: Install dependencies (monorepo root)
+        run: npm ci
+
+      # --exit-code: 0 si coinciden, 2 si el esquema tiene cambios sin migración (o al revés).
+      - name: Comparar prisma/schema con prisma/migrations
+        working-directory: apps/api
+        run: |
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema \
+            --shadow-database-url "postgresql://postgres:shadow-only@localhost:5432/shadow" \
+            --exit-code \
+          || { echo "::error::El esquema de Prisma y las migraciones no coinciden. Crea la migración (requiere aprobación) o revierte el cambio del esquema."; exit 1; }
+
+  auditoria:
+    name: Auditoría (dependencias de producción)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Solo usa módulos de Node y el package-lock: no necesita npm ci.
+      - name: Pruebas de los scripts
+        run: npm run test:scripts
+
+      - name: npm audit (altas y críticas, con excepciones justificadas)
+        run: node scripts/auditoria-prod.mjs
+

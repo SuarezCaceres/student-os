@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 # Comandos verificados el 2026-11-23. Deben coincidir con docs/stack/*.md y la tabla de AGENTS.md.
 LINT_CMD="npm run lint"
 TYPECHECK_CMD="npm run typecheck -w @student-os/shared && npm run typecheck -w @student-os/api && npm exec -w @student-os/web -- tsc -b"
-TEST_UNIT_CMD="npm test"
+TEST_UNIT_CMD="npm test && npm run test:scripts"
 TEST_INT_CMD="npm run test:e2e -w @student-os/api"      # API contra Postgres embebido (embedded-postgres)
 TEST_E2E_CMD="npm run test:e2e -w @student-os/web"      # Playwright contra Supabase/Google simulados (~2 min)
 # ──────────────────────────────────────────────────────────────────────────

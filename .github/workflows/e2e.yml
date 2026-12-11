@@ -1,0 +1,189 @@
+# E2E completas con Playwright (spec 023, C2 y C3).
+#
+# Cuándo corre (ADR 0010):
+#   - En el PR de promoción develop → main (obligatorio para fusionar).
+#   - Cada noche sobre develop (la rama por defecto): si falla, abre o comenta un issue «e2e-nocturna»; si vuelve a
+#     pasar, lo cierra.
+#   - A mano (Actions → E2E → Run workflow), con opciones para probar el aviso.
+# No corre en cada PR a develop: allí bastan unitarias, integración y migraciones (ci.yml).
+#
+# Cada máquina (shard) levanta su propio stack simulado (Postgres embebido, Supabase y Google falsos, API y Vite)
+# y ejecuta una parte de los archivos. Cada archivo E2E usa sus propios usuarios, así que no se pisan.
+name: E2E
+
+on:
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # 06:00 UTC = 01:00 en Perú.
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      probar_aviso:
+        description: 'Ejecutar también el aviso nocturno (abrir o cerrar el issue), como si fuera la ejecución programada'
+        type: boolean
+        default: false
+      simular_fallo:
+        description: 'Marcar el resultado como fallido tras las pruebas (solo para probar el aviso)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E shard ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2, 3, 4 ]
+    env:
+      CI: 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      - name: Install dependencies (monorepo root)
+        run: npm ci
+
+      # Las pruebas usan el Chrome del sistema (channel: 'chrome'), que ya viene en ubuntu-latest.
+      - name: Chrome disponible
+        run: google-chrome --version
+
+      - name: Playwright (shard ${{ matrix.shard }}/4)
+        working-directory: apps/web
+        run: npx playwright test --shard=${{ matrix.shard }}/4
+
+      - name: Subir informe parcial
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: apps/web/blob-report
+          retention-days: 7
+
+      - name: Subir trazas y registro del stack (si falló)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: fallos-shard-${{ matrix.shard }}
+          path: |
+            apps/web/e2e/.results
+            apps/web/e2e/.run/stack.log
+          # Las carpetas empiezan por punto: sin esto upload-artifact las omite.
+          include-hidden-files: true
+          retention-days: 7
+
+  # Check exigible para fusionar en main: solo pasa si pasaron los 4 shards.
+  informe:
+    name: E2E (completas)
+    needs: e2e
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      - name: Install dependencies (monorepo root)
+        run: npm ci --ignore-scripts
+
+      - name: Descargar informes parciales
+        uses: actions/download-artifact@v4
+        with:
+          path: apps/web/all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      - name: Unir informes
+        working-directory: apps/web
+        run: npx playwright merge-reports --reporter html,list ./all-blob-reports
+
+      - name: Subir informe HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-e2e
+          path: apps/web/playwright-report
+          retention-days: 14
+
+      - name: Resultado
+        env:
+          RESULTADO: ${{ needs.e2e.result }}
+          SIMULAR_FALLO: ${{ inputs.simular_fallo }}
+        run: |
+          if [ "$SIMULAR_FALLO" = "true" ]; then
+            echo "::warning::Fallo simulado a petición (simular_fallo) para probar el aviso nocturno."
+            exit 1
+          fi
+          if [ "$RESULTADO" != "success" ]; then
+            echo "::error::Alguna parte de las E2E falló ($RESULTADO). Revisa el informe «informe-e2e» y las trazas «fallos-shard-*»."
+            exit 1
+          fi
+          echo "Las E2E completas pasaron en los 4 shards."
+
+  aviso:
+    name: Aviso nocturno
+    needs: informe
+    if: ${{ always() && (github.event_name == 'schedule' || inputs.probar_aviso) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULTADO: ${{ needs.informe.result }}
+      EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RAMA: ${{ github.ref_name }}
+    steps:
+      - name: Abrir, comentar o cerrar el issue
+        run: |
+          set -euo pipefail
+          ETIQUETA="e2e-nocturna"
+          gh label create "$ETIQUETA" --color B60205 --description "La E2E nocturna sobre develop falló" 2>/dev/null || true
+          ABIERTO=$(gh issue list --label "$ETIQUETA" --state open --json number --jq '.[0].number // empty')
+          HOY=$(date -u +%F)
+          # Una ejecución cancelada (p. ej. sustituida por otra sobre la misma rama) no dice nada de las pruebas.
+          if [ "$RESULTADO" != "success" ] && [ "$RESULTADO" != "failure" ]; then
+            echo "Resultado «$RESULTADO»: no se abre ni se cierra ningún issue."
+            exit 0
+          fi
+          if [ "$RESULTADO" = "success" ]; then
+            if [ -n "$ABIERTO" ]; then
+              gh issue close "$ABIERTO" --comment "✔ La E2E de $HOY sobre \`$RAMA\` volvió a pasar: $EJECUCION"
+              echo "Issue #$ABIERTO cerrado."
+            else
+              echo "Todo en verde y sin issue abierto."
+            fi
+          elif [ -n "$ABIERTO" ]; then
+            gh issue comment "$ABIERTO" --body "✘ Vuelve a fallar el $HOY sobre \`$RAMA\`: $EJECUCION"
+            echo "Comentado el issue #$ABIERTO."
+          else
+            gh issue create --label "$ETIQUETA" --title "E2E nocturna en rojo sobre $RAMA" --body "$(printf '%s\n' \
+              "La E2E completa del $HOY sobre \`$RAMA\` falló: $EJECUCION" \
+              "" \
+              "- Informe HTML: artefacto **informe-e2e** de la ejecución." \
+              "- Trazas y registro del stack: artefactos **fallos-shard-***." \
+              "" \
+              "Este issue se cierra solo cuando una ejecución nocturna vuelva a pasar.")"
+            echo "Issue creado."
+          fi

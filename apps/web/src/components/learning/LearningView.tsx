@@ -181,7 +181,7 @@ export const LearningView: React.FC<LearningViewProps> = ({
                   : 't-btn-secondary text-[var(--muted)] hover:text-[var(--ink)]'
             }`}
             title="Guardar y consolidar semana (Atajo: Ctrl + S)"
-            aria-label={`Guardar reflexiones de la semana ${selectedWeek}`}
+            aria-label={`${isSavedRecently ? '¡Guardado!' : hasUnsavedChanges ? `Guardar semana ${selectedWeek}` : `Semana ${selectedWeek} al día`} · Guardar reflexiones de la semana ${selectedWeek}`}
           >
             {isSavedRecently ? (
               <>

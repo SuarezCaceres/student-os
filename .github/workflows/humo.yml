@@ -1,0 +1,38 @@
+# Prueba de humo tras cada despliegue de producción (spec 023, C6). Solo lectura: peticiones GET sin
+# credenciales a la web, sus páginas legales y la API (salud, base de datos, ruta protegida y CORS).
+# Vercel no crea «deployments» en GitHub, solo el estado «Vercel» del commit: se escucha ese estado y se
+# filtra a los commits de main. También se puede lanzar a mano. Las URL son variables públicas del repo.
+name: Humo en producción
+
+on:
+  status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  humo:
+    name: Humo en producción
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success' &&
+       contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Verificar producción (solo lectura)
+        env:
+          API_URL: ${{ vars.PROD_API_URL }}
+          WEB_URL: ${{ vars.PROD_WEB_URL }}
+          # El plan gratuito de Render tarda en despertar.
+          VERIFICAR_TIMEOUT_MS: '90000'
+        run: node scripts/verificar-produccion.mjs

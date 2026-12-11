@@ -1,0 +1,49 @@
+# Lighthouse sobre la landing (spec 023, C9): rendimiento, accesibilidad, buenas prácticas y SEO en móvil.
+# Corre en el PR de promoción develop → main y a mano. Mide la build de producción servida en local con
+# `vite preview` (sin nube: no hay secretos ni se toca producción). Umbrales en lighthouserc.json.
+name: Calidad (Lighthouse)
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calidad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse (landing, móvil)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies (monorepo root)
+        run: npm ci
+
+      - name: Build de la web (producción, sin nube)
+        run: npm run build -w apps/web
+
+      - name: Lighthouse (3 ejecuciones, mediana)
+        run: npx -y @lhci/cli@0.15 autorun
+
+      - name: Subir informes de Lighthouse
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-lighthouse
+          path: lighthouse-informe/
+          retention-days: 14
+          if-no-files-found: ignore

@@ -28,7 +28,7 @@
   --surface-2: #f1f3f6;
   --ink: #111318;
   --muted: #5d6470;
-  --action: #1a4be0;
+  --action: #1846d4;
   --action-ink: #ffffff;
   --line: rgba(17, 19, 24, 0.10);
   --line-strong: rgba(17, 19, 24, 0.20);
@@ -42,12 +42,12 @@
   --color-text-main: var(--ink);
   --color-text-dim: var(--muted);
 
-  /* Functional status tokens (WCAG AA >= 4.5:1 contrast on white) */
-  --ok: #0a8459;
-  --warn: #b45309;
-  --danger: #dc2626;
-  --danger-ink: #ffffff; /* texto sobre relleno --danger: 4,8:1 */
-  --gym: #c2410c;
+  /* Tokens de estado: >= 4,5:1 sobre blanco y también sobre su propio tinte del 14-16 % (axe, spec 023 C10) */
+  --ok: #066a45;
+  --warn: #9a4507;
+  --danger: #be1c1c;
+  --danger-ink: #ffffff; /* texto sobre relleno --danger: 6,2:1 */
+  --gym: #a8380a;
 
   /* Radii (data-radius="soft") */
   --r-lg: 20px;

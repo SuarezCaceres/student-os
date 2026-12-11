@@ -850,7 +850,7 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
                               onToggleGymSet(todayRoutine.id, ex.id, sIdx);
                             }}
                             aria-pressed={isDone}
-                            aria-label={`${ex.name}, serie ${sIdx + 1}`}
+                            aria-label={`S${sIdx + 1} · ${ex.name}, serie ${sIdx + 1}`}
                             className={`min-w-[44px] min-h-[44px] px-2.5 rounded-[10px] t-num text-[13px] font-medium border inline-flex items-center justify-center cursor-pointer select-none transition-colors duration-[150ms] focus-visible:outline-2 focus-visible:outline-[var(--action)] ${
                               isDone
                                 ? 'bg-[color-mix(in_oklab,var(--ok)_16%,transparent)] border-[color-mix(in_oklab,var(--ok)_40%,transparent)] text-[var(--ok)]'

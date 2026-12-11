@@ -18,7 +18,7 @@ Decisión del humano (2026-12-06). El porqué está en el ADR `docs/decisions/00
 - **CI:** `ci.yml` se ejecuta en cada PR hacia `develop` o `main` y en cada commit que llega a ellas. Ningún workflow hace push al repositorio.
 - **PR apilados:** prohibidos. Si una rama depende de otra todavía sin fusionar, espera a que la primera llegue a `develop` y rebasa la segunda sobre `origin/develop`.
 - **Título de la promoción:** `merge: promueve develop a main` (el tipo `merge` es de la skill `github-workflow-standards`). Fusiónala con «Create a merge commit».
-- **Hotfix:** también se pasa `./scripts/check.sh` completo antes de abrir el PR a `main`.
+- **Hotfix:** su PR va a `main`, así que GitHub ejecuta también las E2E y Lighthouse; no se fusiona hasta que estén en verde.
 - **Varias sesiones en la misma carpeta:** usa un worktree aparte (`git worktree add -b <rama> ../student-os-<rama> origin/develop`).
 
 ## Git

@@ -1,0 +1,29 @@
+# Actualizaciones de dependencias (spec 023, C7). Abre PR semanales hacia develop, nunca hacia main.
+# Menores y parches van agrupados en un solo PR; cada cambio mayor llega en su propio PR para revisarlo aparte.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      menores-y-parches:
+        update-types: [ minor, patch ]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      acciones:
+        patterns: [ "*" ]

@@ -67,8 +67,23 @@ const apiRota: Manejador = (req, res) => {
   return json(res, 404, {}, cors);
 };
 
-const webSana: Manejador = (_req, res) => {
-  res.writeHead(200, { 'content-type': 'text/html' });
+const LEGALES: Record<string, string> = {
+  '/legal/privacidad.html': '<!doctype html><title>Política de privacidad · StudentOS</title>',
+  '/legal/terminos.html': '<!doctype html><title>Términos de uso · StudentOS</title>',
+};
+
+const webSana: Manejador = (req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  res.end(LEGALES[req.url ?? ''] ?? '<!doctype html><title>StudentOS</title>');
+};
+
+/** Web sin páginas legales: la app responde a cualquier ruta (como un fallback de SPA) o falta un archivo. */
+const webSinLegales: Manejador = (req, res) => {
+  if (req.url === '/legal/terminos.html') {
+    res.writeHead(404);
+    return res.end();
+  }
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   res.end('<!doctype html><title>StudentOS</title>');
 };
 
@@ -89,14 +104,14 @@ describe('scripts/verificar-produccion.mjs', () => {
     await Promise.all(abiertos.splice(0).map((s) => s.close()));
   });
 
-  it('con un despliegue sano marca las cinco comprobaciones con ✔ y sale con 0', async () => {
+  it('con un despliegue sano marca las siete comprobaciones con ✔ y sale con 0', async () => {
     const api = await levantar(apiSana);
     const web = await levantar(webSana);
 
     const { code, stdout } = await ejecutarVerificacion(['--api', api.url, '--web', web.url]);
 
     expect(code).toBe(0);
-    expect(stdout.match(/^✔ /gm)).toHaveLength(6); // 5 comprobaciones + resumen
+    expect(stdout.match(/^✔ /gm)).toHaveLength(8); // 7 comprobaciones + resumen
     expect(stdout).not.toContain('✘');
     expect(stdout).toContain('✔ Todo pasa.');
   });
@@ -135,9 +150,23 @@ describe('scripts/verificar-produccion.mjs', () => {
     expect(stdout).toMatch(/^✘ GET \/profile sin token responde 401: respondió 200$/m);
     expect(stdout).toMatch(/^✘ CORS no autoriza un origen no listado: devolvió Access-Control-Allow-Origin/m);
     expect(stdout).toMatch(/^✘ La web responde 200: respondió 502$/m);
-    expect(stdout).toContain('✘ 4 comprobación(es) fallaron.');
+    expect(stdout).toMatch(/^✘ GET \/legal\/privacidad\.html responde 200 con su título: respondió 502$/m);
+    expect(stdout).toContain('✘ 6 comprobación(es) fallaron.');
     // No vuelca el cuerpo de las respuestas.
     expect(stdout).not.toContain('filtrado');
+  });
+
+  it('falla si una página legal falta o si la ruta devuelve la app en lugar de la página', async () => {
+    const api = await levantar(apiSana);
+    const web = await levantar(webSinLegales);
+
+    const { code, stdout } = await ejecutarVerificacion(['--api', api.url, '--web', web.url]);
+
+    expect(code).toBe(1);
+    expect(stdout).toMatch(/^✔ La web responde 200$/m);
+    expect(stdout).toMatch(/^✘ GET \/legal\/privacidad\.html responde 200 con su título: no es la página «Política de privacidad»$/m);
+    expect(stdout).toMatch(/^✘ GET \/legal\/terminos\.html responde 200 con su título: respondió 404$/m);
+    expect(web.peticiones.map((p) => p.url)).toEqual(['/', '/legal/privacidad.html', '/legal/terminos.html']);
   });
 
   it('si la API no responde lo dice en español y falla', async () => {

@@ -39,7 +39,7 @@ export const KanbanQuickAdd: React.FC<{
       />
       <button
         type="submit"
-        aria-label={`Guardar tarea en ${label}`}
+        aria-label={`Añadir tarea en ${label}`}
         className={`inline-flex ${dense ? 'w-12 min-h-[44px] shrink-0' : 'w-full min-h-[48px]'} items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-[var(--status-ink)] cursor-pointer transition-[filter,transform] hover:brightness-110 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`}
         style={{ backgroundColor: statusColor(status) }}
       >

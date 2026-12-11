@@ -1,0 +1,79 @@
+# Prueba de carga del sync con k6 (spec 023, C5). Solo a mano: Actions → «Carga» → Run workflow.
+# Levanta en la propia máquina de GitHub el stack de pruebas (API real + Postgres embebido + Supabase y Google
+# falsos), lanza 10, 25 y 50 estudiantes simultáneos y lo apaga. Nunca toca producción: el script aborta si la
+# URL no es localhost. Deja el informe (p50/p95/p99 y errores por nivel) en el resumen del job y como artefacto.
+name: Carga
+
+on:
+  workflow_dispatch:
+    inputs:
+      escalon:
+        description: 'Duración de cada escalón (10, 25 y 50 estudiantes), p. ej. 60s o 2m'
+        required: false
+        default: '60s'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carga-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  carga:
+    name: Carga (k6, 10/25/50 estudiantes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ESCALON: ${{ inputs.escalon || '60s' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies (monorepo root)
+        run: npm ci
+
+      - name: Levantar el stack de pruebas (API real, sin secretos)
+        run: |
+          mkdir -p carga-informe
+          nohup node apps/api/test/e2e-harness/stack.mjs > carga-informe/stack.log 2>&1 &
+          for i in $(seq 1 120); do
+            if curl -sf http://127.0.0.1:54343/ready > /dev/null; then echo "Stack listo"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::El stack no arrancó en 10 minutos"; tail -50 carga-informe/stack.log; exit 1
+
+      - name: Instalar k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Prueba de carga
+        working-directory: carga-informe
+        run: >-
+          k6 run
+          -e API_URL=http://localhost:3100
+          -e CONTROL_URL=http://127.0.0.1:54343
+          -e ESCALON="$ESCALON"
+          ../apps/api/test/carga/sync.k6.js
+
+      - name: Resumen en el job
+        if: always()
+        run: cat carga-informe/resumen-carga.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Sin resumen (k6 no llegó a terminar)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apagar el stack
+        if: always()
+        run: curl -sf -X POST http://127.0.0.1:54343/shutdown || true
+
+      - name: Subir el informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-carga
+          path: carga-informe/
+          retention-days: 14
+          if-no-files-found: ignore

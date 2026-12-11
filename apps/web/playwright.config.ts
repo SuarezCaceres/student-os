@@ -13,10 +13,16 @@ export default defineConfig({
   // Un solo worker y en orden: todos los escenarios comparten un unico stack/base de datos.
   fullyParallel: false,
   workers: 1,
+  // Sin reintentos tampoco en el CI: un reintento escondería las pruebas intermitentes (spec 023).
   retries: 0,
+  // En el CI un `test.only` olvidado haría pasar la suite ejecutando una sola prueba.
+  forbidOnly: !!process.env.CI,
   timeout: 180_000,
   expect: { timeout: 15_000 },
-  reporter: [['list'], ['json', { outputFile: '../../docs/qa/artifacts/results.json' }]],
+  // En el CI cada máquina (--shard=i/4) deja un informe `blob` que el workflow une en uno HTML (e2e.yml).
+  reporter: process.env.CI
+    ? [['list'], ['blob'], ['json', { outputFile: '../../docs/qa/artifacts/results.json' }]]
+    : [['list'], ['json', { outputFile: '../../docs/qa/artifacts/results.json' }]],
   globalSetup: './e2e/global-setup.ts',
   use: {
     channel: (process.env.E2E_CHANNEL as 'chrome' | 'msedge' | undefined) ?? 'chrome',

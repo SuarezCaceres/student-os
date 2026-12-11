@@ -113,7 +113,10 @@ describe('Cuenta publica: exportar y borrar (e2e sobre Postgres real)', () => {
     it('scripts/verificar-produccion.mjs pasa contra esta API real (y una web falsa que responde 200)', async () => {
       await app.listen(0, '127.0.0.1');
       const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
-      const web = createServer((_req, res) => res.writeHead(200).end('<!doctype html>'));
+      // Web falsa que sirve las dos páginas legales reales (apps/web/public/legal) y la app en la raíz.
+      const legal = (archivo: string) => readFileSync(join(__dirname, '..', '..', 'web', 'public', 'legal', archivo), 'utf8');
+      const paginas: Record<string, string> = { '/legal/privacidad.html': legal('privacidad.html'), '/legal/terminos.html': legal('terminos.html') };
+      const web = createServer((req, res) => res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(paginas[req.url ?? ''] ?? '<!doctype html>'));
       await new Promise<void>((resolve) => web.listen(0, '127.0.0.1', resolve));
       try {
         const webUrl = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
