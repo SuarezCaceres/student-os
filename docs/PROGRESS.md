@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-11 · Claude Code · docs/023-hecho
+- **Hecho:** promoción `develop → main` (PR #57, fusionada por el humano) con los checks obligatorios nuevos en verde: E2E 119/119 en 4 máquinas, Lighthouse y CodeQL. Tras el despliegue de Vercel en `main`, «Humo en producción» se lanzó solo y pasó 7/7 (run 48824869455): C6 cumplido y spec 023 cerrada (13/13).
+- **Verificación:** `./scripts/check.sh --rapido` en el hook del commit (solo documentación).
+- **Pendiente:** decidir los PR mayores de Dependabot (#51 a #54) y revisar el de GitHub Actions (rama `acciones`).
+- **Problemas:** ninguno.
+
 ## 2026-12-11 · Claude Code · docs/023-cierre
 - **Hecho:** validaciones de la spec 023 después de fusionar el PR #48. C3: `E2E` a mano con `probar_aviso` + `simular_fallo` abrió el issue #55 (run 48736111128) y la siguiente, sin fallo simulado, lo cerró sola (run 48736935753). C6: `Humo en producción` a mano, 7/7 (run 48736115310); las ejecuciones por `status` de las vistas previas de `develop` se omiten como se diseñó. C7: Dependabot abrió los PR #50 a #54 hacia `develop`.
 - **Verificación:** `./scripts/check.sh --rapido` en el hook del commit (solo documentación).
