@@ -5,7 +5,7 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
-- [ ] **Spec 023 en `develop`** (PR #48 fusionado; falta la promoción a `main`): todas las pruebas en GitHub (integración y migraciones en cada PR; E2E en la promoción a `main` y cada noche), prueba de carga con k6, prueba de humo tras desplegar, Dependabot, `npm audit`, CodeQL, Lighthouse y axe. 12 de 13 criterios comprobados. C3: el fallo simulado abrió el issue #55 y la ejecución siguiente en verde lo cerró sola. C7: Dependabot abrió sus primeros PR (#50 a #54) hacia `develop`. C6: el humo lanzado a mano pasó 7/7 contra producción; **falta ver que se lance solo** tras el despliegue de la promoción a `main`.
+- [x] **Spec 023 hecha** (PR #48 → `develop`, promovida en #57): todas las pruebas en GitHub, carga con k6, humo tras desplegar, Dependabot, `npm audit`, CodeQL, Lighthouse y axe. 13 de 13 criterios: C6 se cerró al lanzarse solo el humo tras el despliegue de `main` (run 48824869455, 7/7).
 
 ## Pendiente
 
