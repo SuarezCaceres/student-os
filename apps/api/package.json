@@ -53,6 +53,6 @@
     "prisma": "^6.19.0",
     "supertest": "^7.1.0",
     "ts-jest": "^29.2.0",
-    "typescript": "^5.9.0"
+    "typescript": "^7.0.2"
   }
 }
