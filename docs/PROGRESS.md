@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-11 · Claude Code · test/arnes-vite-bypass-lock
+- **Hecho:** revisión de los PR de Dependabot con E2E completas lanzadas a mano sobre sus ramas. #49 (Actions) pasó. #50 (menores y parches) falló en 3 de 8 máquinas: Vite 8.4.1 añadió un bloqueo («Found another Vite dev process for this project») y el arnés arranca dos servidores de Vite. Arreglo: `apps/api/test/e2e-harness/vite-bloqueo.mjs` añade `--bypass-lock` solo con Vite ≥ 8.4 (8.3.8 rechaza la opción), con prueba en `scripts/arnes-vite-bloqueo.test.mjs`. `e2e.yml` guarda ahora todos los registros de `.run/` al fallar (antes solo `stack.log`, sin la causa).
+- **Verificación:** hook `check --rapido` en verde; E2E 01 y 02 en local con Vite 8.3.8 (8/8); con Vite 8.4.1 en GitHub, rama temporal `ci/diagnostico-pr50`, E2E completas 4/4 máquinas (run 48927868845).
+- **Pendiente:** fusionar este PR; luego pedir a Dependabot que rebase el #50 y fusionarlo. Decidir #51 y #53 (mayores en verde) y dejar #52 y #54 para tareas propias.
+- **Problemas:** el hook falló una vez en la copia temporal con `E2E_PORT_OFFSET=3000` (Postgres embebido no arrancó: rango de puertos reservado de Windows); con 2000 pasa.
+
 ## 2026-12-11 · Claude Code · docs/023-hecho
 - **Hecho:** promoción `develop → main` (PR #57, fusionada por el humano) con los checks obligatorios nuevos en verde: E2E 119/119 en 4 máquinas, Lighthouse y CodeQL. Tras el despliegue de Vercel en `main`, «Humo en producción» se lanzó solo y pasó 7/7 (run 48824869455): C6 cumplido y spec 023 cerrada (13/13).
 - **Verificación:** `./scripts/check.sh --rapido` en el hook del commit (solo documentación).
