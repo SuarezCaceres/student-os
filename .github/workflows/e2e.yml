@@ -75,14 +75,14 @@ jobs:
           path: apps/web/blob-report
           retention-days: 7
 
-      - name: Subir trazas y registro del stack (si falló)
+      - name: Subir trazas y registros del stack (si falló)
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: fallos-shard-${{ matrix.shard }}
           path: |
             apps/web/e2e/.results
-            apps/web/e2e/.run/stack.log
+            apps/web/e2e/.run/*.log
           # Las carpetas empiezan por punto: sin esto upload-artifact las omite.
           include-hidden-files: true
           retention-days: 7

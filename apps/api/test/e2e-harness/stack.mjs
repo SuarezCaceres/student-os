@@ -23,6 +23,7 @@ import { dirname, join } from 'node:path';
 import EmbeddedPostgres from 'embedded-postgres';
 import { startFakeGoogle, FAKE_CLIENT_ID, FAKE_CLIENT_SECRET } from './fake-google.mjs';
 import { startFakeSupabase, uuidForUser } from './fake-supabase.mjs';
+import { argsBloqueoVite } from './vite-bloqueo.mjs';
 import { API_ROOT, DATABASE_URL, PG_DATABASE, PG_PASSWORD, PORTS, REPO_ROOT, RUN_DIR, WEB_ROOT } from './config.mjs';
 
 const args = new Set(process.argv.slice(2));
@@ -224,9 +225,11 @@ try {
   log(`API real lista en :${PORTS.api}`);
 
   // 5. Web real (Vite). Dos servidores: con nube (PORTS.web) y SIN variables (PORTS.webNoCloud).
-  const viteBin = join(dirname(requireWeb.resolve('vite/package.json')), 'bin', 'vite.js');
+  const vitePkg = requireWeb.resolve('vite/package.json');
+  const viteBin = join(dirname(vitePkg), 'bin', 'vite.js');
+  const viteExtra = argsBloqueoVite(requireWeb(vitePkg).version);
   const webEnvBase = { ...process.env, BROWSER: 'none' };
-  spawnLogged('web', process.execPath, [viteBin, '--port', String(PORTS.web), '--strictPort', '--host', 'localhost'], {
+  spawnLogged('web', process.execPath, [viteBin, '--port', String(PORTS.web), '--strictPort', '--host', 'localhost', ...viteExtra], {
     cwd: WEB_ROOT,
     env: {
       ...webEnvBase,
@@ -235,7 +238,7 @@ try {
       VITE_API_URL: `http://localhost:${PORTS.api}`,
     },
   });
-  spawnLogged('web-nocloud', process.execPath, [viteBin, '--port', String(PORTS.webNoCloud), '--strictPort', '--host', 'localhost'], {
+  spawnLogged('web-nocloud', process.execPath, [viteBin, '--port', String(PORTS.webNoCloud), '--strictPort', '--host', 'localhost', ...viteExtra], {
     cwd: WEB_ROOT,
     // Vacias a proposito: process.env gana sobre cualquier .env* de la raiz del repo.
     env: { ...webEnvBase, VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_API_URL: '', VITE_GOOGLE_CLIENT_ID: '' },
