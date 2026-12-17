@@ -11,7 +11,14 @@ import { DATABASE_URL, PORTS } from '../../../api/test/e2e-harness/config.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..', '..', '..', '..');
-export const EVIDENCE_DIR = join(REPO_ROOT, 'docs', 'qa', 'evidence');
+/**
+ * Carpeta de las capturas de `evidence()`. Por defecto, una ignorada por git (Playwright la vacia al empezar cada
+ * ejecucion); con `E2E_EVIDENCIA=1`, las imagenes versionadas de docs/qa/evidence.
+ */
+export const EVIDENCE_DIR =
+  process.env.E2E_EVIDENCIA === '1'
+    ? join(REPO_ROOT, 'docs', 'qa', 'evidence')
+    : join(REPO_ROOT, 'apps', 'web', 'e2e', '.results', 'evidencia');
 
 // Una sola fuente de verdad para los puertos: la comparte el arnes (stack.mjs). Ya incluyen E2E_PORT_OFFSET
 // (ver apps/api/test/ports.cjs), asi que varias sesiones pueden correr la suite a la vez con desplazamientos distintos.
@@ -173,7 +180,7 @@ export function relevantConsoleErrors(tap: PageTap, ignore: RegExp[] = []): stri
 // Evidencia y utilidades de UI
 // ---------------------------------------------------------------------------------------------
 
-/** Captura ligera (JPEG) en docs/qa/evidence/<nombre>.jpg. */
+/** Captura ligera (JPEG) en EVIDENCE_DIR/<nombre>.jpg. */
 export async function evidence(page: Page, name: string): Promise<string> {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
   const path = join(EVIDENCE_DIR, `${name}.jpg`);

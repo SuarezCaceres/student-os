@@ -30,8 +30,9 @@ actualizar la protección de ramas con el nombre nuevo, o el PR se quedará espe
   producción salvo las excepciones de `scripts/auditoria-excepciones.json`. Cada excepción lleva motivo y fecha de
   caducidad; al caducar, el CI vuelve a fallar. Hoy solo están las dos de la cadena de `prisma` (tarea «Migrar a Prisma 7»).
 - **E2E:** cuatro máquinas en paralelo. El artefacto `informe-e2e` es el informe HTML unido; si una parte falla,
-  `fallos-shard-N` trae las capturas, las trazas y el log del stack. No hay reintentos: una prueba que falla a veces se
-  investiga (ver «Pruebas inestables» en `docs/rules/testing.md`).
+  `fallos-shard-N` trae las capturas (las del fallo y, en `evidencia/`, las de `evidence()`), las trazas y el log del
+  stack. No hay reintentos: una prueba que falla a veces se investiga (ver «Pruebas inestables» en
+  `docs/rules/testing.md`).
 - **Aviso nocturno:** si la E2E de la noche falla, abre (o comenta) un issue con la etiqueta `e2e-nocturna`; cuando vuelve
   a pasar, lo cierra solo. Se puede probar a mano con *Run workflow* y las casillas `probar_aviso` y `simular_fallo`.
 - **Lighthouse:** compila la web, la sirve con `vite preview` (sin nube) y la mide tres veces en móvil. Umbrales en
