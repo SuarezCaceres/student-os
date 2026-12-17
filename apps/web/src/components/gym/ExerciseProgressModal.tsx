@@ -8,7 +8,6 @@ import {
   Award,
   Dumbbell,
   ArrowUpRight,
-  Sparkles,
 } from 'lucide-react';
 import type { GymExercise, ExerciseHistoryEntry } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';

@@ -8,7 +8,6 @@ import {
   Play,
   ArrowUpRight,
   Video,
-  Dumbbell,
 } from 'lucide-react';
 import type { GymExercise } from '../../types';
 import { getExerciseMedia } from '../../data/exerciseMediaCatalog';
