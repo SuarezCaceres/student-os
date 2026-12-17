@@ -24,6 +24,7 @@ import EmbeddedPostgres from 'embedded-postgres';
 import { startFakeGoogle, FAKE_CLIENT_ID, FAKE_CLIENT_SECRET } from './fake-google.mjs';
 import { startFakeSupabase, uuidForUser } from './fake-supabase.mjs';
 import { argsBloqueoVite } from './vite-bloqueo.mjs';
+import { crearPostgres } from '../helpers/postgres-embebido.mjs';
 import { API_ROOT, DATABASE_URL, PG_DATABASE, PG_PASSWORD, PORTS, REPO_ROOT, RUN_DIR, WEB_ROOT } from './config.mjs';
 
 const args = new Set(process.argv.slice(2));
@@ -136,7 +137,7 @@ async function shutdown(code = 0) {
   }
   if (pg) {
     try {
-      await pg.stop();
+      await pg.detener();
     } catch {
       // ya detenido
     }
@@ -166,19 +167,8 @@ try {
 
   // 1. Postgres embebido
   pgDir = mkdtempSync(join(tmpdir(), 'student-os-e2e-pg-'));
-  pg = new EmbeddedPostgres({
-    databaseDir: pgDir,
-    user: 'postgres',
-    password: PG_PASSWORD,
-    port: PORTS.pg,
-    persistent: false,
-    initdbFlags: ['--encoding=UTF8', '--locale=C'],
-    onLog: () => {},
-    onError: () => {},
-  });
-  await pg.initialise();
-  await pg.start();
-  await pg.createDatabase(PG_DATABASE);
+  pg = crearPostgres(EmbeddedPostgres, { databaseDir: pgDir, password: PG_PASSWORD, port: PORTS.pg });
+  await pg.arrancar(PG_DATABASE);
   log(`Postgres embebido listo en :${PORTS.pg} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 
   // 2. Esquema (prisma db push en un schema privado; nunca migraciones)
