@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useInsertionEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -39,12 +39,20 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  // Quien abrió la ventana se guarda aquí y no en un `useEffect`: para entonces un campo con `autoFocus` ya se llevó el foco.
+  useInsertionEffect(() => {
+    if (isOpen) previousFocusRef.current = document.activeElement as HTMLElement;
+  }, [isOpen]);
+
+  // Por referencia: si dependiera de `onClose`, cada repintado del padre reiniciaría el foco con la ventana abierta.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
-
-    // Save previously focused element to restore on close
-    previousFocusRef.current = document.activeElement as HTMLElement;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -69,7 +77,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -108,7 +116,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         previousFocusRef.current.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
