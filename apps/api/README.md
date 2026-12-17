@@ -4,7 +4,7 @@ API NestJS de StudentOS. Autentica con **Supabase Auth** (JWT verificado por JWK
 
 - Sin prefijo `/api`: las rutas son `/health`, `/auth/me`, `/sync/...`, etc.
 - Toda ruta es **protegida por defecto** (guard global). Usa `@Public()` para excluir una.
-- Plan maestro: [`PLAN_BACKEND.md`](../../PLAN_BACKEND.md). Notas de diseno: [`docs/agent-notes/API-CORE.md`](../../docs/agent-notes/API-CORE.md).
+- Plan maestro: [`PLAN_BACKEND.md`](../../docs/references/historial/PLAN_BACKEND.md) (historial). Notas de diseno: [`docs/agent-notes/API-CORE.md`](../../docs/agent-notes/API-CORE.md).
 
 ## Estructura
 

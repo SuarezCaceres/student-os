@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Suite E2E contra el stack REAL local (ver apps/api/test/e2e-harness/stack.mjs y docs/qa/REPORT.md).
+ * Suite E2E contra el stack REAL local (ver apps/api/test/e2e-harness/stack.mjs y docs/rules/testing.md).
  *   npm run test:e2e -w @student-os/web
  * El stack (Postgres embebido, Supabase/Google falsos, API Nest, Vite) lo levanta y apaga global-setup.ts.
  * Navegador: el Chrome del sistema (`channel: 'chrome'`); `E2E_CHANNEL=msedge` usa Edge.

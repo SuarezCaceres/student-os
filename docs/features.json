@@ -156,7 +156,7 @@
       "id": "011",
       "nombre": "gym-opcional",
       "spec": "docs/specs/011-gym-opcional/spec.md",
-      "estado": "en_curso",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Sin perfil de gym, el asistente de primera vez muestra un boton 'No voy al gimnasio' que funciona sin rellenar ningun campo", "pasa": true },
         { "id": "C2", "descripcion": "Sin perfil de gym, la pestana Gym y la tarjeta de gym del resumen tambien ofrecen 'No voy al gimnasio'", "pasa": true },
@@ -174,7 +174,7 @@
       "id": "012",
       "nombre": "quehaceres-diarios",
       "spec": "docs/specs/012-quehaceres-diarios/spec.md",
-      "estado": "spec",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Un usuario nuevo ve la tarjeta Quehaceres con los cinco quehaceres de la lista base (tender la cama, pasear al perro, ducharme, limpiar mi cuarto, avanzar en proyectos de IA) sin marcar", "pasa": true },
         { "id": "C2", "descripcion": "Anadir, renombrar y eliminar quehaceres se refleja y se conserva al recargar", "pasa": true },
@@ -430,6 +430,117 @@
         { "id": "C11", "descripcion": "El control de migraciones falla si el esquema de Prisma y las migraciones no coinciden.", "pasa": true },
         { "id": "C12", "descripcion": "docs/rules/testing.md y docs/stack explican qué corre en cada momento y cómo lanzar y leer la carga.", "pasa": true },
         { "id": "C13", "descripcion": "Ningún workflow hace push a main ni a develop, ninguno usa secretos de producción y ni la carga ni el humo escriben en producción.", "pasa": true }
+      ]
+    },
+    {
+      "id": "024",
+      "nombre": "nestjs-12-typescript-6",
+      "spec": "docs/specs/024-nestjs-12-typescript-6/spec.md",
+      "estado": "spec",
+      "criterios": [
+        {
+          "id": "C1",
+          "descripcion": "Dado el package-lock.json nuevo, cuando se listan los @nestjs/*, entonces common, core, platform-express, testing, config, cli y schematics están en la 12, no queda ninguna copia de la 11 y npm ci termina sin --force ni --legacy-peer-deps.",
+          "pasa": false
+        },
+        {
+          "id": "C2",
+          "descripcion": "Dada la API, cuando se ejecutan la compilación y los tipos, entonces pasan con TypeScript 6, sin ignoreDeprecations, y la web y shared conservan su versión.",
+          "pasa": false
+        },
+        {
+          "id": "C3",
+          "descripcion": "Dado el repositorio, cuando se comparan .nvmrc, render.yaml, engines y el CI, entonces todos piden Node 24 y una prueba falla si dejan de coincidir.",
+          "pasa": false
+        },
+        {
+          "id": "C4",
+          "descripcion": "Dadas las pruebas unitarias y de integración de la API, cuando corren en el CI con Node 24, entonces pasan todas, sin borrar ni desactivar ninguna.",
+          "pasa": false
+        },
+        {
+          "id": "C5",
+          "descripcion": "Dada la API compilada, cuando arranca con npm run start (como en Render), entonces GET /health y GET /health/ready responden 200 y una ruta protegida sin token responde 401.",
+          "pasa": false
+        },
+        {
+          "id": "C6",
+          "descripcion": "Dada una petición con JSON mal formado, otra de más de 1 MB y otra que supera el límite de uso, entonces responden 400, 413 y 429 con el mismo formato que hoy y Retry-After en la última.",
+          "pasa": false
+        },
+        {
+          "id": "C7",
+          "descripcion": "Dada una petición con cabecera Authorization y con ?code= en la URL, cuando se registra, entonces el log no contiene el token ni el código.",
+          "pasa": false
+        },
+        {
+          "id": "C8",
+          "descripcion": "Dado un usuario con Google vinculado, cuando borra su cuenta, entonces se ejecuta el borrado de Google antes que el de sus datos, como hoy.",
+          "pasa": false
+        },
+        {
+          "id": "C9",
+          "descripcion": "Dada la promoción a main, cuando corren las E2E, entonces pasan todas sin excluir ninguna.",
+          "pasa": false
+        }
+      ]
+    },
+    {
+      "id": "025",
+      "nombre": "prisma-7",
+      "spec": "docs/specs/025-prisma-7/spec.md",
+      "estado": "spec",
+      "criterios": [
+        {
+          "id": "C1",
+          "descripcion": "Dado el package-lock.json nuevo, cuando se listan prisma, @prisma/client y @prisma/adapter-pg, entonces los tres tienen la misma versión 7 y no queda ningún paquete de Prisma 6 ni 8 como dependencia directa.",
+          "pasa": false
+        },
+        {
+          "id": "C2",
+          "descripcion": "Dado un entorno sin DATABASE_URL ni DIRECT_URL, cuando se ejecuta npm ci, entonces el cliente de Prisma se genera sin errores.",
+          "pasa": false
+        },
+        {
+          "id": "C3",
+          "descripcion": "Dadas las migraciones actuales sin modificar, cuando corre el control de migraciones del CI, entonces no encuentra diferencias con el esquema, y sigue fallando si se cambia el esquema sin migración.",
+          "pasa": false
+        },
+        {
+          "id": "C4",
+          "descripcion": "Dadas las pruebas unitarias y de integración de la API contra Postgres real, cuando corren, entonces pasan todas, sin borrar ni desactivar ninguna, incluidas las de sincronización, exportación y borrado de cuenta, y RLS.",
+          "pasa": false
+        },
+        {
+          "id": "C5",
+          "descripcion": "Dada la auditoría de producción, cuando se ejecuta sin las excepciones de effect y deepmerge-ts, entonces no hay avisos altos ni críticos.",
+          "pasa": false
+        },
+        {
+          "id": "C6",
+          "descripcion": "Dada una base que no responde, cuando la API arranca, entonces GET /health responde 200, GET /health/ready responde 503 en unos 5 segundos y ninguna petición queda esperando sin límite.",
+          "pasa": false
+        },
+        {
+          "id": "C7",
+          "descripcion": "Dada la API conectada a un pooler en modo transacción, cuando varios usuarios leen y escriben a la vez con el sync, entonces no hay errores de conexión ni de sentencias preparadas y no se pierden registros.",
+          "pasa": false
+        },
+        {
+          "id": "C8",
+          "descripcion": "Dada una base que exige SSL con una autoridad propia, cuando la API se conecta con el certificado configurado, entonces funciona; con un certificado que no es de confianza, la conexión se rechaza y la URL no aparece en los logs.",
+          "pasa": false
+        },
+        {
+          "id": "C9",
+          "descripcion": "Dada la prueba de carga de la spec 023 antes y después del cambio, cuando se comparan sus informes, entonces los umbrales se cumplen y la tasa de errores no sube.",
+          "pasa": false
+        },
+        {
+          "id": "C10",
+          "descripcion": "Dada la promoción a main, cuando corren las E2E, entonces pasan todas sin excluir ninguna.",
+          "pasa": false
+        }
       ]
     }
   ]

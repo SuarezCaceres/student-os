@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code (con 5 agentes) · docs/tareas-al-dia
+- **Hecho:** en `develop`, portadas ligeras de la landing (#68), limpieza de lint (#69), app dividida por pestañas (#70) y arnés de pruebas fiable (#71). Foco de las ventanas (#72). Specs 024 (NestJS 12) y 025 (Prisma 7) en borrador. `TASKS.md` al día: 21 entradas abiertas ya estaban hechas o no aplicaban; 011 y 012 pasan a `hecho`.
+- **Verificación:** E2E 03, 05 (gym y calendario), 06, 08, 11 y 12 (navegación): 44/44 sobre el mismo código que `develop` con #68 a #71; el #72 es posterior y lleva sus pruebas unitarias. Lighthouse en local y sin nube, mediana de 3, antes y después de #68 a #71: rendimiento 81 → 85, LCP 4,1 → 3,4 s, peso 575 → 357 KB.
+- **Pendiente:** decisión del humano sobre las specs 024 y 025, la rama local `chore/mover-initialdata` y la promoción a `main`.
+- **Problemas:** al encargar la limpieza se permitió tocar imports de pruebas en `src/sync/` (zona protegida) sin preguntar; ese commit se apartó y no se subió.
+
 ## 2026-12-17 · Claude Code · perf/landing-movil
 - **Hecho:** #66 y #65 fusionados en `develop`; #52 y #53 cerrados. Landing más rápida en móvil: `AppRoot.tsx` descarga la app solo con sesión, quien entra por primera vez ya no espera a Supabase en blanco, las fuentes no bloquean el pintado, logo de 444 KB a 5 KB y la landing ya no arrastra zod. Umbral de Lighthouse de 0,60 a 0,70.
 - **Verificación:** Lighthouse en local, mediana de 3 antes y después: rendimiento 65 → 76, LCP 7,5 → 4,6 s, FCP 4,3 → 3,3 s, JS inicial 326 → 135 KB. E2E 01, 02 y 06: 12/12 (antes del último cambio, el de `googleScopes`). Unitarias de la web 998/999 en local: la que falla es por Node 26 (ver `TASKS.md`).
