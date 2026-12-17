@@ -19,8 +19,8 @@
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "idb-keyval": "^6.3.0",
-    "lucide-react": "^1.89.0",
-    "motion": "^15.0.1",
+    "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3",
@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/canvas-confetti": "^1.9.0",
@@ -40,10 +40,10 @@
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^29.1.1",
     "oxlint": "^1.97.0",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.4",
     "typescript": "~7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }
