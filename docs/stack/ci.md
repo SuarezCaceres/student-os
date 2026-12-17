@@ -55,5 +55,8 @@ actualizar la protección de ramas con el nombre nuevo, o el PR se quedará espe
 - Ningún workflow hace `git push` ni usa secretos de producción; ninguno escribe en producción.
 - Los workflows nuevos que tengan `workflow_dispatch` solo se pueden lanzar a mano cuando ya están en `develop` (la
   rama por defecto). Para validarlos antes, un disparador temporal en su PR, que se quita antes de fusionar.
-- En local, las E2E de un archivo: `E2E_PORT_OFFSET=2000 npx playwright test e2e/NN-*.spec.ts` desde `apps/web` (en
-  Windows el sistema reserva el rango 54253–54352, por eso el desplazamiento).
+- En local, las E2E de un archivo: `E2E_PORT_OFFSET=2000 npx playwright test e2e/NN-*.spec.ts` desde `apps/web`.
+- Puertos de las pruebas (`apps/api/test/ports.cjs`): en GitHub se reservan con `ip_local_reserved_ports` para que Linux
+  no los reparta a otras conexiones. En Windows el sistema reserva rangos que **cambian al reiniciar**; si Postgres
+  embebido no arranca, míralos con `netsh interface ipv4 show excludedportrange protocol=tcp` y elige un
+  `E2E_PORT_OFFSET` que los evite (0, 2000…).
