@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · chore/pino-10
+- **Hecho:** `pino` 9 → 10 y `pino-http` 10 → 11 en un mismo PR, que sustituye al #51 de Dependabot (solo subía `pino-http` y dejaba dos versiones de `pino` instaladas). El único cambio incompatible de `pino` 10 es dejar Node 18; el proyecto usa Node 22.
+- **Verificación:** `./scripts/check.sh --rapido` en el hook del commit. Comprobado a mano que el filtro de los registros sigue quitando `authorization`, `cookie` y `set-cookie`.
+- **Pendiente:** cerrar el #51 al fusionar este PR.
+- **Problemas:** ninguno.
+
 ## 2026-12-17 · Claude Code · ci/reserva-puertos-prueba
 - **Hecho:** #59, #49 y #50 fusionados en `develop`. La E2E nocturna del 2026-12-16 falló (issue #62, run 49852706860, shard 3) con `EADDRINUSE :::54342`: no es un fallo de la app, los puertos del arnés caen en el rango que Linux reparte a las conexiones salientes (32768-60999). `ci.yml` (integración), `e2e.yml` y `carga.yml` los reservan ahora con `net.ipv4.ip_local_reserved_ports`; `scripts/puertos-ci.test.mjs` falla si `ports.cjs` y los workflows dejan de coincidir. `dependabot.yml` agrupa las versiones mayores de `@nestjs/*`.
 - **Verificación:** `./scripts/check.sh --rapido` en el hook del commit; las ejecuciones en GitHub están en el PR.
