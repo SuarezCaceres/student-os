@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialData } from '../data/initialData';
+import { initialData } from '../test/fixtures/initialData';
 import { MOCK_CALENDAR_BLOCK_IDS } from './accountDataCleanup';
 import { buildNewAccountState, getAccountDisplayName } from './newAccountState';
 
