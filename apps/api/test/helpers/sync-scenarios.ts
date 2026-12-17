@@ -280,6 +280,25 @@ export function defineSyncScenarios(label: string, setup: () => Promise<Scenario
         expect(a.cursor).toBe('3');
       });
 
+      it('un horario temporal de gym (spec 026) llega completo a otro dispositivo, sin perder ningun campo', async () => {
+        const value = {
+          gymType: 'smart_fit', trainingDaysCount: 1, selectedDays: ['Lunes'], goal: 'fuerza', experience: 'intermedio',
+          heightCm: 175, weightKg: 70, bmi: 22.9, bmiCategory: 'normal', configuredAt: '2026-11-01',
+          habitualSlots: [{ day: 'Lunes', startTime: '18:00', endTime: '19:00' }],
+          scheduleOverrides: [
+            {
+              id: 'ovr-1', scope: 'month', startDate: '2026-11-13', endDate: '2026-12-10',
+              days: [{ day: 'Sábado', startTime: '09:00', endTime: '10:00', sourceDay: 'Lunes' }],
+              completedByDate: { '2026-11-14': { 'ex-1': [true, false] } },
+              google: { synced: true, events: [{ day: 'Sábado', eventId: 'ev1' }], exceptions: [{ seriesId: 's1', keys: ['20261116T180000'] }] },
+            },
+          ],
+        };
+        await push(A, { id: 'gym-profile', collection: 'gym', data: { kind: 'profile', value }, updatedAt: at(-5), deletedAt: null, rev: 0 });
+        const { records } = await pullAll(ctx.service, A, undefined, 'gym');
+        expect(records[0].data).toEqual({ kind: 'profile', value });
+      });
+
       it('la preferencia de gym desactivado (spec 011) la ve solo su dueño y el servidor la valida', async () => {
         const gymPreference = (disabled: unknown): SyncRecord => ({
           id: GYM_PREFERENCE_RECORD_ID,

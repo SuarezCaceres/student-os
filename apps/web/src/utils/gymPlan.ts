@@ -1,11 +1,15 @@
 import type {
+  CalendarBlock,
   DayOfWeek,
   GymAttendanceLog,
   GymExercise,
   GymRoutine,
   GymScheduleOverride,
+  GymScheduleSlot,
   UserGymProfile,
 } from '../types';
+import type { GoogleCalendarEvent } from '../services/googleCalendar';
+import { isStudentOsGymGoogleEvent } from './gymScheduleFilter';
 import { addIsoDays } from './gymScheduleSync';
 import { ORDERED_DAYS } from './routineGenerator';
 
@@ -161,6 +165,7 @@ function borrowRoutine(source: GymRoutine, day: DayOfWeek, dateIso: string, over
 /** Día cuya rutina se entrena en `dateIso`; `undefined` si es descanso. Incluye las sesiones reprogramadas a esa fecha. */
 function sourceDayOn(
   profile: UserGymProfile,
+  routines: GymRoutine[],
   override: GymScheduleOverride,
   dateIso: string,
   logs: GymAttendanceLog[],
@@ -170,9 +175,11 @@ function sourceDayOn(
   if (planned) return planned.sourceDay;
   const moved = logs.find((log) => log.status === 'rescheduled' && log.rescheduledToDate === dateIso);
   if (!moved) return undefined;
-  // Si se reprogramó con el horario habitual, la rutina ya está guardada en el día de destino.
   const origin = overrideOn(profile, moved.date)?.days.find((d) => d.day === moved.dayOfWeek);
-  return origin?.sourceDay ?? day;
+  if (origin) return origin.sourceDay;
+  // Reprogramada antes de haber temporal: la rutina ya se guardó en el día de destino y el de origen quedó vacío.
+  const stillAtOrigin = routines.some((r) => r.dayOfWeek === moved.dayOfWeek && r.exercises.length > 0);
+  return stillAtOrigin ? moved.dayOfWeek : day;
 }
 
 export function resolveGymWeek(
@@ -202,7 +209,7 @@ export function resolveGymWeek(
       continue;
     }
     const dateIso = weekDates[day];
-    const sourceDay = sourceDayOn(profile, override, dateIso, logs);
+    const sourceDay = sourceDayOn(profile, routines, override, dateIso, logs);
     if (sourceDay === undefined) {
       resolved.push({
         id: `gym-descanso${BORROWED_SEPARATOR}${dateIso}`,
@@ -280,9 +287,17 @@ export function suggestSourceDay(
     .sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : 0))[0]?.day;
 }
 
-/** Copia la rutina de `sourceDay` en `day` para el horario habitual, sin series marcadas. El origen no cambia. */
-export function copyRoutineToDay(routines: GymRoutine[], sourceDay: DayOfWeek, day: DayOfWeek): GymRoutine[] {
-  const source = routines.find((r) => r.dayOfWeek === sourceDay);
+/**
+ * Copia la rutina de `sourceDay` en `day` para el horario habitual, sin series marcadas. El origen no cambia. `from` son
+ * las rutinas de donde se lee, para encadenar varias copias sin copiar una copia.
+ */
+export function copyRoutineToDay(
+  routines: GymRoutine[],
+  sourceDay: DayOfWeek,
+  day: DayOfWeek,
+  from: GymRoutine[] = routines,
+): GymRoutine[] {
+  const source = from.find((r) => r.dayOfWeek === sourceDay);
   if (!source || sourceDay === day) return routines;
   const previous = routines.find((r) => r.dayOfWeek === day);
   const copy: GymRoutine = {
@@ -296,4 +311,82 @@ export function copyRoutineToDay(routines: GymRoutine[], sourceDay: DayOfWeek, d
     })),
   };
   return ORDERED_DAYS.flatMap((d) => (d === day ? [copy] : routines.filter((r) => r.dayOfWeek === d)));
+}
+
+// --- Horas del horario habitual y bloques de la app -----------------------------------------------
+
+/** Ids de las series de Google que pertenecen a horarios temporales. */
+export function temporaryEventIds(profile: UserGymProfile | undefined): Set<string> {
+  return new Set(profile?.scheduleOverrides?.flatMap((o) => o.google?.events.map((e) => e.eventId) ?? []) ?? []);
+}
+
+/**
+ * Horas del horario habitual. Manda lo que haya esta semana en Google o en la app; en los días que tapa un horario
+ * temporal no se ve, y se usa lo guardado en el perfil.
+ */
+export function readHabitualSlots(
+  profile: UserGymProfile,
+  weekDates: Record<DayOfWeek, string>,
+  googleEvents: GoogleCalendarEvent[],
+  calendarBlocks: CalendarBlock[],
+): GymScheduleSlot[] {
+  const temporary = temporaryEventIds(profile);
+  return ORDERED_DAYS.filter((day) => profile.selectedDays.includes(day)).flatMap((day) => {
+    const event = overrideOn(profile, weekDates[day])
+      ? undefined
+      : googleEvents.find(
+          (ev) =>
+            ev.dateIso === weekDates[day] &&
+            !ev.isAllDay &&
+            isStudentOsGymGoogleEvent(ev) &&
+            !temporary.has(ev.recurringEventId ?? ev.id),
+        );
+    const found =
+      event ??
+      calendarBlocks.find((b) => b.category === 'gym' && b.day === day) ??
+      profile.habitualSlots?.find((s) => s.day === day);
+    return found ? [{ day, startTime: found.startTime, endTime: found.endTime }] : [];
+  });
+}
+
+/** Título de una sesión de gym en el calendario. */
+export function gymEventTitle(routineName: string): string {
+  const name = routineName.trim();
+  if (!name) return 'Sesión de Gimnasio';
+  return /^(gym|gimnasio)\b/i.test(name) ? name : `Gym: ${name}`;
+}
+
+const TEMPORARY_BLOCK_PREFIX = 'cal-gym-temporal-';
+
+export const isTemporaryGymBlock = (blockId: string): boolean => blockId.startsWith(TEMPORARY_BLOCK_PREFIX);
+
+/**
+ * Bloques que se ven en el calendario de la app: en los días con horario temporal, los de gym habituales se sustituyen
+ * por los suyos, salvo que ya estén en Google. Los guardados no cambian (los reprogramados a mano se respetan).
+ */
+export function resolveGymBlocks(
+  blocks: CalendarBlock[],
+  week: GymWeekPlan,
+  logs: GymAttendanceLog[] = [],
+): CalendarBlock[] {
+  if (Object.keys(week.overrideByDay).length === 0) return blocks;
+  const rescheduled = new Set(logs.map((log) => log.rescheduledCalendarBlockId).filter(Boolean));
+  const kept = blocks.filter((b) => b.category !== 'gym' || !week.overrideByDay[b.day] || rescheduled.has(b.id));
+  const added = ORDERED_DAYS.flatMap((day): CalendarBlock[] => {
+    const override = week.overrideByDay[day];
+    const slot = override?.days.find((d) => d.day === day);
+    if (!override || !slot || override.google?.events.some((e) => e.day === day)) return [];
+    const routine = week.routines.find((r) => r.dayOfWeek === day);
+    return [
+      {
+        id: `${TEMPORARY_BLOCK_PREFIX}${day.toLowerCase()}`,
+        day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        title: gymEventTitle(routine?.name ?? ''),
+        category: 'gym',
+      },
+    ];
+  });
+  return [...kept, ...added];
 }

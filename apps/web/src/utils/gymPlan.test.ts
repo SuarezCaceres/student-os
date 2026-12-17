@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DayOfWeek, GymAttendanceLog, GymRoutine, GymScheduleOverride, UserGymProfile } from '../types';
-import { findPendingMissedDays, getCurrentWeekDateMap } from './gymAttendance';
+import { findPendingMissedDays, getCurrentWeekDateMap, getRescheduleOptions } from './gymAttendance';
 import {
   copyRoutineToDay,
   currentOverride,
@@ -13,6 +13,8 @@ import {
   needsGoogleSync,
   parseRoutineRef,
   pruneOverrides,
+  readHabitualSlots,
+  resolveGymBlocks,
   resolveGymWeek,
   suggestSourceDay,
   toggleBorrowedSet,
@@ -210,5 +212,46 @@ describe('rutina de un dia añadido', () => {
     expect(next[0]).toBe(ROUTINES[0]);
     expect(next[1]).toMatchObject({ id: 'gym-martes', name: 'Rutina Lunes' });
     expect(next[1].exercises[0]).toMatchObject({ weightKg: 50, completedSets: [false, false] });
+  });
+});
+
+describe('horas habituales y bloques de la app', () => {
+  const event = (day: DayOfWeek, startTime: string, recurringEventId: string) => ({
+    id: `${recurringEventId}_1`, recurringEventId, title: 'Gym: x', day, dateIso: WEEK[day], startTime, endTime: '21:00', isStudentOsGym: true,
+  });
+  const block = (day: DayOfWeek, id = `cal-gym-${day}`) => ({ id, day, startTime: '18:00', endTime: '19:00', title: 'Gym: x', category: 'gym' as const });
+
+  it('lee la hora de Google y, en los dias que tapa el temporal, la guardada', () => {
+    const p = {
+      ...profile([override({ days: [slot('Viernes')], google: { synced: true, events: [{ day: 'Viernes', eventId: 'temp' }], exceptions: [] } })]),
+      habitualSlots: [{ day: 'Viernes' as const, startTime: '07:00', endTime: '08:00' }],
+    };
+    expect(readHabitualSlots(p, WEEK, [event('Lunes', '20:00', 'fija'), event('Viernes', '18:00', 'temp')], [block('Miércoles')])).toEqual([
+      { day: 'Lunes', startTime: '20:00', endTime: '21:00' },
+      { day: 'Miércoles', startTime: '18:00', endTime: '19:00' },
+      { day: 'Viernes', startTime: '07:00', endTime: '08:00' },
+    ]);
+  });
+
+  it('sustituye los bloques de gym del periodo y conserva el resto, incluido uno reprogramado a mano', () => {
+    const blocks = [block('Lunes'), block('Viernes'), block('Domingo', 'movido'), { ...block('Viernes', 'clase'), category: 'universidad' as const }];
+    const week = resolveGymWeek(profile([override()]), ROUTINES, WEEK);
+    const shown = resolveGymBlocks(blocks, week, [log({ status: 'rescheduled', rescheduledCalendarBlockId: 'movido' })]);
+    expect(shown.map((b) => b.id)).toEqual(['cal-gym-Lunes', 'movido', 'clase', 'cal-gym-temporal-sábado']);
+    expect(shown.at(-1)).toMatchObject({ day: 'Sábado', startTime: '18:00', title: 'Gym: Rutina Lunes' });
+    expect(resolveGymBlocks(blocks, resolveGymWeek(profile(), ROUTINES, WEEK))).toBe(blocks);
+  });
+
+  it('no repite en la app una sesion que ya esta en Google', () => {
+    const p = profile([override({ google: { synced: true, events: [{ day: 'Sábado', eventId: 'e' }], exceptions: [] } })]);
+    expect(resolveGymBlocks([], resolveGymWeek(p, ROUTINES, WEEK))).toEqual([]);
+  });
+});
+
+describe('reprogramar con un horario temporal', () => {
+  it('una sesion del temporal solo se mueve a un dia libre de sus fechas', () => {
+    const week = resolveGymWeek(profile([override({ days: [slot('Viernes'), slot('Sábado', 'Lunes')] })]), ROUTINES, WEEK);
+    const options = getRescheduleOptions('Viernes', week.routines, week.profile, WEEK, TODAY);
+    expect(options.map((o) => [o.targetDay, o.mode])).toEqual([['Jueves', 'move_to_rest'], ['Domingo', 'move_to_rest']]);
   });
 });

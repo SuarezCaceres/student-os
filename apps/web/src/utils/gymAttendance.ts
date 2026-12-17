@@ -384,11 +384,17 @@ export function getRescheduleOptions(
   if (!fromRoutine) return [];
 
   const options: RescheduleOption[] = [];
+  // Con un horario temporal (spec 026) la semana no se puede «correr» sin tocar el habitual: solo se ofrecen días libres,
+  // y una sesión del temporal no sale de sus fechas.
+  const isTemporaryDate = (dateIso: string): boolean =>
+    Boolean(gymProfile?.scheduleOverrides?.some((o) => o.startDate <= dateIso && dateIso <= o.endDate));
+  const isFromTemporary = isTemporaryDate(weekDates[fromDay]);
 
   for (let idx = 0; idx < ORDERED_DAYS.length; idx++) {
     const candidateDay = ORDERED_DAYS[idx];
     const candidateDate = weekDates[candidateDay];
     if (!candidateDate || candidateDate < todayIso || candidateDay === fromDay) continue;
+    if (isFromTemporary && !isTemporaryDate(candidateDate)) continue;
 
     const existingRoutine = routines.find((r) => r.dayOfWeek === candidateDay);
     const hasExercises = Boolean(existingRoutine && existingRoutine.exercises.length > 0);
@@ -405,7 +411,7 @@ export function getRescheduleOptions(
         subtitle: `Mover "${fromRoutine.name}" a este día de descanso (~2h) sin doblar carga.`,
         recommended: true,
       });
-    } else {
+    } else if (!isTemporaryDate(candidateDate)) {
       const shift = computeShiftAssignments(fromRoutine, idx, routines, gymProfile);
       if (shift.valid) {
         options.push({
