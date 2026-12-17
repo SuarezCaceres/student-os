@@ -1,6 +1,6 @@
 # Plan · 026 · Horario de gym por semana, por mes o fijo
 
-> Estado: **borrador** (espera la aprobación del humano)
+> Estado: **aprobado** por el humano el 2026-12-17
 > Dice **cómo** se implementa la spec aprobada el 2026-12-17.
 
 ## Enfoque

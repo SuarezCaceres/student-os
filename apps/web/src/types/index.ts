@@ -1,4 +1,11 @@
-import type { Chore, ChoreDay, ChoreSettings, KanbanItem } from '@student-os/shared';
+import type {
+  Chore,
+  ChoreDay,
+  ChoreSettings,
+  GymScheduleOverride,
+  GymScheduleSlot,
+  KanbanItem,
+} from '@student-os/shared';
 
 export type DayOfWeek = 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes' | 'Sábado' | 'Domingo';
 
@@ -6,6 +13,15 @@ export type Category = 'universidad' | 'trabajo' | 'gym' | 'personal';
 
 // Contrato de Kanban: viene de @student-os/shared para no duplicarlo (docs/rules/frontend.md).
 export type { Priority, KanbanStatus, KanbanChecklistItem, KanbanItem } from '@student-os/shared';
+
+// Horarios temporales del gym (spec 026).
+export type {
+  GymMovedSession,
+  GymOverrideGoogle,
+  GymScheduleOverride,
+  GymScheduleOverrideDay,
+  GymScheduleSlot,
+} from '@student-os/shared';
 
 export interface ExerciseHistoryEntry {
   date: string;
@@ -216,6 +232,10 @@ export interface UserGymProfile {
   reminderMinutesBefore?: number[];
   defaultSessionMinutes?: GymSessionDurationMinutes;
   configuredAt: string;
+  /** Horas del horario habitual (spec 026). */
+  habitualSlots?: GymScheduleSlot[];
+  /** Horarios temporales (spec 026), sin solaparse. */
+  scheduleOverrides?: GymScheduleOverride[];
 }
 
 export type GymSessionDurationMinutes = 60 | 90 | 120;

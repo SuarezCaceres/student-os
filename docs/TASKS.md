@@ -5,7 +5,7 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
-- [ ] **Spec 026 · Horario de gym por semana, por mes o fijo** (pedida el 2026-12-17): spec aprobada; `docs/specs/026-horario-gym-temporal/plan.md` espera la aprobación del humano.
+- [ ] **Spec 026 · Horario de gym por semana, por mes o fijo** (pedida el 2026-12-17): spec aprobada; plan aprobado en `docs/specs/026-horario-gym-temporal/plan.md`; en curso en `feat/026-horario-gym-temporal`.
 - [x] **Spec 023 hecha** (PR #48 → `develop`, promovida en #57): todas las pruebas en GitHub, carga con k6, humo tras desplegar, Dependabot, `npm audit`, CodeQL, Lighthouse y axe. 13 de 13 criterios: C6 se cerró al lanzarse solo el humo tras el despliegue de `main` (run 48824869455, 7/7).
 
 ## Pendiente

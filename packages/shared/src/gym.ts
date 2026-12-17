@@ -76,6 +76,56 @@ export type BmiCategory = z.infer<typeof BmiCategorySchema>;
 export const GymSessionDurationMinutesSchema = z.union([z.literal(60), z.literal(90), z.literal(120)]);
 export type GymSessionDurationMinutes = z.infer<typeof GymSessionDurationMinutesSchema>;
 
+// --- Horarios temporales (spec 026) ------------------------------------------
+
+/** Hora de una sesión del horario habitual. Google puede tener el dato más reciente; esto es el respaldo. */
+export const GymScheduleSlotSchema = z.object({
+  day: DayOfWeekSchema,
+  startTime: z.string(), // HH:mm
+  endTime: z.string(), // HH:mm
+});
+export type GymScheduleSlot = z.infer<typeof GymScheduleSlotSchema>;
+
+/** Día de un horario temporal. `sourceDay` es el día de la rutina que se repite (el mismo `day` si no es prestada). */
+export const GymScheduleOverrideDaySchema = GymScheduleSlotSchema.extend({ sourceDay: DayOfWeekSchema });
+export type GymScheduleOverrideDay = z.infer<typeof GymScheduleOverrideDaySchema>;
+
+/** Sesión que la persona movió a mano en Google: se quita durante el periodo y se vuelve a crear al deshacerlo. */
+export const GymMovedSessionSchema = z.object({
+  title: z.string(),
+  dateIso: z.string(),
+  startTime: z.string(),
+  endTime: z.string(),
+  location: z.string().optional(),
+});
+export type GymMovedSession = z.infer<typeof GymMovedSessionSchema>;
+
+/** Lo que un horario temporal cambió en Google Calendar: hace falta para reintentar sin duplicar y para deshacerlo. */
+export const GymOverrideGoogleSchema = z.object({
+  synced: z.boolean(),
+  events: z.array(z.object({ day: DayOfWeekSchema, eventId: z.string() })),
+  /** Fechas quitadas de cada serie habitual, en hora local de la serie (`AAAAMMDDTHHMMSS`, como en `EXDATE`). */
+  exceptions: z.array(z.object({ seriesId: z.string(), keys: z.array(z.string()) })),
+  moved: z.array(GymMovedSessionSchema).optional(),
+});
+export type GymOverrideGoogle = z.infer<typeof GymOverrideGoogleSchema>;
+
+/**
+ * Horario que sustituye al habitual entre `startDate` y `endDate` (ambas incluidas). Si `endDate` es anterior a
+ * `startDate` está anulado y solo se conserva mientras falte deshacerlo en Google.
+ */
+export const GymScheduleOverrideSchema = z.object({
+  id: z.string(),
+  scope: z.enum(['week', 'month']),
+  startDate: z.string(), // YYYY-MM-DD
+  endDate: z.string(), // YYYY-MM-DD
+  days: z.array(GymScheduleOverrideDaySchema), // vacío = descanso todo el periodo
+  /** Series marcadas en días con rutina prestada: fecha -> id del ejercicio -> series. No tocan la rutina original. */
+  completedByDate: z.record(z.string(), z.record(z.string(), z.array(z.boolean()))).optional(),
+  google: GymOverrideGoogleSchema.optional(),
+});
+export type GymScheduleOverride = z.infer<typeof GymScheduleOverrideSchema>;
+
 export const UserGymProfileSchema = z.object({
   gymType: GymTypeSchema,
   customGymName: z.string().optional(),
@@ -91,6 +141,10 @@ export const UserGymProfileSchema = z.object({
   reminderMinutesBefore: z.array(z.number()).optional(),
   defaultSessionMinutes: GymSessionDurationMinutesSchema.optional(),
   configuredAt: z.string(),
+  /** Horas del horario habitual (spec 026). Ausente en perfiles anteriores. */
+  habitualSlots: z.array(GymScheduleSlotSchema).optional(),
+  /** Horarios temporales sin solaparse (spec 026). Los ya terminados se conservan unos días para no reescribir el pasado. */
+  scheduleOverrides: z.array(GymScheduleOverrideSchema).optional(),
 });
 export type UserGymProfile = z.infer<typeof UserGymProfileSchema>;
 

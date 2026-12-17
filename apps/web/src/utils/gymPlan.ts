@@ -1,0 +1,299 @@
+import type {
+  DayOfWeek,
+  GymAttendanceLog,
+  GymExercise,
+  GymRoutine,
+  GymScheduleOverride,
+  UserGymProfile,
+} from '../types';
+import { addIsoDays } from './gymScheduleSync';
+import { ORDERED_DAYS } from './routineGenerator';
+
+/**
+ * Horario de gym vigente en cada fecha (spec 026). El habitual vive en `selectedDays` + rutinas; los temporales, en
+ * `scheduleOverrides`. Ninguno se «activa» ni se «desactiva»: se elige por fecha, así que al pasar la fecha límite
+ * vuelve a regir el habitual sin ejecutar nada.
+ */
+
+export type GymScheduleScope = 'week' | 'month' | 'always';
+
+/** «Un mes» son cuatro semanas contando hoy (decisión del humano, 2026-12-17). */
+export const MONTH_SCOPE_DAYS = 28;
+
+/** Días que se conserva un horario temporal ya terminado, para que el pasado reciente no cambie de sentido. */
+const KEEP_FINISHED_DAYS = 14;
+
+const MONTHS = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+// --- Fechas ---------------------------------------------------------------------------------------
+
+export function dayOfWeekOf(dateIso: string): DayOfWeek {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  return ORDERED_DAYS[(new Date(y, m - 1, d).getDay() + 6) % 7];
+}
+
+/** «domingo 20 de diciembre», con el año solo si no es el de `todayIso`. */
+export function formatLongSpanishDate(dateIso: string, todayIso: string): string {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  const base = `${dayOfWeekOf(dateIso).toLowerCase()} ${d} de ${MONTHS[m - 1]}`;
+  return dateIso.slice(0, 4) === todayIso.slice(0, 4) ? base : `${base} de ${y}`;
+}
+
+/** Primera fecha en la que se puede aplicar un cambio: hoy, o mañana si la sesión de hoy ya empezó o terminó. */
+export function getScheduleStart(todayIso: string, logs: GymAttendanceLog[] = []): string {
+  const today = logs.find((log) => log.date === todayIso);
+  const started = today?.status === 'in_progress' || today?.status === 'completed';
+  return started ? addIsoDays(todayIso, 1) : todayIso;
+}
+
+/** Fecha límite más lejana de una vigencia temporal: el domingo de esta semana o el último de los 28 días. */
+export function getScopeMaxEnd(scope: 'week' | 'month', todayIso: string): string {
+  return scope === 'week'
+    ? addIsoDays(todayIso, 6 - ORDERED_DAYS.indexOf(dayOfWeekOf(todayIso)))
+    : addIsoDays(todayIso, MONTH_SCOPE_DAYS - 1);
+}
+
+/** Mensaje para el campo de fecha límite, o `null` si vale. */
+export function validateEndDate(endDate: string, startDate: string, maxEnd: string, todayIso: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return 'Elige una fecha límite.';
+  if (endDate < startDate || endDate > maxEnd) {
+    return `Elige una fecha entre el ${formatLongSpanishDate(startDate, todayIso)} y el ${formatLongSpanishDate(maxEnd, todayIso)}.`;
+  }
+  return null;
+}
+
+export function firstDateOnOrAfter(day: DayOfWeek, fromIso: string): string {
+  const offset = (ORDERED_DAYS.indexOf(day) - ORDERED_DAYS.indexOf(dayOfWeekOf(fromIso)) + 7) % 7;
+  return addIsoDays(fromIso, offset);
+}
+
+// --- Horarios temporales --------------------------------------------------------------------------
+
+const covers = (override: GymScheduleOverride, dateIso: string): boolean =>
+  override.startDate <= dateIso && dateIso <= override.endDate;
+
+export function overrideOn(profile: UserGymProfile | undefined, dateIso: string): GymScheduleOverride | undefined {
+  return profile?.scheduleOverrides?.find((override) => covers(override, dateIso));
+}
+
+/** El horario temporal que la persona tiene puesto: rige hoy, o empieza mañana porque hoy ya entrenó. */
+export function currentOverride(profile: UserGymProfile | undefined, todayIso: string): GymScheduleOverride | undefined {
+  return profile?.scheduleOverrides?.find((o) => o.startDate <= o.endDate && o.endDate >= todayIso);
+}
+
+/** ¿Falta llevar este horario (o su anulación) a Google Calendar? */
+export function needsGoogleSync(override: GymScheduleOverride, todayIso: string): boolean {
+  if (!override.google || override.google.synced) return false;
+  const isLive = override.startDate <= override.endDate && override.endDate >= todayIso;
+  const limit = override.endDate.replaceAll('-', '');
+  const hasLeftovers =
+    override.google.exceptions.some((e) => e.keys.some((key) => key.slice(0, 8) > limit)) ||
+    (override.google.moved ?? []).some((m) => m.dateIso > override.endDate) ||
+    (override.startDate > override.endDate && override.google.events.length > 0);
+  return isLive || hasLeftovers;
+}
+
+/**
+ * Termina los horarios temporales justo antes de `fromIso`. Los días anteriores siguen rigiéndose por ellos; uno que
+ * aún no había empezado queda anulado (`endDate < startDate`) y desaparece cuando no hay nada que deshacer en Google.
+ */
+export function endOverridesBefore(
+  overrides: GymScheduleOverride[] | undefined,
+  fromIso: string,
+): GymScheduleOverride[] {
+  const lastDay = addIsoDays(fromIso, -1);
+  return (overrides ?? []).map((override) =>
+    override.endDate < fromIso
+      ? override
+      : {
+          ...override,
+          endDate: lastDay,
+          ...(override.google ? { google: { ...override.google, synced: false } } : {}),
+        },
+  );
+}
+
+/** Quita los que ya no aportan nada: anulados sin nada pendiente y terminados hace tiempo. */
+export function pruneOverrides(overrides: GymScheduleOverride[], todayIso: string): GymScheduleOverride[] {
+  const oldest = addIsoDays(todayIso, -KEEP_FINISHED_DAYS);
+  return overrides.filter(
+    (o) => needsGoogleSync(o, todayIso) || (o.startDate <= o.endDate && o.endDate >= oldest),
+  );
+}
+
+// --- Semana vigente -------------------------------------------------------------------------------
+
+const BORROWED_SEPARATOR = '@';
+
+/** Id de una rutina prestada: `<id de la rutina>@<fecha>`. Así sus series se marcan sin tocar la original. */
+export function parseRoutineRef(routineId: string): { routineId: string; borrowedOn?: string } {
+  const at = routineId.lastIndexOf(BORROWED_SEPARATOR);
+  return at === -1
+    ? { routineId }
+    : { routineId: routineId.slice(0, at), borrowedOn: routineId.slice(at + 1) };
+}
+
+export interface GymWeekPlan {
+  /** Perfil con `selectedDays` de la semana que se ve. Solo para mostrar: nunca se guarda. */
+  profile: UserGymProfile | undefined;
+  /** Rutina de cada día según el horario vigente en su fecha. Solo para mostrar: nunca se guarda. */
+  routines: GymRoutine[];
+  /** Horario temporal que rige cada día de la semana, si lo hay. */
+  overrideByDay: Partial<Record<DayOfWeek, GymScheduleOverride>>;
+}
+
+function borrowRoutine(source: GymRoutine, day: DayOfWeek, dateIso: string, override: GymScheduleOverride): GymRoutine {
+  const marks = override.completedByDate?.[dateIso];
+  return {
+    ...source,
+    id: `${source.id}${BORROWED_SEPARATOR}${dateIso}`,
+    dayOfWeek: day,
+    exercises: source.exercises.map((ex) => ({
+      ...ex,
+      completedSets: marks?.[ex.id] ?? Array<boolean>(ex.sets).fill(false),
+    })),
+  };
+}
+
+/** Día cuya rutina se entrena en `dateIso`; `undefined` si es descanso. Incluye las sesiones reprogramadas a esa fecha. */
+function sourceDayOn(
+  profile: UserGymProfile,
+  override: GymScheduleOverride,
+  dateIso: string,
+  logs: GymAttendanceLog[],
+): DayOfWeek | undefined {
+  const day = dayOfWeekOf(dateIso);
+  const planned = override.days.find((d) => d.day === day);
+  if (planned) return planned.sourceDay;
+  const moved = logs.find((log) => log.status === 'rescheduled' && log.rescheduledToDate === dateIso);
+  if (!moved) return undefined;
+  // Si se reprogramó con el horario habitual, la rutina ya está guardada en el día de destino.
+  const origin = overrideOn(profile, moved.date)?.days.find((d) => d.day === moved.dayOfWeek);
+  return origin?.sourceDay ?? day;
+}
+
+export function resolveGymWeek(
+  profile: UserGymProfile | undefined,
+  routines: GymRoutine[],
+  weekDates: Record<DayOfWeek, string>,
+  logs: GymAttendanceLog[] = [],
+): GymWeekPlan {
+  const overrideByDay: GymWeekPlan['overrideByDay'] = {};
+  for (const day of ORDERED_DAYS) {
+    const override = overrideOn(profile, weekDates[day]);
+    if (override) overrideByDay[day] = override;
+  }
+  if (!profile || Object.keys(overrideByDay).length === 0) return { profile, routines, overrideByDay };
+
+  const selectedDays = ORDERED_DAYS.filter((day) => {
+    const override = overrideByDay[day];
+    return override ? override.days.some((d) => d.day === day) : profile.selectedDays.includes(day);
+  });
+
+  const resolved: GymRoutine[] = [];
+  for (const day of ORDERED_DAYS) {
+    const own = routines.find((r) => r.dayOfWeek === day);
+    const override = overrideByDay[day];
+    if (!override) {
+      if (own) resolved.push(own);
+      continue;
+    }
+    const dateIso = weekDates[day];
+    const sourceDay = sourceDayOn(profile, override, dateIso, logs);
+    if (sourceDay === undefined) {
+      resolved.push({
+        id: `gym-descanso${BORROWED_SEPARATOR}${dateIso}`,
+        name: 'Día de Descanso Activo',
+        dayOfWeek: day,
+        tag: 'Descanso',
+        exercises: [],
+      });
+      continue;
+    }
+    const source = routines.find((r) => r.dayOfWeek === sourceDay);
+    if (sourceDay !== day && source) resolved.push(borrowRoutine(source, day, dateIso, override));
+    else if (own) resolved.push(own);
+  }
+
+  return { profile: { ...profile, selectedDays }, routines: resolved, overrideByDay };
+}
+
+// --- Cambios sobre rutinas prestadas --------------------------------------------------------------
+
+/** Marca o desmarca una serie de una rutina prestada: se guarda por fecha en el horario temporal. */
+export function toggleBorrowedSet(
+  profile: UserGymProfile,
+  routines: GymRoutine[],
+  ref: { routineId: string; borrowedOn: string },
+  exerciseId: string,
+  setIndex: number,
+): UserGymProfile {
+  const exercise = routines
+    .find((r) => r.id === ref.routineId)
+    ?.exercises.find((ex) => ex.id === exerciseId);
+  if (!exercise) return profile;
+  return {
+    ...profile,
+    scheduleOverrides: profile.scheduleOverrides?.map((override) => {
+      if (!covers(override, ref.borrowedOn)) return override;
+      const day = override.completedByDate?.[ref.borrowedOn] ?? {};
+      const sets = [...(day[exerciseId] ?? Array<boolean>(exercise.sets).fill(false))];
+      sets[setIndex] = !sets[setIndex];
+      return {
+        ...override,
+        completedByDate: { ...override.completedByDate, [ref.borrowedOn]: { ...day, [exerciseId]: sets } },
+      };
+    }),
+  };
+}
+
+/**
+ * Lleva a la rutina original lo que se edita entrenando una prestada (peso, récord, historial) sin copiar sus series
+ * marcadas, que pertenecen a otra fecha.
+ */
+export function mergeBorrowedExercise(original: GymExercise, edited: GymExercise): GymExercise {
+  return { ...edited, completedSets: original.completedSets };
+}
+
+// --- Elegir la rutina de un día añadido -----------------------------------------------------------
+
+/** Propone la rutina que lleva más tiempo sin completarse; a igualdad, la primera de la semana. */
+export function suggestSourceDay(
+  routines: GymRoutine[],
+  logs: GymAttendanceLog[] = [],
+  avoid: DayOfWeek[] = [],
+): DayOfWeek | undefined {
+  const lastTrained = (routine: GymRoutine): string =>
+    logs
+      .filter((log) => log.status === 'completed' && parseRoutineRef(log.routineId).routineId === routine.id)
+      .reduce((last, log) => (log.date > last ? log.date : last), '');
+  const trainable = ORDERED_DAYS.flatMap((day) =>
+    routines.filter((r) => r.dayOfWeek === day && r.exercises.length > 0),
+  );
+  const fresh = trainable.filter((r) => !avoid.includes(r.dayOfWeek));
+  const pool = fresh.length > 0 ? fresh : trainable;
+  return pool
+    .map((routine) => ({ day: routine.dayOfWeek, last: lastTrained(routine) }))
+    .sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : 0))[0]?.day;
+}
+
+/** Copia la rutina de `sourceDay` en `day` para el horario habitual, sin series marcadas. El origen no cambia. */
+export function copyRoutineToDay(routines: GymRoutine[], sourceDay: DayOfWeek, day: DayOfWeek): GymRoutine[] {
+  const source = routines.find((r) => r.dayOfWeek === sourceDay);
+  if (!source || sourceDay === day) return routines;
+  const previous = routines.find((r) => r.dayOfWeek === day);
+  const copy: GymRoutine = {
+    ...source,
+    id: previous?.id ?? `gym-${day.toLowerCase()}`,
+    dayOfWeek: day,
+    exercises: source.exercises.map((ex) => ({
+      ...ex,
+      id: `${ex.id}-${day.toLowerCase()}`,
+      completedSets: Array<boolean>(ex.sets).fill(false),
+    })),
+  };
+  return ORDERED_DAYS.flatMap((d) => (d === day ? [copy] : routines.filter((r) => r.dayOfWeek === d)));
+}

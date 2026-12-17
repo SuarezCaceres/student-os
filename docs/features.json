@@ -547,7 +547,7 @@
       "id": "026",
       "nombre": "horario-gym-temporal",
       "spec": "docs/specs/026-horario-gym-temporal/spec.md",
-      "estado": "plan",
+      "estado": "en_curso",
       "criterios": [
         {
           "id": "C1",
