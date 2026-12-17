@@ -23,7 +23,7 @@ services:
     autoDeploy: false
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24"
       - key: NODE_ENV
         value: production
       # PORT lo inyecta Render (10000 por defecto); no lo declares.

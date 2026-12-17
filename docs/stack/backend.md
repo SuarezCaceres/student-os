@@ -14,7 +14,7 @@
 | Pruebas              | Jest + ts-jest + supertest; integración con `embedded-postgres` | ^29.7   |
 | Linter               | oxlint (`apps/api/.oxlintrc.json`)                            | ^1.0      |
 | Gestor de paquetes   | npm workspaces                                                | npm 11    |
-| Despliegue           | Render (Blueprint `render.yaml`, `autoDeploy: false`, `/health`) | Node 22 |
+| Despliegue           | Render (Blueprint `render.yaml`, `autoDeploy: false`, `/health`) | Node 24 |
 
 ## Comandos
 Se ejecutan desde la raíz del repo.
@@ -53,7 +53,7 @@ Receta del plan 007 (`docs/specs/007-produccion-student-os-prod/plan.md`). **Aqu
 | Servicio | Variable | Qué es |
 |----------|----------|--------|
 | Render (API) | `NODE_ENV` | `production` (fijada en `render.yaml`) |
-| Render (API) | `NODE_VERSION` | `22` (fijada en `render.yaml`) |
+| Render (API) | `NODE_VERSION` | `24` (fijada en `render.yaml`) |
 | Render (API) | `PORT` | La inyecta Render; no se declara |
 | Render (API) | `SUPABASE_JWT_AUDIENCE` | `authenticated` (fijada en `render.yaml`) |
 | Render (API) | `DATABASE_URL` | Pooler de Supabase, puerto 6543, con `?pgbouncer=true` · **secreto** |
