@@ -4,14 +4,14 @@
 
 | Aspecto              | Elección                                                      | Versión   |
 |----------------------|---------------------------------------------------------------|-----------|
-| Lenguaje             | TypeScript                                                    | ^5.9      |
-| Framework            | NestJS (Express)                                              | ^11.1     |
+| Lenguaje             | TypeScript (compila a CommonJS)                               | ^6.0      |
+| Framework            | NestJS (Express), publicado solo como ESM                     | ^12.7     |
 | Base de datos        | PostgreSQL en Supabase (pooler 6543 + conexión directa 5432)   | —         |
 | ORM / acceso a datos | Prisma con el adaptador `@prisma/adapter-pg` (esquema dividido en `prisma/schema/*.prisma`; conexión en `src/prisma/pg-adapter.ts`, comandos en `prisma.config.ts`) | ^7.10 |
 | Validación           | `zod` (esquema de entorno y contrato en `@student-os/shared`)  | ^4.1      |
 | Autenticación        | JWT de Supabase verificado con `jose` (`SupabaseJwtGuard` global, decorador `@Public()`) | ^5.10 |
 | Seguridad            | `helmet`, `@nestjs/throttler` (throttling por usuario), redacción de logs (`nestjs-pino`) | — |
-| Pruebas              | Jest + ts-jest + supertest; integración con `embedded-postgres` | ^29.7   |
+| Pruebas              | Jest + ts-jest + supertest; integración con `embedded-postgres`. Los scripts pasan `--experimental-vm-modules`: sin ella Jest no carga NestJS 12, así que usa `npm test`, no `npx jest` | ^30.5   |
 | Linter               | oxlint (`apps/api/.oxlintrc.json`)                            | ^1.0      |
 | Gestor de paquetes   | npm workspaces                                                | npm 11    |
 | Despliegue           | Render (Blueprint `render.yaml`, `autoDeploy: false`, `/health`) | Node 24 |

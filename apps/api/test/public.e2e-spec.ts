@@ -35,6 +35,8 @@ describe('Cuenta publica: exportar y borrar (e2e sobre Postgres real)', () => {
   const external = new Map<string, string>();
   let externalFails = false;
   const externalCalls: string[] = [];
+  /** Registros que el usuario aun tenia cuando se ejecuto el gancho (Google usa el mismo mecanismo). */
+  const recordsAtHook = new Map<string, number>();
 
   beforeAll(async () => {
     pg = await startPublicPg();
@@ -51,6 +53,7 @@ describe('Cuenta publica: exportar y borrar (e2e sobre Postgres real)', () => {
       name: 'modulo-externo',
       run: async (userId) => {
         externalCalls.push(userId);
+        recordsAtHook.set(userId, await prisma.syncItem.count({ where: { userId } }));
         if (externalFails) throw new Error('token-secreto 1//abcdefghijklmnopqrstuvwxyz ana@example.com');
         external.delete(userId);
       },
@@ -226,6 +229,7 @@ describe('Cuenta publica: exportar y borrar (e2e sobre Postgres real)', () => {
       expect(await dbCounts(a.id)).toEqual({ records: 0, state: 0, profile: 0 });
       expect(external.has(a.id)).toBe(false);
       expect(externalCalls).toContain(a.id);
+      expect(recordsAtHook.get(a.id)).toBe(3); // los ganchos (Google) van antes que el borrado de sus datos
       expect(externalCalls).not.toContain(b.id);
 
       // B intacto: mismas filas, mismo contenido, mismo perfil, mismo modulo externo.

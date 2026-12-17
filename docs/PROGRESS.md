@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · feat/024-nestjs-12
+- **Hecho:** spec 024: Node 24 en el CI, Render y el repositorio (#76); NestJS 12, TypeScript 6 y Jest 30 en la API. El log de errores 5xx ya no incluye la query de la URL (podía llevar el `code` de Google).
+- **Verificación:** 265 unitarias y 186 de integración. Suite nueva `arranque.e2e-spec.ts`: compila la API y la arranca como en Render.
+- **Pendiente:** C9 (E2E completas en la promoción) y revisar `NODE_VERSION` en el panel de Render.
+- **Problemas:** compilada, la API no arrancaba con Nest 12, porque npm instala `platform-express` fuera del alcance de `@nestjs/core`; las demás suites no lo veían. `main.ts` pasa ahora el adaptador de forma explícita.
+
 ## 2026-12-17 · Claude Code · feat/025-prisma-7
 - **Hecho:** spec 025 (Prisma 7.10.1 con `@prisma/adapter-pg`): conexión cifrada y validada, límites explícitos y sesión en UTC; auditoría sin excepciones. Datos de ejemplo movidos a los fixtures (#74).
 - **Verificación:** API 264 unitarias y 181 de integración en el CI, con pgbouncer, SSL con autoridad propia y una base en otra zona horaria. Carga con 50 estudiantes, antes → después: errores 0 % → 0 %, p95 8 → 10 ms, p99 58 → 135 ms (límite 500). E2E 02, 04 y 06: 14/14 con la caché de Vite vacía.
