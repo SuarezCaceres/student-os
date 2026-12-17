@@ -34,6 +34,8 @@ Se ejecutan desde la raíz del repo.
 
 Los puertos del E2E (`54340`-`54343`, `3100`, `5293`, `5294`) se desplazan con la variable `E2E_PORT_OFFSET` (p. ej. `E2E_PORT_OFFSET=2000 npm run test:e2e -w @student-os/web`) para correr varias sesiones a la vez; detalle en `docs/stack/backend.md`. No escribas puertos a fuego en las pruebas: importa `PORTS`, `WEB`, `API`… de `e2e/support/harness.ts`.
 
+**Capturas de las E2E (`E2E_EVIDENCIA`):** las que hace `evidence()` van a `apps/web/e2e/.results/evidencia/`, que git ignora y Playwright vacía al empezar cada ejecución. Para actualizar las versionadas de `docs/qa/evidence/` (al cerrar una spec, por ejemplo), pídelo expresamente y solo con el archivo que toque: `E2E_EVIDENCIA=1 npx playwright test e2e/NN-*.spec.ts` desde `apps/web`. Cualquier otro valor equivale a no ponerla.
+
 ## Estructura de carpetas en `apps/web/`
 ```
 src/
