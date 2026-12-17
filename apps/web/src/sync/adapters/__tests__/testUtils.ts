@@ -1,5 +1,5 @@
 import { SyncRecordSchema, type Collection, type SyncRecord } from '@student-os/shared';
-import { initialData } from '../../../data/initialData';
+import { initialData } from '../../../test/fixtures/initialData';
 import type { AppState } from '../../../types';
 import type { SyncAdapter } from '../../adapterTypes';
 

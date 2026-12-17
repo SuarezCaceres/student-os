@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initialData } from '../data/initialData';
+import { initialData } from '../test/fixtures/initialData';
 import type { AppState } from '../types';
 import { useChores } from './useChores';
 

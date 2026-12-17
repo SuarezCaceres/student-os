@@ -1,5 +1,5 @@
 import { SyncRecordSchema, type SyncRecord } from '@student-os/shared';
-import { initialData } from '../../data/initialData';
+import { initialData } from '../../test/fixtures/initialData';
 import { createApiClient, type ApiClient } from '../../services/api';
 import type { AppState, KanbanItem } from '../../types';
 import type { SyncAdapter } from '../adapterTypes';

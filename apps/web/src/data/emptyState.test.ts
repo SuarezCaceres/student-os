@@ -2,7 +2,7 @@ import { AppStateSchema } from '@student-os/shared';
 import { describe, expect, it } from 'vitest';
 import { buildNewAccountState } from '../utils/newAccountState';
 import { emptyAppState } from './emptyState';
-import { initialData } from './initialData';
+import { initialData } from '../test/fixtures/initialData';
 
 describe('emptyAppState (spec 010, C5)', () => {
   it('no trae datos en ningun modulo', () => {
