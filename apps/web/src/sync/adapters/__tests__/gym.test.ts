@@ -8,7 +8,7 @@ import {
   type SyncRecord,
 } from '@student-os/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initialData } from '../../../data/initialData';
+import { initialData } from '../../../test/fixtures/initialData';
 import type {
   AppState,
   ExerciseHistoryEntry,

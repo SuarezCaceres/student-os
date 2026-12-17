@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SyncStatusBadge } from '../components/sync/SyncStatusBadge';
-import { initialData } from '../data/initialData';
+import { initialData } from '../test/fixtures/initialData';
 import { FakeServer, fakeKanbanAdapter, makeApi, task } from '../sync/__tests__/helpers';
 import { SYNC_DOC_PREFIX, getDefaultSyncStorage } from '../sync/storage';
 import { useSyncedAppState } from './useSyncedAppState';

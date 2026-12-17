@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initialData } from '../../data/initialData';
+import { initialData } from '../../test/fixtures/initialData';
 import { useChores } from '../../hooks/useChores';
 import type { AppState, ChoreDay } from '../../types';
 import { buildChoreSeed, computeWeekdayStats } from '../../utils/chores';

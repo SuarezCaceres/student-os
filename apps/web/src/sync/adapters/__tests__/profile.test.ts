@@ -1,6 +1,6 @@
 import { PROFILE_RECORD_ID, ProfileSchema, SyncRecordSchema, type SyncRecord } from '@student-os/shared';
 import { describe, expect, it } from 'vitest';
-import { initialData } from '../../../data/initialData';
+import { initialData } from '../../../test/fixtures/initialData';
 import type { AppState } from '../../../types';
 import { createDevice, FakeServer, EMPTY_STATE } from '../../__tests__/helpers';
 import { profileAdapter, PROFILE_SYNC_THEME } from '../profile';

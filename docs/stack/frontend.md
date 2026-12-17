@@ -46,6 +46,7 @@ src/
   sync/           motor de sincronización: engine, syncStore, cola en IndexedDB, backup,
                   leader, hash; adapters/ (kanban, university, learning, gym, calendar, profile)
   types/  utils/  data/  assets/
+  test/fixtures/  datos de ejemplo que solo usan las pruebas (`initialData`)
 e2e/              pruebas Playwright (01-nocloud … 04-two-devices) y support/harness
 ```
 `src/App.tsx` concentra el `AppState` y el cableado: solo se edita con cuidado (ver `docs/project/ARCHITECTURE.md`).
