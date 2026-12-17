@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HERO_FACTS, HERO_PERKS, HeroSection } from './HeroSection';
+import { HeroSection } from './HeroSection';
+import { HERO_FACTS, HERO_PERKS } from './hero/heroContent';
 import { HEADLINE } from './hero/HeroHeadline';
 import { stubIntersectionObserver, stubMatchMedia } from './test/landingTestUtils';
 

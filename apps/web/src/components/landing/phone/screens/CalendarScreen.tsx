@@ -2,7 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { EASE, L, alpha } from '../../landingTheme';
-import { useAfter } from '../PhoneFrame';
+import { useAfter } from '../useAfter';
 import type { ScreenProps } from './screenTypes';
 
 const BLOCKS = [
