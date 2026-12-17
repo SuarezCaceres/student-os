@@ -436,47 +436,47 @@
       "id": "024",
       "nombre": "nestjs-12-typescript-6",
       "spec": "docs/specs/024-nestjs-12-typescript-6/spec.md",
-      "estado": "spec",
+      "estado": "en_curso",
       "criterios": [
         {
           "id": "C1",
           "descripcion": "Dado el package-lock.json nuevo, cuando se listan los @nestjs/*, entonces common, core, platform-express, testing, config, cli y schematics están en la 12, no queda ninguna copia de la 11 y npm ci termina sin --force ni --legacy-peer-deps.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C2",
           "descripcion": "Dada la API, cuando se ejecutan la compilación y los tipos, entonces pasan con TypeScript 6, sin ignoreDeprecations, y la web y shared conservan su versión.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C3",
           "descripcion": "Dado el repositorio, cuando se comparan .nvmrc, render.yaml, engines y el CI, entonces todos piden Node 24 y una prueba falla si dejan de coincidir.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C4",
           "descripcion": "Dadas las pruebas unitarias y de integración de la API, cuando corren en el CI con Node 24, entonces pasan todas, sin borrar ni desactivar ninguna.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C5",
           "descripcion": "Dada la API compilada, cuando arranca con npm run start (como en Render), entonces GET /health y GET /health/ready responden 200 y una ruta protegida sin token responde 401.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C6",
           "descripcion": "Dada una petición con JSON mal formado, otra de más de 1 MB y otra que supera el límite de uso, entonces responden 400, 413 y 429 con el mismo formato que hoy y Retry-After en la última.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C7",
           "descripcion": "Dada una petición con cabecera Authorization y con ?code= en la URL, cuando se registra, entonces el log no contiene el token ni el código.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C8",
           "descripcion": "Dado un usuario con Google vinculado, cuando borra su cuenta, entonces se ejecuta el borrado de Google antes que el de sus datos, como hoy.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C9",
