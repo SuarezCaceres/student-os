@@ -45,8 +45,9 @@ const todayBox = (name: string) => screen.queryByRole('checkbox', { name });
 const doneRow = (name: string) => screen.queryByRole('button', { name: `Deshacer: ${name}` });
 const openDoneSection = (count: number) => fireEvent.click(screen.getByRole('button', { name: `Cumplidos hoy (${count})` }));
 const daysGroup = (name: string) => screen.getByRole('group', { name: `Días de ${name}` });
+// Por rol y no con `getByLabelText`: en jsdom este busca las etiquetas de cada elemento y con 30 filas tarda ~1,6 s.
 const addChore = (name: string) => {
-  fireEvent.change(screen.getByLabelText('Nuevo quehacer'), { target: { value: name } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nuevo quehacer' }), { target: { value: name } });
   fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
 };
 
@@ -136,7 +137,7 @@ describe('ChoresEditor: lista de quehaceres', () => {
     expect(screen.getByText('30/30')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Añadir' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(CHORE_EDIT_ERROR_MESSAGES.limit)).toBeTruthy();
-    // Renderiza 30 filas del editor: tarda ~5 s con toda la batería en paralelo, justo el timeout por defecto.
+    // Pinta 30 filas del editor: se deja margen para cuando corre toda la batería en paralelo.
   }, 20_000);
 });
 
