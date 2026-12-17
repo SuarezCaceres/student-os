@@ -50,7 +50,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenAuth }) => {
     <header className="sticky top-0 z-40 w-full border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--bg)_80%,transparent)] backdrop-blur-xl">
       <nav aria-label="Principal" className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:h-[4.5rem] sm:px-8">
         <a href="#inicio" className={`flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-lg ${focusRing}`} aria-label="StudentOS, ir al inicio">
-          <img src="/logo.png" alt="" width={28} height={28} className="size-7 rounded-[8px] border border-[var(--line)]" />
+          <img src="/logo-96.png" alt="" width={28} height={28} className="size-7 rounded-[8px] border border-[var(--line)]" />
           <span className="font-serif text-[1.35rem] leading-none tracking-tight text-[var(--l-paper)]">StudentOS</span>
         </a>
 

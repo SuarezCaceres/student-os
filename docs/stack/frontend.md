@@ -48,6 +48,8 @@ e2e/              pruebas Playwright (01-nocloud … 04-two-devices) y support/h
 ```
 `src/App.tsx` concentra el `AppState` y el cableado: solo se edita con cuidado (ver `docs/project/ARCHITECTURE.md`).
 
+`src/AppRoot.tsx` es la entrada: sin sesión solo descarga la landing; `App.tsx` va en otro archivo que se pide al haber sesión y sigue montada hasta el final del cierre de sesión. Lo que importe la landing no debe arrastrar la app, el motor de sync ni zod (por eso `googleLogin.ts` usa `@student-os/shared/googleScopes`).
+
 ## Skills de terceros instaladas
 | Skill                      | Para qué                                   | Fuente |
 |----------------------------|--------------------------------------------|--------|
@@ -63,6 +65,8 @@ Asignadas en la Fase 5 (2026-11-23) y enlazadas desde `frontend-proyecto` y `pru
 - **Teléfono del Hero:** se dibuja en código (`components/landing/phone/`): guion en `dayScript.ts`, bucle en `useDayLoop.ts` (se pausa con botón, fuera de pantalla o con la pestaña oculta) y una pantalla por momento en `phone/screens/`, que reutiliza «Para qué sirve». No usa capturas.
 - **Aparición al hacer scroll:** `motion/Reveal.tsx` (`whileInView`, una sola vez); con «reducir movimiento» se pinta sin animar.
 - **Animación:** librería `motion`, siempre bajo `MotionConfig reducedMotion="user"`. En pruebas unitarias, jsdom no corre fotogramas: las salidas de `AnimatePresence` no terminan, así que se comprueban atributos (`data-step`, `data-moment`…) y el texto visible lo comprueba el E2E 15.
+
+- **Peso:** las fuentes de Google no bloquean el primer pintado (`index.html`) y el logo de la interfaz es `logo-96.png` (5 KB); `logo.png` (444 KB) es el original, no lo uses en pantallas.
 
 ## Capturas de la landing (tarjetas de módulos)
 Las imágenes de `apps/web/public/landing/modules/` son capturas **reales** de la app con datos ficticios; no se editan a mano. La landing muestra siempre las oscuras.

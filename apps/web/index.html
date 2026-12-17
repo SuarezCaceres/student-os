@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
-    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="icon" type="image/png" href="/logo-96.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0d14" />
     <meta
@@ -15,9 +15,12 @@
     <!-- Fonts: Schibsted Grotesk + JetBrains Mono (dealt by design-taste-frontend) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Sin bloquear el primer pintado: la hoja se aplica al terminar de bajar (display=swap cambia la letra entonces). -->
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
     <script>
       document.documentElement.classList.add('m-enter');
