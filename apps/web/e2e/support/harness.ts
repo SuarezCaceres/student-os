@@ -5,8 +5,9 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PrismaClient } from '@prisma/client';
 import type { Browser, BrowserContext, Locator, Page, Request, Response } from '@playwright/test';
+import { PrismaClient } from '../../../api/src/generated/prisma/client';
+import { createPgAdapter } from '../../../api/src/prisma/pg-adapter';
 import { DATABASE_URL, PORTS } from '../../../api/test/e2e-harness/config.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -289,7 +290,7 @@ export async function openTab(page: Page, name: TabName): Promise<void> {
 
 let prisma: PrismaClient | null = null;
 export function db(): PrismaClient {
-  prisma ??= new PrismaClient({ datasourceUrl: DATABASE_URL, log: [] });
+  prisma ??= new PrismaClient({ adapter: createPgAdapter(DATABASE_URL), log: [] });
   return prisma;
 }
 

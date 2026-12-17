@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EXPORT_PAGE_SIZE, type AccountRepository, type AccountSnapshot, type ExportedRecord } from './account.types';
 

@@ -18,5 +18,8 @@
     "test": "npm run test --workspaces --if-present",
     "prepare": "npm run build -w @student-os/shared && npm run prisma:generate -w @student-os/api",
     "test:scripts": "node --test scripts/*.test.mjs"
+  },
+  "overrides": {
+    "effect": "^3.22.1"
   }
 }

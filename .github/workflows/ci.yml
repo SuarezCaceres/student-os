@@ -121,9 +121,15 @@ jobs:
       # Linux reparte al azar los puertos 32768-60999 a las conexiones salientes y los del arnés caen dentro:
       # sin reservarlos, a veces uno ya está ocupado al arrancar (EADDRINUSE). Lista: apps/api/test/ports.cjs.
       - name: Reservar los puertos de las pruebas
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54329,54334-54335,54340-54343
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54329,54334-54337,54340-54343
+
+      # Pooler en modo transacción, como el de Supabase (spec 025, C7).
+      - name: Instalar pgbouncer
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pgbouncer
 
       - name: Pruebas de integración (Postgres embebido, Supabase y Google simulados)
+        env:
+          PGBOUNCER_BIN: /usr/sbin/pgbouncer
         run: npm run test:e2e -w @student-os/api
 
   migraciones:
@@ -160,11 +166,12 @@ jobs:
       # --exit-code: 0 si coinciden, 2 si el esquema tiene cambios sin migración (o al revés).
       - name: Comparar prisma/schema con prisma/migrations
         working-directory: apps/api
+        env:
+          SHADOW_DATABASE_URL: postgresql://postgres:shadow-only@localhost:5432/shadow
         run: |
           npx prisma migrate diff \
             --from-migrations prisma/migrations \
-            --to-schema-datamodel prisma/schema \
-            --shadow-database-url "postgresql://postgres:shadow-only@localhost:5432/shadow" \
+            --to-schema prisma/schema \
             --exit-code \
           || { echo "::error::El esquema de Prisma y las migraciones no coinciden. Crea la migración (requiere aprobación) o revierte el cambio del esquema."; exit 1; }
 

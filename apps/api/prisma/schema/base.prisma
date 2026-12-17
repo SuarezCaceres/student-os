@@ -5,15 +5,16 @@
 // prismaSchemaFolder es GA desde Prisma 6.7, por eso no hace falta previewFeatures.
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  // Cliente generado (no se versiona): lo crea `prisma generate`, que corre solo con `npm ci`.
+  output       = "../../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
-  provider  = "postgresql"
-  // DATABASE_URL: pooler de Supabase (6543, ?pgbouncer=true) para la app.
-  url       = env("DATABASE_URL")
-  // DIRECT_URL: conexion directa (5432) para migraciones / db push.
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  // Las URL no van aqui desde Prisma 7. La app usa DATABASE_URL (src/prisma/pg-adapter.ts) y los comandos de
+  // Prisma usan DIRECT_URL (prisma.config.ts).
 }
 
 /// Perfil minimo. `id` = `sub` del JWT de Supabase (auth.users.id), por eso NO se autogenera.

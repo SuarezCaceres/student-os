@@ -21,10 +21,14 @@ export interface SyncPg {
  * con `prisma db push` en el schema privado `dev_sync_api`. NO usa credenciales reales ni Supabase y NO genera
  * migraciones.
  */
-export async function startSyncPg(): Promise<SyncPg> {
+export async function startSyncPg({
+  port = SYNC_PG_PORT,
+  database = SYNC_PG_DATABASE,
+  schema = SYNC_PG_SCHEMA,
+} = {}): Promise<SyncPg> {
   const child: ChildProcessWithoutNullStreams = spawn(
     process.execPath,
-    [join(__dirname, 'sync-pg-server.mjs'), String(SYNC_PG_PORT), SYNC_PG_DATABASE],
+    [join(__dirname, 'sync-pg-server.mjs'), String(port), database],
     { cwd: API_ROOT, stdio: ['pipe', 'pipe', 'pipe'] },
   );
 
@@ -57,12 +61,12 @@ export async function startSyncPg(): Promise<SyncPg> {
     throw error;
   });
 
-  const url = `postgresql://postgres:${password}@127.0.0.1:${SYNC_PG_PORT}/${SYNC_PG_DATABASE}?schema=${SYNC_PG_SCHEMA}`;
+  const url = `postgresql://postgres:${password}@127.0.0.1:${port}/${database}?schema=${schema}`;
 
   try {
     execFileSync(
       process.execPath,
-      [require.resolve('prisma/build/index.js'), 'db', 'push', '--skip-generate', '--accept-data-loss'],
+      [require.resolve('prisma/build/index.js'), 'db', 'push'],
       { cwd: API_ROOT, env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, stdio: 'pipe' },
     );
   } catch (error) {

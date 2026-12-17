@@ -1,6 +1,6 @@
 # Spec · 025 · Prisma 7 en la API
 
-> Estado: **borrador, pendiente de aprobación humana** (2026-12-17).
+> Estado: **aprobada** (2026-12-17), con las recomendaciones de P1 a P4.
 > Dice **qué** y **por qué**, no **cómo**. El cómo va en `plan.md`, después de aprobar esta spec.
 > **Orden recomendado:** esta spec antes que la [024 (NestJS 12)](../024-nestjs-12-typescript-6/spec.md).
 

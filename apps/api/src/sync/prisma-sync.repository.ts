@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '../generated/prisma/client';
 import type { Collection } from '@student-os/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type { PullCriteria, RecordKey, StoredRecord, SyncRepository, SyncTransaction } from './sync.types';

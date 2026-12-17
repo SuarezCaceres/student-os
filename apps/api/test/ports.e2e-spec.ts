@@ -1,10 +1,12 @@
 import { BASE_PORTS, PORT_OFFSET, TEST_PORTS, parseOffset, shiftPorts } from './ports.cjs';
 
-// Los puertos historicos: con E2E_PORT_OFFSET=0 el comportamiento debe ser identico al de siempre.
+// Los puertos de siempre: con E2E_PORT_OFFSET=0 el comportamiento debe ser identico al de siempre.
 const ORIGINAL_PORTS = {
   syncPg: 54329,
   googlePg: 54334,
   publicPg: 54335,
+  conexionPg: 54336,
+  pgbouncer: 54337,
   pg: 54340,
   supabase: 54341,
   google: 54342,

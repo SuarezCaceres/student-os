@@ -34,7 +34,7 @@ export class HealthController {
   }
 
   /**
-   * Preparacion: ademas de estar viva, la API llega a la base de datos (`SELECT 1`). 200 si responde, 503 si no.
+   * Preparacion: ademas de estar viva, la API llega a la base de datos y esta trabaja en UTC. 200 si responde, 503 si no.
    * La respuesta nunca incluye el detalle del error.
    */
   @Public()

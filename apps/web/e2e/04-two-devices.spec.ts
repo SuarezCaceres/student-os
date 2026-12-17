@@ -80,9 +80,10 @@ test.describe('4. PC y movil con el mismo usuario', () => {
     desktop = await dCtx.newPage();
     dTap = new PageTap(desktop);
     await gotoApp(desktop);
-    // Sin importador (spec 009) y con cuenta vacia (spec 010): el primer dispositivo solo sube el perfil; no hay datos de ejemplo.
+    // Sin importador (spec 009) y con cuenta vacia (spec 010): no hay datos de ejemplo. El primer
+    // dispositivo sube el perfil y, en cuanto sincroniza, la siembra de quehaceres (spec 012): 5 de la lista base y sus ajustes.
     await waitSynced(desktop, 40_000);
-    await expect.poll(async () => (await rowsOf(session.userId)).syncActiveRecords, { timeout: 15_000 }).toBe(1);
+    await expect.poll(async () => (await rowsOf(session.userId)).syncActiveRecords, { timeout: 15_000 }).toBe(7);
 
     // El movil entra con la misma cuenta: trae lo de la nube y reemplaza su estado local (sin dialogos).
     const mCtx = await newContext(browser, { session, viewport: VIEWPORTS.mobile, isMobile: true });

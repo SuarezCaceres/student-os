@@ -172,7 +172,7 @@ try {
   log(`Postgres embebido listo en :${PORTS.pg} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 
   // 2. Esquema (prisma db push en un schema privado; nunca migraciones)
-  execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push', '--skip-generate', '--accept-data-loss'], {
+  execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push'], {
     cwd: API_ROOT,
     env: { ...process.env, DATABASE_URL, DIRECT_URL: DATABASE_URL },
     stdio: 'pipe',
@@ -223,6 +223,7 @@ try {
     cwd: WEB_ROOT,
     env: {
       ...webEnvBase,
+      E2E_VITE_CACHE_DIR: 'node_modules/.vite-e2e/nube',
       VITE_SUPABASE_URL: `http://localhost:${PORTS.supabase}`,
       VITE_SUPABASE_PUBLISHABLE_KEY: 'fake',
       VITE_API_URL: `http://localhost:${PORTS.api}`,
@@ -231,7 +232,7 @@ try {
   spawnLogged('web-nocloud', process.execPath, [viteBin, '--port', String(PORTS.webNoCloud), '--strictPort', '--host', 'localhost', ...viteExtra], {
     cwd: WEB_ROOT,
     // Vacias a proposito: process.env gana sobre cualquier .env* de la raiz del repo.
-    env: { ...webEnvBase, VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_API_URL: '', VITE_GOOGLE_CLIENT_ID: '' },
+    env: { ...webEnvBase, E2E_VITE_CACHE_DIR: 'node_modules/.vite-e2e/sin-nube', VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_API_URL: '', VITE_GOOGLE_CLIENT_ID: '' },
   });
   await Promise.all([
     waitForHttp(`http://localhost:${PORTS.web}/`, { name: 'web (nube)' }),

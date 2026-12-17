@@ -1,7 +1,8 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaClient } from '@prisma/client';
 import type { Env } from '../config/env.schema';
+import { PrismaClient } from '../generated/prisma/client';
+import { createPgAdapter } from './pg-adapter';
 
 /**
  * Cliente Prisma unico. No se conecta en el arranque (conexion perezosa): la API debe levantar y
@@ -10,7 +11,12 @@ import type { Env } from '../config/env.schema';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: ConfigService<Env, true>) {
-    super({ datasourceUrl: config.get('DATABASE_URL', { infer: true }) });
+    super({
+      adapter: createPgAdapter(
+        config.get('DATABASE_URL', { infer: true }),
+        config.get('DATABASE_CA_CERT', { infer: true }),
+      ),
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

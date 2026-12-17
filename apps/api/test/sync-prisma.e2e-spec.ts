@@ -26,7 +26,7 @@ describe('Sync sobre Postgres real (Prisma)', () => {
 
   beforeAll(async () => {
     pg = await startSyncPg();
-    prisma = new PrismaService({ get: () => pg.url } as unknown as ConfigService<never, true>);
+    prisma = new PrismaService({ get: (key: string) => (key === 'DATABASE_URL' ? pg.url : undefined) } as unknown as ConfigService<never, true>);
     service = new SyncService(
       new PrismaSyncRepository(prisma),
       new ProfileService(new PrismaProfileRepository(prisma)),

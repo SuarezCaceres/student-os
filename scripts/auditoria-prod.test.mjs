@@ -68,7 +68,7 @@ describe('auditoria-prod', () => {
 
   it('el archivo de excepciones del repo tiene motivo y caducidad válidos en cada entrada', () => {
     const { excepciones } = JSON.parse(readFileSync(new URL('./auditoria-excepciones.json', import.meta.url), 'utf8'));
-    assert.ok(excepciones.length > 0);
+    assert.ok(Array.isArray(excepciones)); // vacio es lo deseable
     for (const e of excepciones) {
       assert.match(e.ghsa, /^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$/i);
       assert.ok(e.paquete && e.motivo && e.motivo.length > 20, `${e.ghsa}: falta paquete o motivo`);
