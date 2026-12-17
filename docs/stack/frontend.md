@@ -50,6 +50,8 @@ e2e/              pruebas Playwright (01-nocloud … 04-two-devices) y support/h
 
 `src/AppRoot.tsx` es la entrada: sin sesión solo descarga la landing; `App.tsx` va en otro archivo que se pide al haber sesión y sigue montada hasta el final del cierre de sesión. Lo que importe la landing no debe arrastrar la app, el motor de sync ni zod (por eso `googleLogin.ts` usa `@student-os/shared/googleScopes`).
 
+`src/appViews.ts` reúne las pestañas y ventanas que van en su propio archivo (`lazyView` y `lazyDialog`, en `utils/lazyComponent.ts`). «Resumen» y «Quehaceres» siguen en el de `App.tsx` porque son las pestañas de entrada. Al entrar, `preloadAppViews` descarga el resto cuando el navegador queda libre, y lo ya descargado se pinta sin pasar por la carga. Una pestaña o ventana grande nueva se añade ahí, también a la lista de precarga; `App.tsx` no debe importar el componente real (los tipos, con `import type`).
+
 ## Skills de terceros instaladas
 | Skill                      | Para qué                                   | Fuente |
 |----------------------------|--------------------------------------------|--------|

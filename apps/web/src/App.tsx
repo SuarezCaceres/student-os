@@ -9,6 +9,7 @@ import { useChores } from './hooks/useChores';
 import { useStartTab } from './hooks/useStartTab';
 import { useSemesterWeek } from './hooks/useSemesterWeek';
 import { localIsoToday, weekFromStart } from './utils/semesterWeek';
+import { whenIdle } from './utils/whenIdle';
 import { isSyncConfigured } from './services/supabase';
 import { useAuthState } from './components/auth/useAuthState';
 import { SyncStatusBadge } from './components/sync/SyncStatusBadge';
@@ -37,13 +38,19 @@ import type { NavTab } from './components/layout/Navbar';
 import { StatsHero } from './components/layout/StatsHero';
 import { OverviewBento } from './components/dashboard/OverviewBento';
 import { ChoresCard } from './components/dashboard/ChoresCard';
-import { KanbanBoard } from './components/kanban/KanbanBoard';
-import { UniversityView } from './components/university/UniversityView';
-import { GymTracker } from './components/gym/GymTracker';
 import {
+  GoogleCalendarSyncModal,
+  GoogleImpactModal,
   GymOnboardingModal,
-  type GymOnboardingCompletePayload,
-} from './components/gym/GymOnboardingModal';
+  GymTracker,
+  KanbanBoard,
+  LearningView,
+  QuickAddModal,
+  UniversityView,
+  WeeklyCalendar,
+  preloadAppViews,
+} from './appViews';
+import type { GymOnboardingCompletePayload } from './components/gym/GymOnboardingModal';
 import {
   WORK_SHIFT_BLOCK_ID_PREFIX,
   applyWorkShiftConfigToBlocks,
@@ -95,10 +102,7 @@ import {
   formatGymDurationLabel,
   normalizeGymDurationMinutes,
 } from './utils/gymSchedulePlanner';
-import { WeeklyCalendar } from './components/calendar/WeeklyCalendar';
-import { GoogleCalendarSyncModal } from './components/calendar/GoogleCalendarSyncModal';
 import { GoogleChangeBanner } from './components/calendar/GoogleChangeBanner';
-import { GoogleImpactModal } from './components/calendar/GoogleImpactModal';
 import {
   applyMobileMirrorAndEvaluateImpact,
   clearGoogleEventsSnapshot,
@@ -108,8 +112,6 @@ import {
   type GoogleImpactReport,
   type ScheduleSolutionOption,
 } from './utils/googleCalendarDiff';
-import { LearningView } from './components/learning/LearningView';
-import { QuickAddModal } from './components/quick-add/QuickAddModal';
 import { LandingPage } from './components/landing/LandingPage';
 import type { UserSession } from './components/auth/AuthModal';
 
@@ -196,6 +198,12 @@ export const App: React.FC = () => {
       setCurrentView('app');
     }
   }, [auth.userSession, userSession, isSigningOut]);
+
+  // Ya dentro, el resto de pestañas y ventanas se descarga cuando el navegador queda libre.
+  useEffect(() => {
+    if (currentView !== 'app') return;
+    return whenIdle(preloadAppViews);
+  }, [currentView]);
 
   // Con sesion en la nube, restaura la conexion persistente de Google Calendar guardada en el servidor
   // (p. ej. en un dispositivo nuevo). Sin nube configurada devuelve null y no hace nada.
@@ -443,12 +451,9 @@ export const App: React.FC = () => {
 
   // Con el gym desactivado la pestana Gym no existe: si se desactiva (aqui o desde otro dispositivo) estando en ella, o si
   // algo intenta abrirla despues (p. ej. el aviso «Ir a Gym» de Google), se vuelve al resumen en vez de dejar la pantalla vacia.
-  useEffect(() => {
-    if (!isGymEnabled) {
-      setIsFirstGymOnboardingOpen(false);
-      if (activeTab === 'gym') setActiveTab('overview');
-    }
-  }, [isGymEnabled, activeTab]);
+  // Se corrige durante el render (no en un efecto) para no llegar a pintar la pantalla vacia.
+  if (!isGymEnabled && isFirstGymOnboardingOpen) setIsFirstGymOnboardingOpen(false);
+  if (!isGymEnabled && activeTab === 'gym') setActiveTab('overview');
 
   // Quick Add Trigger Helper
   const handleOpenQuickAdd = useCallback((tab: 'university' | 'gym' | 'kanban' | 'calendar' | 'learning' = 'university') => {
