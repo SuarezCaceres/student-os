@@ -70,6 +70,7 @@ Asignadas en la Fase 5 (2026-11-23) y enlazadas desde `frontend-proyecto` y `pru
 
 ## Capturas de la landing (tarjetas de módulos)
 Las imágenes de `apps/web/public/landing/modules/` son capturas **reales** de la app con datos ficticios; no se editan a mano. La landing muestra siempre las oscuras.
-- **Regenerar** (tras cambiar la interfaz de Resumen, Gym, Horario o Quehaceres): levantar el stack E2E (`npm run e2e:stack -w @student-os/web`), ejecutar `node scripts/capture-landing.mjs` y apagar el stack (`POST http://127.0.0.1:54343/shutdown`). Genera 48 imágenes: 4 módulos × 3 pantallas × PC/teléfono × claro/oscuro, ≈ 4 MB.
+- **Regenerar** (tras cambiar la interfaz de Resumen, Gym, Horario o Quehaceres): levantar el stack E2E (`npm run e2e:stack -w @student-os/web`), ejecutar `node scripts/capture-landing.mjs` y apagar el stack (`POST http://127.0.0.1:54343/shutdown`). Genera 48 imágenes (4 módulos × 3 pantallas × PC/teléfono × claro/oscuro, ≈ 4 MB) y las 4 portadas reducidas.
+- **Portadas reducidas:** `{modulo}-1-desktop-dark-720.jpg` es la portada de cada tarjeta a 720 px de ancho (≈ 125 KB las cuatro, frente a ≈ 350 KB a 1440 px). `ModuleCard` la usa siempre por debajo de 480 px y, desde ahí, el navegador elige con `srcSet` y `sizes`; si cambia la rejilla de `ModulesSection`, revisa `COVER_SIZES`. Para rehacer solo estas a partir de las capturas existentes, sin stack: `node scripts/capture-landing.mjs --solo-portadas`.
 - **Datos:** `scripts/landing-seed.mjs` (siembra por la API de sync; las fechas son relativas a hoy). Nunca datos reales.
-- **Contenido del popup:** `components/landing/modules/modulesShowcase.ts`; una prueba unitaria comprueba que existen las 48 capturas.
+- **Contenido del popup:** `components/landing/modules/modulesShowcase.ts`; las pruebas unitarias comprueban que existen las 48 capturas y las 4 portadas reducidas.

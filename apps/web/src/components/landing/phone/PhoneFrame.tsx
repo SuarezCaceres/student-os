@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useId } from 'react';
 import { motion } from 'motion/react';
 import { CalendarDays, Dumbbell, GraduationCap, LayoutDashboard, ListChecks, SquareKanban, type LucideIcon } from 'lucide-react';
 import type { PhoneTab } from './dayScript';
@@ -63,17 +63,3 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({ title, tab, children }) 
     </div>
   );
 };
-
-/**
- * Se vuelve cierto `ms` después de montarse si `play`; sin `play` (movimiento reducido o pantalla estática) es cierto
- * desde el principio, para que la pantalla muestre su estado final.
- */
-export function useAfter(ms: number, play: boolean): boolean {
-  const [done, setDone] = useState(false);
-  useEffect(() => {
-    if (!play) return;
-    const t = window.setTimeout(() => setDone(true), ms);
-    return () => window.clearTimeout(t);
-  }, [ms, play]);
-  return !play || done;
-}

@@ -184,3 +184,10 @@ export type ShowcaseDevice = 'desktop' | 'mobile';
 export function showcaseImageSrc(moduleId: ModuleId, step: number, device: ShowcaseDevice, theme: ShowcaseTheme): string {
   return `/landing/modules/${moduleId}-${step + 1}-${device}-${theme}.jpg`;
 }
+
+/** Portada de la tarjeta: la primera pantalla, en PC y oscura, a 1440 px y reducida a 720 px (para teléfonos). */
+export function coverImageSources(moduleId: ModuleId): { src: string; smallSrc: string; srcSet: string } {
+  const src = showcaseImageSrc(moduleId, 0, 'desktop', 'dark');
+  const smallSrc = src.replace(/\.jpg$/, '-720.jpg');
+  return { src, smallSrc, srcSet: `${smallSrc} 720w, ${src} 1440w` };
+}

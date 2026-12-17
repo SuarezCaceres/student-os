@@ -1,8 +1,8 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { SHOWCASE_MODULES, STEPS_PER_MODULE, showcaseImageSrc, type ShowcaseDevice, type ShowcaseTheme } from './modulesShowcase';
+import { SHOWCASE_MODULES, STEPS_PER_MODULE, coverImageSources, showcaseImageSrc, type ShowcaseDevice, type ShowcaseTheme } from './modulesShowcase';
 
 const PUBLIC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../public');
 
@@ -49,5 +49,14 @@ describe('modulesShowcase (spec 017)', () => {
           }
     expect(total).toBe(48);
     expect(missing).toEqual([]);
+  });
+
+  it('existen las 4 portadas reducidas a 720 px y pesan menos que las de 1440 px', () => {
+    for (const m of SHOWCASE_MODULES) {
+      const { src, smallSrc } = coverImageSources(m.id);
+      expect(smallSrc).toBe(`/landing/modules/${m.id}-1-desktop-dark-720.jpg`);
+      expect(existsSync(join(PUBLIC_DIR, smallSrc)), smallSrc).toBe(true);
+      expect(statSync(join(PUBLIC_DIR, smallSrc)).size).toBeLessThan(statSync(join(PUBLIC_DIR, src)).size);
+    }
   });
 });

@@ -2,19 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, ChevronRight, Menu, X } from 'lucide-react';
 import { EASE } from './landingTheme';
+import { LANDING_SECTIONS } from './sections/landingSections';
 
 interface LandingNavbarProps {
   onOpenAuth: () => void;
 }
-
-/** Secciones de la landing (spec 022, C8). El pie reutiliza la misma lista. */
-export const LANDING_SECTIONS = [
-  { label: 'Módulos', href: '#conoce-la-app' },
-  { label: 'Tu semana', href: '#problema' },
-  { label: 'Para qué sirve', href: '#para-que-sirve' },
-  { label: 'Para quiénes', href: '#para-quienes' },
-  { label: 'Por qué existe', href: '#manifiesto' },
-] as const;
 
 const DESKTOP_MIN = 768;
 const focusRing =

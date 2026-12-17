@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FeatureShowcaseSection, PURPOSE_BLOCKS } from './FeatureShowcaseSection';
+import { FeatureShowcaseSection } from './FeatureShowcaseSection';
+import { PURPOSE_BLOCKS } from './sections/purposeBlocks';
 import { ProblemSection } from './ProblemSection';
 import { FakeIntersectionObserver, stubIntersectionObserver, stubMatchMedia } from './test/landingTestUtils';
 

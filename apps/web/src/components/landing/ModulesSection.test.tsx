@@ -203,6 +203,21 @@ describe('ModulesSection: popup (spec 017, C2, C3, C4 y C6)', () => {
     expect(container.querySelector('article img')?.getAttribute('src')).toBe('/landing/modules/resumen-1-desktop-dark.jpg');
   });
 
+  it('cada portada ofrece la versión de 720 px para pantallas pequeñas y conserva la de 1440 px', () => {
+    const { container } = render(<ModulesSection />);
+    const covers = Array.from(container.querySelectorAll('article img'));
+    expect(covers).toHaveLength(4);
+    covers.forEach((img, i) => {
+      const base = `/landing/modules/${SHOWCASE_MODULES[i].id}-1-desktop-dark`;
+      expect(img.getAttribute('src')).toBe(`${base}.jpg`);
+      expect(img.getAttribute('srcset')).toBe(`${base}-720.jpg 720w, ${base}.jpg 1440w`);
+      expect(img.getAttribute('sizes')).toContain('calc(100vw - 40px)');
+      const phoneSource = img.parentElement?.querySelector('source');
+      expect(phoneSource?.getAttribute('media')).toBe('(max-width: 479px)');
+      expect(phoneSource?.getAttribute('srcset')).toBe(`${base}-720.jpg`);
+    });
+  });
+
   it('C6: las portadas se cargan de forma diferida y las capturas del popup solo existen con el popup abierto', () => {
     const { container } = render(<ModulesSection />);
     for (const img of Array.from(container.querySelectorAll('article img'))) expect(img.getAttribute('loading')).toBe('lazy');

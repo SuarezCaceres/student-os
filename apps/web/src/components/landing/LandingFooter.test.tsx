@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LandingFooter } from './LandingFooter';
-import { LANDING_SECTIONS } from './LandingNavbar';
+import { LANDING_SECTIONS } from './sections/landingSections';
 import { stubIntersectionObserver, stubMatchMedia } from './test/landingTestUtils';
 
 // `motion` lee la preferencia de movimiento una sola vez por proceso: se controla el hook directamente.

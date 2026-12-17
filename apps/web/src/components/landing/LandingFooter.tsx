@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, ArrowUp } from 'lucide-react';
 import { LegalLinks } from '../legal/LegalLinks';
-import { LANDING_SECTIONS } from './LandingNavbar';
+import { LANDING_SECTIONS } from './sections/landingSections';
 import { Reveal } from './motion/Reveal';
 
 const CURRENT_YEAR = new Date().getFullYear();

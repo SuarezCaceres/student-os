@@ -7,8 +7,11 @@
 //
 // Datos 100 % ficticios (scripts/landing-seed.mjs), sembrados por la API de sync. Salida:
 //   apps/web/public/landing/modules/{modulo}-{1..3}-{desktop|mobile}-{dark|light}.jpg
+//   apps/web/public/landing/modules/{modulo}-1-desktop-dark-720.jpg   (portadas reducidas para el móvil)
+// Para rehacer solo las portadas reducidas a partir de las capturas que ya existen, sin stack:
+//   node scripts/capture-landing.mjs --solo-portadas
 // Cuando cambie la interfaz de la app, vuelve a ejecutarlo para que las capturas no envejezcan.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -123,9 +126,26 @@ async function shoot(page, device, path) {
   console.log('ok', path.replace(ROOT, '').replaceAll('\\', '/'));
 }
 
+/** Portadas de las tarjetas a 720 px de ancho: la misma captura de 1440 px, reducida por el navegador. */
+async function shrinkCovers(browser) {
+  const width = 720;
+  const height = 450;
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  for (const module of new Set(MODULE_SCENES.map((s) => s.module))) {
+    const source = join(OUT, 'modules', `${module}-1-desktop-dark.jpg`);
+    const data = readFileSync(source).toString('base64');
+    await page.setContent(`<body style="margin:0"><img src="data:image/jpeg;base64,${data}" style="display:block;width:${width}px;height:${height}px"></body>`);
+    await page.locator('img').evaluate((img) => img.decode());
+    await shoot(page, 'desktop', source.replace(/\.jpg$/, `-${width}.jpg`));
+  }
+  await ctx.close();
+}
+
+const onlyCovers = process.argv.includes('--solo-portadas');
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'chrome' });
 try {
-  for (const theme of ['dark', 'light']) {
+  for (const theme of onlyCovers ? [] : ['dark', 'light']) {
     for (const device of ['desktop', 'mobile']) {
       const { ctx, page } = await openApp(browser, device, theme);
       for (const scene of MODULE_SCENES) {
@@ -140,6 +160,7 @@ try {
       await ctx.close();
     }
   }
+  await shrinkCovers(browser);
 } finally {
   await browser.close();
 }
