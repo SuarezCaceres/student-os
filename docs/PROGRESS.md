@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · chore/commits-rapidos
+- **Hecho:** por decisión del humano, el hook de cada commit ejecuta solo lint y tipos (`./scripts/check.sh --commit`, ~10 s). Unitarias e integración corren en el CI de cada PR a `develop` (~1,3 min) y las E2E solo en la promoción a `main` y cada noche; no se lanzan a mano en ramas de trabajo. `npm test` de la API ya no repite las 7 pruebas de integración, que siguen en `npm run test:e2e -w @student-os/api` y en su check obligatorio. Regla actualizada en `AGENTS.md`, `docs/rules/testing.md`, `docs/stack/ci.md`, ADR 0010 y las skills.
+- **Verificación:** hook del commit y unitarias de la API en local; el resto, en el CI del PR.
+- **Pendiente:** promover `develop → main`. Dependabot: #65 listo para fusionar; #52 y #53 para cerrar (ver `TASKS.md`); #54 espera la spec de Prisma 7.
+- **Problemas:** ninguno.
+
 ## 2026-12-17 · Claude Code · chore/pino-10
 - **Hecho:** `pino` 9 → 10 y `pino-http` 10 → 11 en un mismo PR, que sustituye al #51 de Dependabot (solo subía `pino-http` y dejaba dos versiones de `pino` instaladas). El único cambio incompatible de `pino` 10 es dejar Node 18; el proyecto usa Node 22.
 - **Verificación:** `./scripts/check.sh --rapido` en el hook del commit. Comprobado a mano que el filtro de los registros sigue quitando `authorization`, `cookie` y `set-cookie`.

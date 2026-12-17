@@ -26,5 +26,5 @@ description: Úsala al crear o modificar código del frontend (apps/web): compon
 - Escribe o actualiza las pruebas con la skill `pruebas-proyecto`.
 
 ## Para terminar
-- `./scripts/check.sh --rapido` pasa.
+- `./scripts/check.sh --commit` pasa y las pruebas del código tocado también.
 - Si el cambio es visible, comprueba en el navegador que funciona: no basta con que compile.

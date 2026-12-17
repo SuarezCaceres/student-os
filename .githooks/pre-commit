@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sensor para cualquier agente (y para ti): no se puede commitear si fallan lint, tipos o pruebas rápidas.
+# Sensor para cualquier agente (y para ti): no se puede commitear si fallan lint o tipos. Las pruebas corren en GitHub, en cada PR.
 set -e
 
 # Evita commitear secretos por accidente
@@ -8,4 +8,4 @@ if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.
   exit 1
 fi
 
-./scripts/check.sh --rapido
+./scripts/check.sh --commit

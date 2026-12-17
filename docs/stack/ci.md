@@ -50,7 +50,8 @@ actualizar la protección de ramas con el nombre nuevo, o el PR se quedará espe
 
 ## Reglas
 
-- **Qué es «terminado»:** `./scripts/check.sh --rapido` en verde en local y el CI del PR en verde en GitHub. La verificación completa en local es opcional; las E2E nuevas o modificadas de la rama sí se ejecutan en local (ver ADR 0010).
+- **Qué es «terminado»:** `./scripts/check.sh --commit` (lint y tipos) en verde en local y el CI del PR en verde en GitHub. `--rapido` y la verificación completa en local son opcionales; las E2E nuevas o modificadas de la rama sí se ejecutan en local (ver ADR 0010).
+- **Las E2E completas no se lanzan a mano en ramas de trabajo** (~6 min): corren en la promoción a `main` y cada noche. `workflow_dispatch` queda para diagnosticar un fallo.
 
 - Ningún workflow hace `git push` ni usa secretos de producción; ninguno escribe en producción.
 - Los workflows nuevos que tengan `workflow_dispatch` solo se pueden lanzar a mano cuando ya están en `develop` (la

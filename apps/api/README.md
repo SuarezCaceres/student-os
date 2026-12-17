@@ -146,8 +146,8 @@ Politica de la app: **RLS activada y sin politicas para `anon`/`authenticated` =
 ## Tests
 
 ```powershell
-npm test          # unitarios (src/**/*.spec.ts) + e2e (test/**/*.e2e-spec.ts)
-npm run test:e2e  # solo e2e
+npm test          # unitarios (src/**/*.spec.ts)
+npm run test:e2e  # integración (test/**/*.e2e-spec.ts)
 ```
 
 - **Guard**: token valido, expirado, `aud` incorrecto, `iss` incorrecto/ausente, firmado por otra clave, `kid` desconocido, algoritmo HS256, cabeceras mal formadas y rutas `@Public()`. Un servidor HTTP local (`test/helpers/jwks-server.ts`) sirve un JWKS generado con `jose`, asi se prueba `createRemoteJWKSet` real sin red externa.

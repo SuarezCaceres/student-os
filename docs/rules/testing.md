@@ -20,7 +20,7 @@ Mandan sobre cualquier skill de pruebas de terceros.
 - Una pantalla o componente nuevo debe pasar `16-accesibilidad.spec.ts`: si la pantalla es nueva, se añade a su recorrido.
 
 ## Dónde corren (spec 023, ADR 0010)
-- **En local, antes de cada commit:** `./scripts/check.sh --rapido` (lo lanza el hook). La verificación completa (`./scripts/check.sh`, con E2E) es **opcional**: las E2E las ejecuta GitHub (decisión del humano, 2026-12-11). Si la rama añade o modifica pruebas E2E, ejecuta esos archivos en local (`E2E_PORT_OFFSET=2000 npx playwright test e2e/NN-*.spec.ts` desde `apps/web`): en los PR a `develop` GitHub no corre E2E.
+- **En local, antes de cada commit:** `./scripts/check.sh --commit`, solo lint y tipos (lo lanza el hook; decisión del humano, 2026-12-17). `--rapido` (todo menos E2E) y la verificación completa son **opcionales**. Mientras desarrollas, ejecuta solo las pruebas del código que tocas. Si la rama añade o modifica pruebas E2E, ejecuta solo esos archivos en local (`npx playwright test e2e/NN-*.spec.ts` desde `apps/web`). No lances las E2E completas a mano en ramas de trabajo: corren en la promoción a `main` y cada noche.
 - **En GitHub, cada PR a `develop`:** compilación, lint, unitarias, integración, migraciones y auditoría de dependencias. Obligatorio para fusionar.
 - **En GitHub, PR de promoción a `main`:** además, las E2E completas (con axe) y Lighthouse. Obligatorio para fusionar. CodeQL informa.
 - **Cada noche:** las E2E sobre `develop`; si fallan, se abre un issue `e2e-nocturna` que hay que resolver antes de promover.
@@ -35,7 +35,7 @@ Mandan sobre cualquier skill de pruebas de terceros.
 
 ## Prohibido
 - Borrar, saltar (`skip`) o debilitar una prueba para que pase. Si una prueba está mal, explícalo y pregunta.
-- Dar por terminada una tarea sin `./scripts/check.sh --rapido` en verde en local y el CI del PR en verde en GitHub.
+- Dar por terminada una tarea sin el CI del PR en verde en GitHub: el commit solo comprueba lint y tipos.
 - Escribir pruebas que solo comprueban que «no lanza error».
 
 ## Fallos conocidos (`test.fail`)
