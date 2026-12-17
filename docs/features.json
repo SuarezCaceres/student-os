@@ -547,7 +547,7 @@
       "id": "026",
       "nombre": "horario-gym-temporal",
       "spec": "docs/specs/026-horario-gym-temporal/spec.md",
-      "estado": "spec",
+      "estado": "plan",
       "criterios": [
         {
           "id": "C1",
@@ -556,12 +556,12 @@
         },
         {
           "id": "C2",
-          "descripcion": "Dada la pantalla de horario, cuando el usuario elige «Solo esta semana», «Este mes» o «Siempre», entonces ve la fecha exacta de inicio y de fin (o «sin límite») antes de guardar.",
+          "descripcion": "Dada la pantalla de horario, cuando el usuario elige «Solo esta semana», «Un mes» o «Siempre», entonces ve la fecha exacta de inicio y de fin (o «sin límite») antes de guardar.",
           "pasa": false
         },
         {
           "id": "C3",
-          "descripcion": "Dada la opción «Este mes», cuando el usuario cambia la fecha límite, entonces se acepta cualquier fecha desde hoy hasta el último día del mes y se rechaza el resto con un mensaje junto al campo.",
+          "descripcion": "Dada la opción «Un mes», cuando se abre, entonces la fecha límite es la de cuatro semanas contando hoy (28 días); si el usuario la cambia, se acepta cualquier fecha desde hoy hasta esa y se rechaza el resto con un mensaje junto al campo.",
           "pasa": false
         },
         {
