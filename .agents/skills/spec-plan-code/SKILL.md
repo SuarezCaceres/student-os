@@ -25,11 +25,11 @@ description: Úsala para cualquier funcionalidad nueva o cambio grande. Guía el
 2. Implementa paso a paso, siguiendo el plan. En cada paso:
    - escribe o actualiza las pruebas (skill `pruebas-proyecto`);
    - para el código de frontend o backend, usa la skill `frontend-proyecto` o `backend-proyecto`;
-   - ejecuta `./scripts/check.sh --rapido` y haz commit cuando pase.
+   - ejecuta las pruebas del código que tocaste y haz commit (el hook comprueba lint y tipos).
 3. Si el plan resulta ser incorrecto, detente, explica qué cambió y actualiza `plan.md` antes de seguir.
 
 ## Fase 4 · Revisión y cierre
-1. Ejecuta `./scripts/check.sh --rapido` y, si la rama añade o toca E2E, esos archivos en local. Tras abrir el PR, espera el CI de GitHub en verde (la completa en local es opcional).
+1. Si la rama añade o toca E2E, ejecuta esos archivos en local. Tras abrir el PR, espera el CI de GitHub en verde (`--rapido` y la completa en local son opcionales).
 2. Usa la skill `revisor`. Corrige lo que encuentre.
 3. Marca `pasa: true` solo en los criterios cuya prueba pasa de verdad. Estado → `revision`.
 4. Comprueba que la rama contiene `develop` actualizada: `git fetch origin && git merge-base --is-ancestor origin/develop HEAD`. Si falla, ejecuta `git rebase origin/develop` y vuelve a pasar `./scripts/check.sh`.

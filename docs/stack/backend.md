@@ -36,7 +36,7 @@ Se ejecutan desde la raíz del repo.
 Las pruebas usan puertos fijos (Postgres embebido, Supabase/Google falsos, API y Vite del E2E). Si dos sesiones corren pruebas a la vez en la misma máquina chocan (`P1001: Can't reach database server at 127.0.0.1:54334`). Para evitarlo, **una sola variable de entorno desplaza todos los puertos**:
 
 ```bash
-E2E_PORT_OFFSET=2000 ./scripts/check.sh --rapido     # también vale para npm run test:e2e -w ... y para git commit (el hook la hereda)
+E2E_PORT_OFFSET=2000 ./scripts/check.sh --rapido     # también vale para npm run test:e2e -w ...
 ```
 
 - Entero `>= 0`; por defecto `0`, que deja los puertos de siempre. Si no es un entero válido o saca un puerto de rango (> 65535), las pruebas fallan al arrancar.

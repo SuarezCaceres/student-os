@@ -24,5 +24,5 @@ Antes de añadir una skill nueva, usa `find-skills` y pide permiso: instalar eje
 - Escribe o actualiza las pruebas con la skill `pruebas-proyecto`: unitarias para los servicios y de integración para los endpoints.
 
 ## Para terminar
-- `./scripts/check.sh --rapido` pasa.
+- `./scripts/check.sh --commit` pasa y las pruebas del código tocado también.
 - Prueba al menos una petición real al endpoint (con el cliente HTTP o la prueba de integración).
