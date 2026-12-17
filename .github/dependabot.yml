@@ -12,6 +12,10 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
+      # NestJS exige la misma versión mayor en todos sus paquetes: por separado, el CI siempre falla (PR #52).
+      nestjs:
+        patterns: [ "@nestjs/*" ]
+        update-types: [ major ]
       menores-y-parches:
         update-types: [ minor, patch ]
 
