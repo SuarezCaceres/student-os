@@ -34,6 +34,8 @@ services:
         sync: false
       - key: DIRECT_URL # conexion directa, puerto 5432
         sync: false
+      - key: DATABASE_CA_CERT # certificado publico de Supabase (PEM): sin el, la API no se conecta
+        sync: false
       - key: SUPABASE_URL # https://<ref>.supabase.co
         sync: false
       - key: WEB_ORIGINS # https://<tu-app>.vercel.app (lista separada por comas)

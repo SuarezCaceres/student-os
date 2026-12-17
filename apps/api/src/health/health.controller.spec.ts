@@ -41,8 +41,8 @@ describe('HealthController', () => {
   });
 
   describe('GET /health/ready', () => {
-    it('responde 200 con db ok cuando SELECT 1 responde', async () => {
-      const queryRaw = jest.fn().mockResolvedValue([{ '?column?': 1 }]);
+    it('responde 200 con db ok cuando la base responde y trabaja en UTC', async () => {
+      const queryRaw = jest.fn().mockResolvedValue([{ zone: 'UTC' }]);
       const res = fakeResponse();
 
       const body = await build(queryRaw).ready(res);
@@ -51,7 +51,19 @@ describe('HealthController', () => {
       expect(res.status).not.toHaveBeenCalled();
       expect(queryRaw).toHaveBeenCalledTimes(1);
       const [sqlParts] = queryRaw.mock.calls[0] as [TemplateStringsArray];
-      expect(sqlParts.join('')).toBe('SELECT 1');
+      expect(sqlParts.join('')).toBe("SELECT current_setting('TimeZone') AS zone");
+    });
+
+    it('responde 503 si la base no trabaja en UTC: las fechas se guardarian desplazadas', async () => {
+      const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      const res = fakeResponse();
+
+      const body = await build(jest.fn().mockResolvedValue([{ zone: 'America/Lima' }])).ready(res);
+
+      expect(res.status).toHaveBeenCalledWith(HttpStatus.SERVICE_UNAVAILABLE);
+      expect(body).toEqual({ status: 'error', db: 'error' });
+      expect(error).toHaveBeenCalledTimes(1);
+      error.mockRestore();
     });
 
     it('responde 503 sin detalles cuando la base falla', async () => {

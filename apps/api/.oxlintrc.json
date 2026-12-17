@@ -7,5 +7,5 @@
     "no-console": "warn",
     "eqeqeq": "error"
   },
-  "ignorePatterns": ["dist", "node_modules", "coverage"]
+  "ignorePatterns": ["dist", "src/generated", "node_modules", "coverage"]
 }

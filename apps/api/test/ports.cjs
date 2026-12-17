@@ -16,6 +16,8 @@ const BASE_PORTS = Object.freeze({
   syncPg: 54329,
   googlePg: 54334,
   publicPg: 54335,
+  conexionPg: 54336,
+  pgbouncer: 54337,
   // E2E (apps/api/test/e2e-harness/stack.mjs)
   pg: 54340,
   supabase: 54341,

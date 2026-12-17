@@ -172,7 +172,7 @@ try {
   log(`Postgres embebido listo en :${PORTS.pg} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 
   // 2. Esquema (prisma db push en un schema privado; nunca migraciones)
-  execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push', '--skip-generate', '--accept-data-loss'], {
+  execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push'], {
     cwd: API_ROOT,
     env: { ...process.env, DATABASE_URL, DIRECT_URL: DATABASE_URL },
     stdio: 'pipe',

@@ -66,7 +66,7 @@ jobs:
       # Linux reparte al azar los puertos 32768-60999 a las conexiones salientes y los del arnés caen dentro:
       # sin reservarlos, a veces uno ya está ocupado al arrancar (EADDRINUSE). Lista: apps/api/test/ports.cjs.
       - name: Reservar los puertos de las pruebas
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54329,54334-54335,54340-54343
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54329,54334-54337,54340-54343
 
       - name: Playwright (shard ${{ matrix.shard }}/4)
         working-directory: apps/web

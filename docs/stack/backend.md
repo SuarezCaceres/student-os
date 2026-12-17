@@ -7,7 +7,7 @@
 | Lenguaje             | TypeScript                                                    | ^5.9      |
 | Framework            | NestJS (Express)                                              | ^11.1     |
 | Base de datos        | PostgreSQL en Supabase (pooler 6543 + conexión directa 5432)   | —         |
-| ORM / acceso a datos | Prisma (esquema dividido en `prisma/schema/*.prisma`)          | ^6.19     |
+| ORM / acceso a datos | Prisma con el adaptador `@prisma/adapter-pg` (esquema dividido en `prisma/schema/*.prisma`; conexión en `src/prisma/pg-adapter.ts`, comandos en `prisma.config.ts`) | ^7.10 |
 | Validación           | `zod` (esquema de entorno y contrato en `@student-os/shared`)  | ^4.1      |
 | Autenticación        | JWT de Supabase verificado con `jose` (`SupabaseJwtGuard` global, decorador `@Public()`) | ^5.10 |
 | Seguridad            | `helmet`, `@nestjs/throttler` (throttling por usuario), redacción de logs (`nestjs-pino`) | — |
@@ -43,7 +43,7 @@ E2E_PORT_OFFSET=2000 ./scripts/check.sh --rapido     # también vale para npm ru
 - Cada sesión debe usar un desplazamiento distinto (p. ej. 0, 100, 200…). Con desplazamientos pequeños los rangos pueden solaparse: separa los valores al menos 20.
 - Postgres embebido escucha solo en `127.0.0.1` y se anuncia listo tras responder a una conexión real ahí (`apps/api/test/helpers/postgres-embebido.mjs`, común a los `*-pg-server.mjs` y al arnés E2E). Si el puerto está ocupado o reservado, el arranque falla y el mensaje dice cuál es el motivo. Antes podía anunciarse listo solo por `::1` y las pruebas fallaban después con `P1001`. En Windows basta para ello una conexión saliente cualquiera: el sistema las reparte al azar entre los puertos 49152-65535, donde caen los de Postgres. Si pasa, repite la ejecución con otro `E2E_PORT_OFFSET`.
 - En Windows, algunos rangos están reservados por el sistema y Postgres embebido no puede arrancar en ellos. Comprueba el desplazamiento con `netsh int ipv4 show excludedportrange protocol=tcp` (en una máquina con el rango 55842-56360 reservado, `2000` falló y `500` funcionó).
-- Puertos base: integración `54329` (sync), `54334` (google), `54335` (public); E2E `54340` (Postgres), `54341` (Supabase falso), `54342` (Google falso), `54343` (control), `3100` (API), `5293` y `5294` (Vite con y sin nube).
+- Puertos base: integración `54329` (sync), `54334` (google), `54335` (public), `54336` (conexión) y `54337` (pgbouncer); E2E `54340` (Postgres), `54341` (Supabase falso), `54342` (Google falso), `54343` (control), `3100` (API), `5293` y `5294` (Vite con y sin nube).
 - Fuente única: `apps/api/test/ports.cjs` (la leen los helpers `*-pg.ts`, los `*-pg-server.mjs`, `e2e-harness/config.mjs` y, a través de este, `apps/web/e2e/support/harness.ts`). Para añadir un puerto nuevo, añádelo solo ahí. Prueba: `apps/api/test/ports.e2e-spec.ts`.
 
 ## Producción (`student-os-prod`): variables y orden de despliegue
@@ -58,6 +58,7 @@ Receta del plan 007 (`docs/specs/007-produccion-student-os-prod/plan.md`). **Aqu
 | Render (API) | `SUPABASE_JWT_AUDIENCE` | `authenticated` (fijada en `render.yaml`) |
 | Render (API) | `DATABASE_URL` | Pooler de Supabase, puerto 6543, con `?pgbouncer=true` · **secreto** |
 | Render (API) | `DIRECT_URL` | **Session pooler** de Supabase, puerto 5432 (Render no conecta por IPv6 a la conexión directa) · **secreto** |
+| Render (API) | `DATABASE_CA_CERT` | Certificado **público** de la base (PEM; Supabase → Database → SSL Configuration). **Obligatorio desde Prisma 7**: sin él la API no se conecta |
 | Render (API) | `SUPABASE_URL` | `https://<ref>.supabase.co`, sin barra final |
 | Render (API) | `WEB_ORIGINS` | Orígenes de la web separados por comas (dominio y `www`), sin barra final ni ruta. Obligatoria con `NODE_ENV=production` |
 | Render (API) | `GOOGLE_CLIENT_ID` | Cliente OAuth **de producción** (el mismo que el proveedor Google de Supabase Auth) |
@@ -91,7 +92,7 @@ Cuando un cambio del contrato (`packages/shared`) añade valores o campos nuevos
 
 ### Salud
 - `GET /health`: proceso vivo (tiempo activo y versión). No toca la base; lo usa el health check de Render.
-- `GET /health/ready`: además ejecuta `SELECT 1` por Prisma (máx. 5 s). 200 `{ status: 'ok', db: 'ok' }` o 503 `{ status: 'error', db: 'error' }`, sin detalles del error. Lo llama el ping cada 3 días para que Supabase (plan gratuito) no pause el proyecto tras 7 días sin actividad.
+- `GET /health/ready`: además consulta la base por Prisma (máx. 5 s) y comprueba que trabaja en UTC, porque el adaptador de Prisma desplazaría las fechas con otra zona. 200 `{ status: 'ok', db: 'ok' }` o 503 `{ status: 'error', db: 'error' }`, sin detalles del error. Lo llama el ping cada 3 días para que Supabase (plan gratuito) no pause el proyecto tras 7 días sin actividad.
 
 ## Estructura de carpetas en `apps/api/`
 ```
@@ -104,7 +105,8 @@ src/
   public/     exportar/borrar cuenta, páginas legales
   common/     filtro de excepciones, serializadores de log, security/ (headers, throttler, PII)
   config/     env.schema.ts (zod)
-  health/  prisma/
+  health/  prisma/     PrismaService y pg-adapter.ts (SSL, límites, UTC)
+  generated/  cliente de Prisma (no se versiona; lo crea `npm ci`)
 prisma/
   schema/     base, sync, profile, google, kanban, university, gym, calendar (.prisma)
   migrations/ SQL versionado  ·  rls-baseline.sql

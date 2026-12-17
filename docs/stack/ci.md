@@ -28,7 +28,7 @@ actualizar la protección de ramas con el nombre nuevo, o el PR se quedará espe
   del humano) o revierte el cambio del esquema.
 - **Auditoría:** `node scripts/auditoria-prod.mjs` falla con cualquier aviso alto o crítico de dependencias de
   producción salvo las excepciones de `scripts/auditoria-excepciones.json`. Cada excepción lleva motivo y fecha de
-  caducidad; al caducar, el CI vuelve a fallar. Hoy solo están las dos de la cadena de `prisma` (tarea «Migrar a Prisma 7»).
+  caducidad; al caducar, el CI vuelve a fallar. Hoy no hay ninguna.
 - **E2E:** cuatro máquinas en paralelo. El artefacto `informe-e2e` es el informe HTML unido; si una parte falla,
   `fallos-shard-N` trae las capturas (las del fallo y, en `evidencia/`, las de `evidence()`), las trazas y el log del
   stack. No hay reintentos: una prueba que falla a veces se investiga (ver «Pruebas inestables» en

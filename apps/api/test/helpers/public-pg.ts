@@ -62,7 +62,7 @@ export async function startPublicPg(): Promise<PublicPg> {
   try {
     execFileSync(
       process.execPath,
-      [require.resolve('prisma/build/index.js'), 'db', 'push', '--skip-generate', '--accept-data-loss'],
+      [require.resolve('prisma/build/index.js'), 'db', 'push'],
       { cwd: API_ROOT, env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, stdio: 'pipe' },
     );
   } catch (error) {
