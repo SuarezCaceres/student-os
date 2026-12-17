@@ -51,7 +51,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onOpenAuth }) => {
         <div className="grid gap-10 border-t border-[var(--line)] py-12 md:grid-cols-12">
           <div className="md:col-span-5">
             <div className="flex items-center gap-2.5">
-              <img src="/logo.png" alt="" width={28} height={28} className="size-7 rounded-[8px] border border-[var(--line)]" />
+              <img src="/logo-96.png" alt="" width={28} height={28} className="size-7 rounded-[8px] border border-[var(--line)]" />
               <span className="font-serif text-xl text-[var(--l-paper)]">StudentOS</span>
             </div>
             <p className="mt-3 max-w-sm text-sm leading-relaxed">

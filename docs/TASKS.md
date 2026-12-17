@@ -109,7 +109,8 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 
 ### 🟡 Medio
 - [ ] **El aviso de sincronización empuja la página** · al aparecer «Pendiente (n) · Sincronizar ahora» arriba, todo el contenido baja ~18 px (salto de diseño visible y medido en CI, spec 023). Vive junto al motor de sync (zona protegida): **preguntar antes de tocar**. Idea: reservar su alto siempre o mostrarlo superpuesto.
-- [ ] **Rendimiento de la landing en móvil** · Lighthouse 65/100 (FCP 4,3 s, LCP 7,6 s en móvil simulado). El CI exige ≥ 60 (`lighthouserc.json`). Revisar el tamaño del JS inicial, las fuentes y la imagen del Hero; al mejorar, subir el umbral.
+- [ ] **Rendimiento de la landing en móvil, segunda parte** · la primera (2026-12-17, `perf/landing-movil`) la llevó de 65 a 76/100 y el LCP de 7,5 a 4,6 s; umbral en 0,70. Queda: versiones pequeñas de las 4 portadas de módulos (ahorro de ~320 KB en móvil; las genera `scripts/capture-landing.mjs`), no descargar Supabase (55 KB) hasta que haga falta y cargar las secciones de abajo bajo demanda.
+- [ ] **Prueba que falla con Node 26** · `leaderAndBadge.test.ts` («sin Web Locks la pestaña actual lidera») supone que Node no trae `navigator.locks`. Con Node 22 (`.nvmrc` y CI) pasa. Está en la zona de sync: pregunta antes de tocarla.
 - [ ] **Migrar a Prisma 7** · `prisma@6` (CLI) arrastra dos avisos altos (GHSA-ggr8-5vv4-36mx en `deepmerge-ts` y GHSA-7589-6fvf-x4pw en `effect`) que solo corrige Prisma 7, un cambio mayor. Están como excepción en `scripts/auditoria-excepciones.json` hasta el **2027-03-31**: ese día el CI vuelve a fallar. Merece su propia spec (cliente, `prisma.config.ts` y migraciones). Dependabot ya abrió el PR #54 (Prisma 7.10.1) y su CI falla: no fusionarlo hasta tener esa spec.
 - [x] **`pino` 10 y `pino-http` 11 juntos** (PR #64) · el PR #51 de Dependabot solo sube `pino-http`, que depende de `pino` 10: con `pino` 9 en la API quedarían dos versiones instaladas. Subir las dos en un mismo PR y cerrar el #51.
 - [ ] **NestJS 12 con TypeScript 6** · probado el 2026-12-12: `@nestjs/schematics` 12 exige `typescript@^6` y `@nestjs/cli` 12 usa `~6.0.2`, así que hay que subir todos los `@nestjs/*` y TypeScript a la vez. El PR #52 (solo `@nestjs/common`) no puede pasar, y el #53 (TypeScript 7) pasa el CI y las E2E pero cerraría el camino a NestJS 12: no fusionar ninguno. Merece su propia spec.
@@ -134,7 +135,7 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 - [ ] `apps/web/src/data/initialData.ts` ya solo lo usan las pruebas (la app parte de `emptyAppState`): moverlo a fixtures de pruebas.
 - [ ] El aviso de «Cerrar sesión» no se actualiza si la sync termina mientras está abierto; la guía de Aprendizaje no tiene aserción E2E.
 - [ ] Los módulos `kanban`, `university`, `gym` y `calendar` de `apps/api/src/` son controladores vacíos de 6 líneas (el dato viaja por `/sync`). Decidir: eliminarlos o rellenarlos.
-- [ ] Bundle web de ~1 MB (aviso de Vite sobre chunks > 500 kB): evaluar `import()` dinámico.
+- [ ] La app (`App.tsx`, 655 kB) aún supera el aviso de Vite de 500 kB: evaluar `import()` por pestaña. La landing ya va aparte.
 - [ ] 4 avisos de oxlint en `apps/web` (`LearningView.tsx` ×3, `App.tsx:205`).
 - [ ] `./scripts/check.sh` (E2E) reescribe los JPG versionados de `docs/qa/evidence/` y ensucia el árbol de git. Dirigir la salida a una carpeta ignorada o dejar de versionar esas imágenes.
 - [x] Versiones de Node unificadas (2026-12-03, rama `fix/ci-node20-groupby`): `.nvmrc` = 22, CI con `node-version-file: .nvmrc`, `engines >=22.12` (raíz y API), Render en 22. Causa de «Map.groupBy is not a function»: no lo usa el repo, lo usa vitest 5, que exige Node >= 22.12. Vercel en 26.x cumple. Cubierto por `apps/api/src/config/node-version.spec.ts`.

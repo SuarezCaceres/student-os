@@ -44,7 +44,6 @@ import {
   GymOnboardingModal,
   type GymOnboardingCompletePayload,
 } from './components/gym/GymOnboardingModal';
-import { clearLegacyLocalData } from './utils/accountDataCleanup';
 import {
   WORK_SHIFT_BLOCK_ID_PREFIX,
   applyWorkShiftConfigToBlocks,
@@ -216,11 +215,6 @@ export const App: React.FC = () => {
   }, [auth.userSession]);
 
   const [isFirstGymOnboardingOpen, setIsFirstGymOnboardingOpen] = useState<boolean>(false);
-
-  // Spec 009 (C14): lo que dejo el prototipo en este navegador (cuenta local, token de Google, marcas) se borra sin subirlo.
-  useEffect(() => {
-    clearLegacyLocalData();
-  }, []);
 
   const refreshGoogleCalendarWeek = useCallback(
     async (

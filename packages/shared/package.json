@@ -20,6 +20,16 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./googleScopes": {
+      "import": {
+        "types": "./dist/googleScopes.d.ts",
+        "default": "./dist/googleScopes.js"
+      },
+      "require": {
+        "types": "./dist/googleScopes.d.cts",
+        "default": "./dist/googleScopes.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [

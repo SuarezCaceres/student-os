@@ -71,7 +71,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="Ir al resumen de hoy"
             >
               <span className="w-10 h-10 rounded-full overflow-hidden border border-[var(--glass-border)] bg-[var(--surface-2)] flex items-center justify-center shrink-0">
-                <img src="/logo.png" alt="Logo de StudentOS" className="w-full h-full object-cover" />
+                <img src="/logo-96.png" alt="Logo de StudentOS" className="w-full h-full object-cover" />
               </span>
               <span className="hidden min-[380px]:inline text-lg font-semibold tracking-[-0.025em] text-[var(--glass-ink)]">
                 StudentOS

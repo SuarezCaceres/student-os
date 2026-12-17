@@ -35,8 +35,8 @@ actualizar la protección de ramas con el nombre nuevo, o el PR se quedará espe
 - **Aviso nocturno:** si la E2E de la noche falla, abre (o comenta) un issue con la etiqueta `e2e-nocturna`; cuando vuelve
   a pasar, lo cierra solo. Se puede probar a mano con *Run workflow* y las casillas `probar_aviso` y `simular_fallo`.
 - **Lighthouse:** compila la web, la sirve con `vite preview` (sin nube) y la mide tres veces en móvil. Umbrales en
-  `lighthouserc.json` (mediana): rendimiento ≥ 0,60, accesibilidad ≥ 0,95, buenas prácticas ≥ 0,90 y SEO ≥ 0,90. Línea
-  base (2026-12-10): 65 / 100 / 100 / 100. El informe queda como artefacto `informe-lighthouse`; no se sube a ningún servicio.
+  `lighthouserc.json` (mediana): rendimiento ≥ 0,70, accesibilidad ≥ 0,95, buenas prácticas ≥ 0,90 y SEO ≥ 0,90. Línea
+  base (2026-12-17, en local): 76 / 100 / 100 / 100; antes, 65. El informe queda como artefacto `informe-lighthouse`; no se sube a ningún servicio.
 - **Humo:** `scripts/verificar-produccion.mjs` contra `vars.PROD_API_URL` y `vars.PROD_WEB_URL` (variables públicas del
   repo). Solo GET sin credenciales: salud, base de datos, ruta protegida (401), CORS, la web y las dos páginas legales.
   Si falla tras un despliegue, mira primero si Render estaba dormido (el timeout es de 90 s) y repítelo a mano.

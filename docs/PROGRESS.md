@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · perf/landing-movil
+- **Hecho:** #66 y #65 fusionados en `develop`; #52 y #53 cerrados. Landing más rápida en móvil: `AppRoot.tsx` descarga la app solo con sesión, quien entra por primera vez ya no espera a Supabase en blanco, las fuentes no bloquean el pintado, logo de 444 KB a 5 KB y la landing ya no arrastra zod. Umbral de Lighthouse de 0,60 a 0,70.
+- **Verificación:** Lighthouse en local, mediana de 3 antes y después: rendimiento 65 → 76, LCP 7,5 → 4,6 s, FCP 4,3 → 3,3 s, JS inicial 326 → 135 KB. E2E 01, 02 y 06: 12/12 (antes del último cambio, el de `googleScopes`). Unitarias de la web 998/999 en local: la que falla es por Node 26 (ver `TASKS.md`).
+- **Pendiente:** fusionar este PR; promover `develop → main` cuando lo pida el humano.
+- **Problemas:** ninguno.
+
 ## 2026-12-17 · Claude Code · chore/commits-rapidos
 - **Hecho:** por decisión del humano, el hook de cada commit ejecuta solo lint y tipos (`./scripts/check.sh --commit`, ~10 s). Unitarias e integración corren en el CI de cada PR a `develop` (~1,3 min) y las E2E solo en la promoción a `main` y cada noche; no se lanzan a mano en ramas de trabajo. `npm test` de la API ya no repite las 7 pruebas de integración, que siguen en `npm run test:e2e -w @student-os/api` y en su check obligatorio. Regla actualizada en `AGENTS.md`, `docs/rules/testing.md`, `docs/stack/ci.md`, ADR 0010 y las skills.
 - **Verificación:** hook del commit y unitarias de la API en local; el resto, en el CI del PR.
