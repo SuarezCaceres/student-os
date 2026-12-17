@@ -70,6 +70,9 @@ test.describe('6. cerrar sesion y cuentas nuevas', () => {
     const { context, page } = await openDevice(browser, session);
     const task = `Tarea sin red ${Date.now()}`;
 
+    // Cada pestaña se descarga aparte: sin abrirla antes, la red podria cortarse a media descarga.
+    await openTab(page, 'Kanban');
+    await expect(page.getByLabel('Agregar tarea en Por hacer')).toBeVisible();
     await context.setOffline(true);
     await addTask(page, task);
     await clickLogout(page);

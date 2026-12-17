@@ -223,6 +223,7 @@ try {
     cwd: WEB_ROOT,
     env: {
       ...webEnvBase,
+      E2E_VITE_CACHE_DIR: 'node_modules/.vite-e2e/nube',
       VITE_SUPABASE_URL: `http://localhost:${PORTS.supabase}`,
       VITE_SUPABASE_PUBLISHABLE_KEY: 'fake',
       VITE_API_URL: `http://localhost:${PORTS.api}`,
@@ -231,7 +232,7 @@ try {
   spawnLogged('web-nocloud', process.execPath, [viteBin, '--port', String(PORTS.webNoCloud), '--strictPort', '--host', 'localhost', ...viteExtra], {
     cwd: WEB_ROOT,
     // Vacias a proposito: process.env gana sobre cualquier .env* de la raiz del repo.
-    env: { ...webEnvBase, VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_API_URL: '', VITE_GOOGLE_CLIENT_ID: '' },
+    env: { ...webEnvBase, E2E_VITE_CACHE_DIR: 'node_modules/.vite-e2e/sin-nube', VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_API_URL: '', VITE_GOOGLE_CLIENT_ID: '' },
   });
   await Promise.all([
     waitForHttp(`http://localhost:${PORTS.web}/`, { name: 'web (nube)' }),

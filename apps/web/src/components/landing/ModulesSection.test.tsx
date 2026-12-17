@@ -163,7 +163,8 @@ describe('ModulesSection: popup (spec 017, C2, C3, C4 y C6)', () => {
     fireEvent.click(trigger);
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.activeElement).toBe(trigger);
+    // El foco vuelve al limpiarse el efecto, que puede ir un paso por detrás de la salida de la ventana.
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it('C4: Tab no sale del diálogo (del último pasa al primero y Mayús+Tab del primero al último) y el fondo no se desplaza', async () => {

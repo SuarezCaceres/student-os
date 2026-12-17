@@ -489,52 +489,52 @@
       "id": "025",
       "nombre": "prisma-7",
       "spec": "docs/specs/025-prisma-7/spec.md",
-      "estado": "spec",
+      "estado": "en_curso",
       "criterios": [
         {
           "id": "C1",
           "descripcion": "Dado el package-lock.json nuevo, cuando se listan prisma, @prisma/client y @prisma/adapter-pg, entonces los tres tienen la misma versión 7 y no queda ningún paquete de Prisma 6 ni 8 como dependencia directa.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C2",
           "descripcion": "Dado un entorno sin DATABASE_URL ni DIRECT_URL, cuando se ejecuta npm ci, entonces el cliente de Prisma se genera sin errores.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C3",
           "descripcion": "Dadas las migraciones actuales sin modificar, cuando corre el control de migraciones del CI, entonces no encuentra diferencias con el esquema, y sigue fallando si se cambia el esquema sin migración.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C4",
           "descripcion": "Dadas las pruebas unitarias y de integración de la API contra Postgres real, cuando corren, entonces pasan todas, sin borrar ni desactivar ninguna, incluidas las de sincronización, exportación y borrado de cuenta, y RLS.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C5",
           "descripcion": "Dada la auditoría de producción, cuando se ejecuta sin las excepciones de effect y deepmerge-ts, entonces no hay avisos altos ni críticos.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C6",
           "descripcion": "Dada una base que no responde, cuando la API arranca, entonces GET /health responde 200, GET /health/ready responde 503 en unos 5 segundos y ninguna petición queda esperando sin límite.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C7",
           "descripcion": "Dada la API conectada a un pooler en modo transacción, cuando varios usuarios leen y escriben a la vez con el sync, entonces no hay errores de conexión ni de sentencias preparadas y no se pierden registros.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C8",
           "descripcion": "Dada una base que exige SSL con una autoridad propia, cuando la API se conecta con el certificado configurado, entonces funciona; con un certificado que no es de confianza, la conexión se rechaza y la URL no aparece en los logs.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C9",
           "descripcion": "Dada la prueba de carga de la spec 023 antes y después del cambio, cuando se comparan sus informes, entonces los umbrales se cumplen y la tasa de errores no sube.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C10",

@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · feat/025-prisma-7
+- **Hecho:** spec 025 (Prisma 7.10.1 con `@prisma/adapter-pg`): conexión cifrada y validada, límites explícitos y sesión en UTC; auditoría sin excepciones. Datos de ejemplo movidos a los fixtures (#74).
+- **Verificación:** API 264 unitarias y 181 de integración en el CI, con pgbouncer, SSL con autoridad propia y una base en otra zona horaria. Carga con 50 estudiantes, antes → después: errores 0 % → 0 %, p95 8 → 10 ms, p99 58 → 135 ms (límite 500). E2E 02, 04 y 06: 14/14 con la caché de Vite vacía.
+- **Pendiente:** C10 (E2E completas en la promoción), la prueba del humano con Supabase real y `DATABASE_CA_CERT` en Render.
+- **Problemas:** el adaptador desplaza las fechas si la sesión de Postgres no está en UTC; en el CI no se veía porque allí todo es UTC. Las E2E fallaban en frío porque los dos servidores Vite del arnés compartían caché: ahora cada uno tiene la suya.
+
 ## 2026-12-17 · Claude Code (con 5 agentes) · docs/tareas-al-dia
 - **Hecho:** en `develop`, portadas ligeras de la landing (#68), limpieza de lint (#69), app dividida por pestañas (#70) y arnés de pruebas fiable (#71). Foco de las ventanas (#72). Specs 024 (NestJS 12) y 025 (Prisma 7) en borrador. `TASKS.md` al día: 21 entradas abiertas ya estaban hechas o no aplicaban; 011 y 012 pasan a `hecho`.
 - **Verificación:** E2E 03, 05 (gym y calendario), 06, 08, 11 y 12 (navegación): 44/44 sobre el mismo código que `develop` con #68 a #71; el #72 es posterior y lleva sus pruebas unitarias. Lighthouse en local y sin nube, mediana de 3, antes y después de #68 a #71: rendimiento 81 → 85, LCP 4,1 → 3,4 s, peso 575 → 357 KB.
