@@ -30,6 +30,7 @@ import {
   type ScheduledGymSlotDraft,
 } from '../../utils/gymSchedulePlanner';
 import { minutesToTimeString, timeStringToMinutes } from '../../utils/calendarSlotFinder';
+import { formatSpanishDay } from '../../utils/gymPlan';
 
 export interface PreviousGymDisplayItem {
   id: string;
@@ -72,6 +73,16 @@ export interface GymScheduleStepContentProps {
   didClearPreviousGym?: boolean;
   showSubmitSummaryError?: boolean;
   summaryErrorRef?: React.RefObject<HTMLDivElement | null>;
+  /** Prefijo de los ids, para que otra pantalla pueda llevar el foco a la hora de un día. */
+  idPrefix?: string;
+  /** Textos según hasta cuándo vale el horario (spec 026). Sin él, los del horario semanal del asistente. */
+  validity?: {
+    badge: string;
+    title: string;
+    intro: string;
+    describeSession: (day: DayOfWeek) => string;
+  };
+  renderDayRoutine?: (day: DayOfWeek) => React.ReactNode;
 }
 
 const PERIOD_OPTIONS: Array<{
@@ -112,8 +123,12 @@ export const GymScheduleStepContent: React.FC<GymScheduleStepContentProps> = ({
   didClearPreviousGym = false,
   showSubmitSummaryError = false,
   summaryErrorRef,
+  idPrefix,
+  validity,
+  renderDayRoutine,
 }) => {
-  const baseId = useId();
+  const generatedId = useId();
+  const baseId = idPrefix ?? generatedId;
   const conflictedDrafts = slotDrafts.filter((draft) => draft.hasConflict);
 
   const jumpToDayControl = (day: DayOfWeek) => {
@@ -159,17 +174,18 @@ export const GymScheduleStepContent: React.FC<GymScheduleStepContentProps> = ({
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 text-[14px] font-medium text-[var(--ink)]">
             <CalendarCheck2 className="w-4 h-4 text-[var(--action)] shrink-0" aria-hidden="true" />
-            <span>Elige tu horario semanal sin cruces</span>
+            <h3 className="text-[inherit] font-[inherit]">{validity?.title ?? 'Elige tu horario semanal sin cruces'}</h3>
           </div>
           <p className="text-[13px] text-[var(--muted)] leading-relaxed">
-            Cada día crea su propia serie recurrente semanal en Google Calendar con la duración exacta que elijas.
+            {validity?.intro ??
+              'Cada día crea su propia serie recurrente semanal en Google Calendar con la duración exacta que elijas.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <span className="t-badge">
             <Repeat className="w-3.5 h-3.5 shrink-0 text-[var(--action)]" aria-hidden="true" />
-            <span>Serie semanal</span>
+            <span>{validity?.badge ?? 'Serie semanal'}</span>
           </span>
           {isGoogleSyncing ? (
             <span role="status" aria-live="polite" className="t-badge t-badge-accent">
@@ -349,7 +365,7 @@ export const GymScheduleStepContent: React.FC<GymScheduleStepContentProps> = ({
                   Sobrescribir / reemplazar horario anterior de gimnasio y Google Calendar al guardar
                 </strong>
                 {replacePreviousGymSchedule
-                  ? 'Tus sesiones anteriores de gym (en Google Calendar o locales) se cortarán desde este lunes (conservando el historial pasado) y no causan auto-cruces al cambiar p. ej. de 07:00–09:00 a 06:00–08:00.'
+                  ? 'Tus sesiones anteriores de gym (en Google Calendar o locales) se cortarán desde hoy (los días ya pasados no cambian) y no causan auto-cruces al cambiar p. ej. de 07:00–09:00 a 06:00–08:00.'
                   : 'Modo comparación activo: si eliges una hora que choca con tus sesiones anteriores de gym, aparecerá alerta de cruce por cada día.'}
               </span>
             </label>
@@ -463,7 +479,7 @@ export const GymScheduleStepContent: React.FC<GymScheduleStepContentProps> = ({
                 <div className="flex items-center gap-2 min-w-0">
                   <h4 className="text-[15px] font-semibold text-[var(--ink)]">{day}</h4>
                   {dateIso && (
-                    <span className="t-num text-[13px] text-[var(--muted)]">{dateIso}</span>
+                    <span className="t-num text-[13px] text-[var(--muted)]">{formatSpanishDay(dateIso)}</span>
                   )}
                 </div>
 
@@ -483,12 +499,16 @@ export const GymScheduleStepContent: React.FC<GymScheduleStepContentProps> = ({
                       </span>
                     </span>
                   )}
-                  <span className="t-badge" title="Se repite todas las semanas en Google Calendar">
-                    <Repeat className="w-3 h-3 shrink-0 text-[var(--action)]" aria-hidden="true" />
-                    <span>Semanal</span>
-                  </span>
+                  {!validity && (
+                    <span className="t-badge" title="Se repite todas las semanas en Google Calendar">
+                      <Repeat className="w-3 h-3 shrink-0 text-[var(--action)]" aria-hidden="true" />
+                      <span>Semanal</span>
+                    </span>
+                  )}
                 </div>
               </div>
+
+              {renderDayRoutine?.(day)}
 
               {/* Tira visual compacta de ocupados reales */}
               <div className="space-y-1.5">
@@ -624,11 +644,19 @@ export const GymScheduleStepContent: React.FC<GymScheduleStepContentProps> = ({
               </div>
 
               <p className="text-[13px] text-[var(--muted)]">
-                Serie semanal:{' '}
-                <span className="t-num font-semibold text-[var(--ink)]">
-                  cada {day} · {startTime} – {endTime} ({durationLabel})
-                </span>{' '}
-                en Google Calendar.
+                {validity ? (
+                  <span className="t-num font-semibold text-[var(--ink)]">
+                    {validity.describeSession(day)} · {startTime} – {endTime} ({durationLabel})
+                  </span>
+                ) : (
+                  <>
+                    Serie semanal:{' '}
+                    <span className="t-num font-semibold text-[var(--ink)]">
+                      cada {day} · {startTime} – {endTime} ({durationLabel})
+                    </span>{' '}
+                    en Google Calendar.
+                  </>
+                )}
               </p>
 
               {hasConflict && (

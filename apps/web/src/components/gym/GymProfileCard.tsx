@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dumbbell, Scale, Edit3, Bell } from 'lucide-react';
+import { Dumbbell, Scale, Edit3, Bell, CalendarClock } from 'lucide-react';
 import type { DayOfWeek } from '../../types';
 import {
   DEFAULT_GYM_REMINDER_MINUTES,
@@ -18,6 +18,9 @@ export interface GymProfileCardProps {
   profile: UserGymProfile;
   onOpenOnboarding: () => void;
   onOpenWeightCheckIn: () => void;
+  onOpenSchedule?: () => void;
+  /** Hay un horario temporal activo: estos días son los del habitual. */
+  hasTemporarySchedule?: boolean;
 }
 
 const WEEKDAYS: { key: DayOfWeek; label: string }[] = [
@@ -64,6 +67,8 @@ export const GymProfileCard: React.FC<GymProfileCardProps> = ({
   profile,
   onOpenOnboarding,
   onOpenWeightCheckIn,
+  onOpenSchedule,
+  hasTemporarySchedule = false,
 }) => {
   const gymLabel = getGymTypeLabel(profile.gymType, profile.customGymName);
   const goalLabel = getFitnessGoalLabel(profile.goal);
@@ -96,7 +101,9 @@ export const GymProfileCard: React.FC<GymProfileCardProps> = ({
       {/* 2. Frecuencia Semanal */}
       <div className="flex flex-col justify-between p-4 sm:p-5 gap-3.5 flex-1 min-w-0">
         <div>
-          <span className="text-[13px] text-[var(--muted)] block">Frecuencia semanal</span>
+          <span className="text-[13px] text-[var(--muted)] block">
+            {hasTemporarySchedule ? 'Horario habitual' : 'Frecuencia semanal'}
+          </span>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="t-num font-semibold text-lg text-[var(--ink)]">
               {profile.trainingDaysCount}
@@ -220,7 +227,17 @@ export const GymProfileCard: React.FC<GymProfileCardProps> = ({
       </div>
 
       {/* 4. Acciones Rápidas */}
-      <div className="flex flex-col justify-center p-4 sm:p-5 gap-2.5 lg:w-[200px] shrink-0">
+      <div className="flex flex-col justify-center p-4 sm:p-5 gap-2.5 lg:w-[220px] shrink-0">
+        {onOpenSchedule && (
+          <button
+            type="button"
+            onClick={onOpenSchedule}
+            className="t-btn t-btn-primary w-full min-h-[44px] cursor-pointer"
+          >
+            <CalendarClock className="w-4 h-4" aria-hidden="true" />
+            <span>Configurar horario</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onOpenWeightCheckIn}

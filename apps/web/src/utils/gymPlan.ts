@@ -39,11 +39,16 @@ export function dayOfWeekOf(dateIso: string): DayOfWeek {
   return ORDERED_DAYS[(new Date(y, m - 1, d).getDay() + 6) % 7];
 }
 
+/** «20 de diciembre». */
+export function formatSpanishDay(dateIso: string): string {
+  const [, m, d] = dateIso.split('-').map(Number);
+  return `${d} de ${MONTHS[m - 1]}`;
+}
+
 /** «domingo 20 de diciembre», con el año solo si no es el de `todayIso`. */
 export function formatLongSpanishDate(dateIso: string, todayIso: string): string {
-  const [y, m, d] = dateIso.split('-').map(Number);
-  const base = `${dayOfWeekOf(dateIso).toLowerCase()} ${d} de ${MONTHS[m - 1]}`;
-  return dateIso.slice(0, 4) === todayIso.slice(0, 4) ? base : `${base} de ${y}`;
+  const base = `${dayOfWeekOf(dateIso).toLowerCase()} ${formatSpanishDay(dateIso)}`;
+  return dateIso.slice(0, 4) === todayIso.slice(0, 4) ? base : `${base} de ${dateIso.slice(0, 4)}`;
 }
 
 /** Primera fecha en la que se puede aplicar un cambio: hoy, o mañana si la sesión de hoy ya empezó o terminó. */
