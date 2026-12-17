@@ -44,7 +44,7 @@ La única plataforma personalizada que unifica la estructura semestral académic
 ## Evidence on Hand
 
 - Código fuente modular y funcional implementado en `src/components/` (calendar, gym, kanban, dashboard, layout, landing).
-- Memoria técnica integral y registro de decisiones en `memories.md`.
+- Memoria técnica integral y registro de decisiones en `docs/references/historial/memories.md` (historial archivado).
 - Activos gráficos de marca consolidados en `public/logo.png`, `public/favicon.png` y `src/assets/logo.png`.
 
 ## Product Principles
