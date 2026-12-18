@@ -81,7 +81,13 @@ export function useGymScheduleDraft(input: GymScheduleDraftInput) {
   const monthEnd = getScopeMaxEnd('month', todayIso);
   const isWeekAvailable = startDate <= weekEnd;
 
-  const [scope, setScope] = useState<GymScheduleScope>(activeOverride?.scope ?? (isWeekAvailable ? 'week' : 'month'));
+  const [scope, setScope] = useState<GymScheduleScope>(
+    activeOverride && (activeOverride.scope !== 'week' || isWeekAvailable)
+      ? activeOverride.scope
+      : isWeekAvailable
+        ? 'week'
+        : 'month'
+  );
   const [monthEndDate, setMonthEndDate] = useState(
     activeOverride?.scope === 'month' ? activeOverride.endDate : monthEnd
   );

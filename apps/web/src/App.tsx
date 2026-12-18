@@ -94,6 +94,7 @@ import {
 import { GOOGLE_REAUTH_MESSAGES } from './services/googleReauthMessages';
 import { useGymSchedule } from './hooks/useGymSchedule';
 import {
+  fillEmptyTrainingDays,
   getScheduleStart,
   isTemporaryGymBlock,
   mergeBorrowedExercise,
@@ -578,7 +579,8 @@ export const App: React.FC = () => {
                 prev.gymRoutines,
                 { routineId: sourceId, borrowedOn },
                 exerciseId,
-                setIndex
+                setIndex,
+                prev.gymAttendanceLogs
               ),
             }
           : prev
@@ -1219,7 +1221,10 @@ export const App: React.FC = () => {
     async (payload: GymOnboardingCompletePayload): Promise<void> => {
       const today = getLocalIsoDate();
       const mondayIso = getCurrentWeekDateMap().Lunes;
-      const routines = payload.replaceRoutines ? payload.generatedRoutines : state.gymRoutines;
+      // Con «Conservar mis ejercicios», un día nuevo recibe una copia de una rutina propia: no queda vacío (spec 026).
+      const routines = payload.replaceRoutines
+        ? payload.generatedRoutines
+        : fillEmptyTrainingDays(state.gymRoutines, payload.profile.selectedDays, state.gymAttendanceLogs);
       const slots = [...new Map((payload.scheduledGymSlots ?? []).map((slot) => [slot.day, slot])).values()].map(
         ({ day, startTime, endTime }) => ({ day, startTime, endTime })
       );
@@ -1252,7 +1257,7 @@ export const App: React.FC = () => {
             ? (prev.gymAttendanceLogs ?? []).filter((l) => l.date < mondayIso)
             : prev.gymAttendanceLogs,
           dismissedGymScheduleAlerts: [],
-          gymRoutines: payload.replaceRoutines ? payload.generatedRoutines : prev.gymRoutines,
+          gymRoutines: routines,
         };
       });
       handleGymScheduleChanged();
@@ -1265,7 +1270,7 @@ export const App: React.FC = () => {
         replacePrevious: payload.replacePreviousGymSchedule ?? true,
       });
     },
-    [handleGymScheduleChanged, publishHabitual, setState, state.gymProfile, state.gymRoutines]
+    [handleGymScheduleChanged, publishHabitual, setState, state.gymAttendanceLogs, state.gymProfile, state.gymRoutines]
   );
 
   const handleLogBodyWeight = useCallback((newWeightKg: number) => {

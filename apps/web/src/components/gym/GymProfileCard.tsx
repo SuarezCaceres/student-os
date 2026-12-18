@@ -19,6 +19,8 @@ export interface GymProfileCardProps {
   onOpenOnboarding: () => void;
   onOpenWeightCheckIn: () => void;
   onOpenSchedule?: () => void;
+  /** Google aún procesa el último cambio de horario. */
+  isScheduleBusy?: boolean;
   /** Hay un horario temporal activo: estos días son los del habitual. */
   hasTemporarySchedule?: boolean;
 }
@@ -68,6 +70,7 @@ export const GymProfileCard: React.FC<GymProfileCardProps> = ({
   onOpenOnboarding,
   onOpenWeightCheckIn,
   onOpenSchedule,
+  isScheduleBusy = false,
   hasTemporarySchedule = false,
 }) => {
   const gymLabel = getGymTypeLabel(profile.gymType, profile.customGymName);
@@ -232,6 +235,7 @@ export const GymProfileCard: React.FC<GymProfileCardProps> = ({
           <button
             type="button"
             onClick={onOpenSchedule}
+            disabled={isScheduleBusy}
             className="t-btn t-btn-primary w-full min-h-[44px] cursor-pointer"
           >
             <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />

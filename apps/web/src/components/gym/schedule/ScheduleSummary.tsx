@@ -40,7 +40,14 @@ export const ScheduleSummary: React.FC<ScheduleSummaryProps> = ({
   const rows: Array<[string, string]> = [
     ['Entrenas', days.length === 0 ? 'Ningún día' : list(days)],
     ['Cambia', changes.length === 0 ? 'Los mismos días que tu horario habitual' : changes.join('. ')],
-    ['Empieza', startDate === todayIso ? `Hoy, ${write(startDate)}` : `Mañana, ${write(startDate)}: lo de hoy no se toca`],
+    [
+      'Empieza',
+      scope === 'always' && activeOverride
+        ? write(addIsoDays(activeOverride.endDate, 1))
+        : startDate === todayIso
+          ? `Hoy, ${write(startDate)}`
+          : `Mañana, ${write(startDate)}: lo de hoy no se toca`,
+    ],
     ['Termina', endDate ? write(endDate) : 'Sin límite'],
     [
       'Después',

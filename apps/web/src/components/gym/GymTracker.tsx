@@ -193,6 +193,10 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   const calendarBlocks = schedule?.visibleBlocks ?? savedBlocks;
   const temporaryDays = DAYS_LIST.filter((day) => schedule?.week.overrideByDay[day]);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  // Mientras Google procesa un cambio no se abre otro: se perderían los ids de las sesiones que se están creando.
+  const openSchedule = () => {
+    if (!isSyncingGymToGoogle) setIsScheduleOpen(true);
+  };
 
   // Purity-safe lazy state initialization for today's day, local week dates & onboarding
   const [todayDay] = useState<DayOfWeek>(() => getTodayDayOfWeek());
@@ -632,7 +636,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             setPinnedMissDay(null);
             setSelectedDay(day);
           }}
-          onOpenFullScheduleEditor={() => (schedule ? setIsScheduleOpen(true) : openOnboardingAtStep(5))}
+          onOpenFullScheduleEditor={() => (schedule ? openSchedule() : openOnboardingAtStep(5))}
           temporaryDays={temporaryDays}
           onOpenGoogleSync={onOpenGoogleSync}
           onMoveThisWeek={async (payload) => {
@@ -673,7 +677,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           todayIso={todayIso}
           isGooglePending={schedule.isGooglePending}
           isBusy={isSyncingGymToGoogle}
-          onEdit={() => setIsScheduleOpen(true)}
+          onEdit={openSchedule}
           onRevert={() => void schedule.revert()}
           onRetry={() => void schedule.retry()}
         />
@@ -685,7 +689,8 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           profile={habitualProfile}
           onOpenOnboarding={() => openOnboardingAtStep(1)}
           onOpenWeightCheckIn={() => setIsWeightCheckInOpen(true)}
-          onOpenSchedule={schedule ? () => setIsScheduleOpen(true) : undefined}
+          onOpenSchedule={schedule ? openSchedule : undefined}
+          isScheduleBusy={isSyncingGymToGoogle}
           hasTemporarySchedule={Boolean(schedule?.activeOverride)}
         />
       ) : (

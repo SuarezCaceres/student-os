@@ -3,6 +3,7 @@ import type { DayOfWeek, GymAttendanceLog, GymRoutine, GymScheduleOverride, User
 import { findPendingMissedDays, getCurrentWeekDateMap, getRescheduleOptions } from './gymAttendance';
 import {
   copyRoutineToDay,
+  fillEmptyTrainingDays,
   currentOverride,
   endOverridesBefore,
   firstDateOnOrAfter,
@@ -253,5 +254,25 @@ describe('reprogramar con un horario temporal', () => {
     const week = resolveGymWeek(profile([override({ days: [slot('Viernes'), slot('Sábado', 'Lunes')] })]), ROUTINES, WEEK);
     const options = getRescheduleOptions('Viernes', week.routines, week.profile, WEEK, TODAY);
     expect(options.map((o) => [o.targetDay, o.mode])).toEqual([['Jueves', 'move_to_rest'], ['Domingo', 'move_to_rest']]);
+  });
+});
+
+describe('revisión: casos que faltaban', () => {
+  it('una sesión movida desde un temporal sigue viéndose y marcándose aunque luego se vuelva al habitual', () => {
+    const ended = override({ id: 'o1', startDate: TODAY, endDate: TODAY, days: [slot('Jueves', 'Viernes')] });
+    const logs = [log({ date: TODAY, dayOfWeek: 'Jueves', status: 'rescheduled', rescheduledToDate: WEEK.Sábado })];
+    const week = resolveGymWeek(profile([ended]), ROUTINES, WEEK, logs);
+    const saturday = week.routines.find((r) => r.dayOfWeek === 'Sábado');
+    expect(saturday).toMatchObject({ name: 'Rutina Viernes', id: `gym-viernes@${WEEK.Sábado}` });
+
+    const marked = toggleBorrowedSet(profile([ended]), ROUTINES, { routineId: 'gym-viernes', borrowedOn: WEEK.Sábado }, 'ex-Viernes', 0, logs);
+    expect(marked.scheduleOverrides?.[0].completedByDate?.[WEEK.Sábado]).toEqual({ 'ex-Viernes': [true, false] });
+  });
+
+  it('el asistente no deja un día nuevo sin rutina y no cambia las que ya tienen ejercicios', () => {
+    const filled = fillEmptyTrainingDays(ROUTINES, ['Lunes', 'Sábado']);
+    expect(filled.filter((r) => ROUTINES.includes(r))).toHaveLength(3);
+    expect(filled.find((r) => r.dayOfWeek === 'Sábado')?.exercises).toHaveLength(1);
+    expect(fillEmptyTrainingDays([], ['Sábado'])).toEqual([]);
   });
 });

@@ -34,7 +34,6 @@ import {
   type GymScheduleScope,
 } from '../utils/gymPlan';
 import { isStudentOsGymGoogleEvent } from '../utils/gymScheduleFilter';
-import { addIsoDays } from '../utils/gymScheduleSync';
 import { getGymDisplayName } from '../utils/routineGenerator';
 
 export interface GymScheduleSavePayload {
@@ -278,6 +277,10 @@ export function useGymSchedule({
       const today = getLocalIsoDate();
       const start = getScheduleStart(today, gymAttendanceLogs);
       const keepPastAlerts = (dates: string[] | undefined) => (dates ?? []).filter((d) => d < start);
+      if (payload.scope !== 'always' && (!payload.endDate || payload.endDate < start)) {
+        setBanner({ tone: 'warn', text: 'No se guardó: la fecha límite ya pasó. Elige otra.' });
+        return;
+      }
       onScheduleChanged();
 
       if (payload.scope === 'always') {
@@ -318,7 +321,7 @@ export function useGymSchedule({
         return;
       }
 
-      if (!payload.endDate || payload.endDate < start) return;
+      if (!payload.endDate) return;
       const override: GymScheduleOverride = {
         id: `horario-${Date.now()}`,
         scope: payload.scope,
@@ -358,6 +361,7 @@ export function useGymSchedule({
       onScheduleChanged,
       publishHabitual,
       pushOverrides,
+      setBanner,
       setState,
       weekDates,
     ]
@@ -381,11 +385,15 @@ export function useGymSchedule({
 
   const retry = useCallback(async (): Promise<void> => {
     if (!gymProfile) return;
+    if (!hasGoogleLink()) {
+      setBanner({ tone: 'warn', text: GOOGLE_REAUTH_MESSAGES.gymScheduleNotSaved, showSyncButton: true });
+      return;
+    }
     await pushOverrides(gymProfile, gymProfile.scheduleOverrides ?? [], {
       done: 'Google Calendar ya tiene tu horario de gym.',
       failed: 'Google Calendar sigue sin responder bien.',
     });
-  }, [gymProfile, pushOverrides]);
+  }, [gymProfile, hasGoogleLink, pushOverrides, setBanner]);
 
   /** Vuelve a aplicar los horarios temporales después de que otra acción haya tocado las series habituales. */
   const reapplyOverrides = useCallback(
@@ -414,6 +422,3 @@ export function useGymSchedule({
     reapplyOverrides,
   };
 }
-
-/** Día en que vuelve el horario habitual tras uno temporal. */
-export const dayAfterOverride = (override: GymScheduleOverride): string => addIsoDays(override.endDate, 1);

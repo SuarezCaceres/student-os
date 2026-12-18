@@ -3,6 +3,20 @@
 > Estado: **aprobado** por el humano el 2026-12-17
 > Dice **cómo** se implementa la spec aprobada el 2026-12-17.
 
+## Cambios respecto al plan aprobado (2026-12-17)
+- **`scheduleOverrides` es una lista, no un campo único (`scheduleOverride`).** Al sustituir un horario temporal hay que conservar la parte ya pasada del anterior (sus días y series marcadas) para no reescribir días pasados (C10). Sigue rigiendo como mucho uno a la vez: la lista no se solapa y se poda sola.
+- **Campo nuevo `habitualSlots`** con las horas del horario habitual. En los días que tapa un temporal, Google ya no muestra la hora habitual, y sin este campo no se podría restaurar.
+- **`resolveGymPlan` se llama `resolveGymWeek`** y resuelve la semana entera (perfil, rutinas y qué temporal rige cada día). Los bloques del calendario de la app salen de `resolveGymBlocks`.
+- **Pruebas en archivos con otro nombre:** Google en `services/gymScheduleGoogle.test.ts` (no `googleCalendar.overrides.test.ts`) y la integración en `apps/api/test/helpers/sync-scenarios.ts`.
+- **C13 sin prueba en `sync/adapters/__tests__/`:** es zona protegida y no hizo falta. Lo cubren `packages/shared/test/gym.test.ts`, `gymPlan.test.ts` y la E2E 17, que siembra un perfil sin los campos nuevos.
+- **El Google simulado de las E2E** (`apps/api/test/e2e-harness/fake-google.mjs`) también aprendió `EXDATE`, no solo el de integración.
+- **Arreglos de accesibilidad que aparecieron por el camino:** el tema oscuro no aplicaba `color-scheme: dark`, así que radios y selectores de fecha nativos salían en claro; y las pestañas de días de Gym decían «Lun» en el móvil con el nombre accesible «Lunes: …» (axe, WCAG 2.5.3). Ahora muestran el nombre completo.
+- **Pruebas de C3, C4 y C6** en `utils/gymPlan.test.ts`, no en `gymAttendance.test.ts` ni `gymScheduleSync.test.ts`.
+
+### Revisión independiente (skill `revisor`, 2026-12-17)
+Corregido: «Volver al habitual» o sustituir un temporal ya no deja sesiones temporales en Google cuando no quedan sesiones habituales que recuperar (bloqueante, con prueba); no se puede abrir otra edición mientras Google procesa la anterior; una sesión movida desde un temporal se sigue viendo y marcando tras volver al habitual; el asistente «Editar plan» con «Conservar mis ejercicios» ya no deja días nuevos vacíos (problema 3 de la spec); un reintento tardío no crea ni excluye sesiones en fechas pasadas; «Reintentar» sin Google vinculado ya no dice que está publicado.
+Sin corregir, anotado en `docs/TASKS.md`: en «Siempre», añadir un día que ya pasó esta semana mueve `configuredAt` y oculta las faltas pendientes anteriores de esa semana; tras unos dos años de temporales, `EXDATE` se recorta a las 100 más recientes; un perfil antiguo vinculado a Google puede guardar `habitualSlots` incompleto si la semana de Google aún no se había cargado.
+
 ## Enfoque
 El horario habitual (`gymProfile.selectedDays`, rutinas y series de Google) no se toca al crear uno temporal. El temporal es un campo opcional nuevo del perfil, `scheduleOverride`, con fecha de inicio y de fin. Una función pura, `resolveGymPlan(perfil, rutinas, fecha)`, decide qué horario rige en cada fecha, y todas las pantallas le preguntan a ella. Al pasar la fecha límite no hay que ejecutar nada: la función vuelve a devolver el habitual (C4).
 

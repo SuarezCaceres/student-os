@@ -49,6 +49,8 @@ export async function syncOverridesToGoogle(
   todayIso: string
 ): Promise<SyncOverridesResult> {
   const overrides = structuredClone(source);
+  // Un reintento días después no crea sesiones ni excluye las habituales en fechas que ya pasaron (C10).
+  const fromToday = (o: GymScheduleOverride): string => (o.startDate > todayIso ? o.startDate : todayIso);
   const live = overrides.find((o) => isLive(o, todayIso));
   if (live) live.google ??= { synced: false, events: [], exceptions: [] };
   const pending = overrides.filter((o) => needsGoogleSync(o, todayIso));
@@ -62,7 +64,7 @@ export async function syncOverridesToGoogle(
   if (live?.google && pending.includes(live)) {
     let created = 0;
     for (const slot of live.days) {
-      const dateIso = firstDateOnOrAfter(slot.day, live.startDate);
+      const dateIso = firstDateOnOrAfter(slot.day, fromToday(live));
       if (dateIso > live.endDate || live.google.events.some((e) => e.day === slot.day)) continue;
       try {
         const { eventId } = await upsertGoogleGymEvent(token, {
@@ -107,7 +109,9 @@ export async function syncOverridesToGoogle(
     // 2) Terminar las sesiones de los horarios anulados o recortados y recuperar las habituales que tapaban.
     const finishers: Array<() => void> = [];
     for (const old of pending) {
-      if (old === live || !old.google) continue;
+      if (!old.google) continue;
+      // El vigente recién creado ya termina en su fecha límite; solo hay que cortarlo si se recortó después.
+      if (old === live && !old.google.events.length) continue;
       const { google } = old;
       const cancelled = old.endDate < old.startDate;
       const dayAfter = cancelled ? old.startDate : addIsoDays(old.endDate, 1);
@@ -148,7 +152,7 @@ export async function syncOverridesToGoogle(
 
     // 3) Quitar del periodo las sesiones habituales. Las sueltas (p. ej. reprogramadas) son decisión de la persona.
     if (live?.google && pending.includes(live)) {
-      for (const session of await listGymSessionsBetween(token, live.startDate, live.endDate)) {
+      for (const session of await listGymSessionsBetween(token, fromToday(live), live.endDate)) {
         if (!session.seriesId || ownIds.has(session.seriesId) || ownIds.has(session.id)) continue;
         if (session.isMoved) {
           await deleteGoogleGymEvent(token, session.id);

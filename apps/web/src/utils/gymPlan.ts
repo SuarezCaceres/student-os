@@ -101,7 +101,8 @@ export function needsGoogleSync(override: GymScheduleOverride, todayIso: string)
   const hasLeftovers =
     override.google.exceptions.some((e) => e.keys.some((key) => key.slice(0, 8) > limit)) ||
     (override.google.moved ?? []).some((m) => m.dateIso > override.endDate) ||
-    (override.startDate > override.endDate && override.google.events.length > 0);
+    // Recortado o anulado: sus series siguen hasta la fecha límite antigua hasta que se corten.
+    override.google.events.length > 0;
   return isLive || hasLeftovers;
 }
 
@@ -187,6 +188,21 @@ function sourceDayOn(
   return stillAtOrigin ? moved.dayOfWeek : day;
 }
 
+/**
+ * Sesión de un horario temporal reprogramada a `dateIso`, cuando esa fecha ya no la cubre ningún temporal (p. ej. se
+ * volvió al habitual después de moverla). Sus series se guardan en el temporal de donde salió.
+ */
+function movedFromOverride(
+  profile: UserGymProfile | undefined,
+  dateIso: string,
+  logs: GymAttendanceLog[],
+): { override: GymScheduleOverride; sourceDay: DayOfWeek } | undefined {
+  const moved = logs.find((log) => log.status === 'rescheduled' && log.rescheduledToDate === dateIso);
+  const override = moved && overrideOn(profile, moved.date);
+  const origin = override?.days.find((d) => d.day === moved?.dayOfWeek);
+  return override && origin ? { override, sourceDay: origin.sourceDay } : undefined;
+}
+
 export function resolveGymWeek(
   profile: UserGymProfile | undefined,
   routines: GymRoutine[],
@@ -198,7 +214,10 @@ export function resolveGymWeek(
     const override = overrideOn(profile, weekDates[day]);
     if (override) overrideByDay[day] = override;
   }
-  if (!profile || Object.keys(overrideByDay).length === 0) return { profile, routines, overrideByDay };
+  const hasMovedSessions = ORDERED_DAYS.some((day) => movedFromOverride(profile, weekDates[day], logs));
+  if (!profile || (Object.keys(overrideByDay).length === 0 && !hasMovedSessions)) {
+    return { profile, routines, overrideByDay };
+  }
 
   const selectedDays = ORDERED_DAYS.filter((day) => {
     const override = overrideByDay[day];
@@ -210,7 +229,10 @@ export function resolveGymWeek(
     const own = routines.find((r) => r.dayOfWeek === day);
     const override = overrideByDay[day];
     if (!override) {
-      if (own) resolved.push(own);
+      const moved = movedFromOverride(profile, weekDates[day], logs);
+      const source = moved && routines.find((r) => r.dayOfWeek === moved.sourceDay);
+      if (moved && source) resolved.push(borrowRoutine(source, day, weekDates[day], moved.override));
+      else if (own) resolved.push(own);
       continue;
     }
     const dateIso = weekDates[day];
@@ -242,6 +264,7 @@ export function toggleBorrowedSet(
   ref: { routineId: string; borrowedOn: string },
   exerciseId: string,
   setIndex: number,
+  logs: GymAttendanceLog[] = [],
 ): UserGymProfile {
   const exercise = routines
     .find((r) => r.id === ref.routineId)
@@ -250,7 +273,8 @@ export function toggleBorrowedSet(
   return {
     ...profile,
     scheduleOverrides: profile.scheduleOverrides?.map((override) => {
-      if (!covers(override, ref.borrowedOn)) return override;
+      const owner = overrideOn(profile, ref.borrowedOn) ?? movedFromOverride(profile, ref.borrowedOn, logs)?.override;
+      if (override !== owner) return override;
       const day = override.completedByDate?.[ref.borrowedOn] ?? {};
       const sets = [...(day[exerciseId] ?? Array<boolean>(exercise.sets).fill(false))];
       sets[setIndex] = !sets[setIndex];
@@ -394,4 +418,22 @@ export function resolveGymBlocks(
     ];
   });
   return [...kept, ...added];
+}
+
+/**
+ * Los días de entreno sin ejercicios reciben una copia de la rutina sugerida, para que «Conservar mis ejercicios» no
+ * deje un día nuevo vacío (spec 026, problema 3). Las rutinas que ya tienen ejercicios no cambian.
+ */
+export function fillEmptyTrainingDays(
+  routines: GymRoutine[],
+  days: DayOfWeek[],
+  logs: GymAttendanceLog[] = [],
+): GymRoutine[] {
+  const source = suggestSourceDay(routines, logs);
+  if (!source) return routines;
+  return days.reduce(
+    (acc, day) =>
+      acc.some((r) => r.dayOfWeek === day && r.exercises.length > 0) ? acc : copyRoutineToDay(acc, source, day, routines),
+    routines,
+  );
 }

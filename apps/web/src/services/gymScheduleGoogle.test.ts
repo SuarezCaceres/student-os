@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DayOfWeek, GymScheduleOverride } from '../types';
-import { endOverridesBefore, pruneOverrides } from '../utils/gymPlan';
+import { endOverridesBefore, needsGoogleSync, pruneOverrides } from '../utils/gymPlan';
 import { getCurrentWeekDateMap } from '../utils/gymAttendance';
 import { addIsoDays } from '../utils/gymScheduleSync';
 import { buildExceptionLines, buildWeeklyRecurrenceRule, updateSeriesExceptions, upsertGoogleGymEvent } from './googleCalendar';
@@ -193,6 +193,17 @@ describe('volver al habitual y sustituir (C5, C9)', () => {
     expect(seen('2026-12-18', '2026-12-18').filter((l) => l.includes('07:00'))).toEqual([]);
     await sync(end(overrides, TODAY));
     expect(seen('2026-12-18', '2026-12-18')).toContain('2026-12-18 07:00 Gym: Viernes');
+  });
+
+  it('volver al habitual cuando ya no quedan sesiones habituales que recuperar quita igual las temporales', async () => {
+    const { overrides } = await sync([temporary({ days: [{ day: 'Sábado', startTime: '09:00', endTime: '10:00', sourceDay: 'Lunes' }, { day: 'Domingo', startTime: '09:00', endTime: '10:00', sourceDay: 'Viernes' }] })]);
+    const saturday = '2026-12-19';
+    const ended = end(overrides, saturday);
+    expect(ended.some((o) => needsGoogleSync(o, saturday))).toBe(true);
+    const undone = await sync(ended, saturday);
+    expect(undone.status).toBe('ok');
+    expect(seen(TODAY, '2026-12-21')).toEqual(['2026-12-21 18:00 Gym: Lunes']);
+    expect(undone.overrides.some((o) => needsGoogleSync(o, saturday))).toBe(false);
   });
 
   it('cambiar un temporal por otro no deja restos del primero', async () => {

@@ -547,77 +547,77 @@
       "id": "026",
       "nombre": "horario-gym-temporal",
       "spec": "docs/specs/026-horario-gym-temporal/spec.md",
-      "estado": "en_curso",
+      "estado": "revision",
       "criterios": [
         {
           "id": "C1",
           "descripcion": "Dado un usuario con perfil de gym, cuando pulsa «Configurar horario» en la pestaña Gym, entonces se abre directamente el horario, sin pasar por los pasos de gimnasio, objetivo ni peso.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C2",
           "descripcion": "Dada la pantalla de horario, cuando el usuario elige «Solo esta semana», «Un mes» o «Siempre», entonces ve la fecha exacta de inicio y de fin (o «sin límite») antes de guardar.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C3",
           "descripcion": "Dada la opción «Un mes», cuando se abre, entonces la fecha límite es la de cuatro semanas contando hoy (28 días); si el usuario la cambia, se acepta cualquier fecha desde hoy hasta esa y se rechaza el resto con un mensaje junto al campo.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C4",
           "descripcion": "Dado un horario temporal guardado, cuando pasa su fecha límite, entonces vuelve a regir el horario habitual con sus días y horas, sin que el usuario haga nada.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C5",
           "descripcion": "Dado un horario temporal con más días que el habitual, cuando se guarda, entonces cada día añadido tiene la rutina que el usuario eligió entre las suyas, y sus rutinas habituales, pesos y récords no cambian.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C6",
           "descripcion": "Dado un horario temporal con menos días, o con ninguno, cuando pasan los días quitados, entonces no cuentan como falta ni generan avisos.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C7",
           "descripcion": "Dado un horario temporal activo, cuando el usuario abre Gym, entonces ve cuál es, la fecha en que termina y los botones «Editar» y «Volver al habitual».",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C8",
           "descripcion": "Dado un horario temporal activo, cuando el usuario pulsa «Volver al habitual» y confirma, entonces el horario habitual rige desde hoy, en la app y en Google Calendar.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C9",
           "descripcion": "Dado Google Calendar vinculado, cuando se guarda un horario temporal, entonces sus sesiones solo existen dentro de la vigencia y las sesiones habituales siguen en el calendario después de la fecha límite.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C10",
           "descripcion": "Dado un cambio de horario a mitad de semana, con cualquier vigencia, cuando se guarda, entonces las sesiones y asistencias de los días ya pasados no se modifican, ni en la app ni en Google Calendar.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C11",
           "descripcion": "Dada la opción «Siempre» con un día nuevo, cuando se guarda conservando los ejercicios, entonces ese día no queda sin rutina.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C12",
           "descripcion": "Dado un horario temporal guardado en un dispositivo, cuando el usuario entra en otro, entonces ve el mismo horario y la misma fecha límite.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C13",
           "descripcion": "Dado un usuario con datos de gym anteriores a este cambio, cuando abre la app, entonces su horario sigue igual que antes.",
-          "pasa": false
+          "pasa": true
         },
         {
           "id": "C14",
           "descripcion": "Dada la pantalla de horario, cuando se usa solo con teclado o en un móvil de 360 px, entonces se puede completar entera, sin desplazamiento horizontal y sin fallos de axe.",
-          "pasa": false
+          "pasa": true
         }
       ]
     }

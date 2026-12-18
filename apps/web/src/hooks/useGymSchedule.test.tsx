@@ -146,6 +146,22 @@ describe('guardar el horario habitual', () => {
   });
 });
 
+describe('reintentar y fechas que ya pasaron', () => {
+  it('sin Google vinculado, «Reintentar» no dice que ya está publicado', async () => {
+    const { result, banners } = setup({ profile: { ...PROFILE, scheduleOverrides: [{ ...ACTIVE, google: { synced: false, events: [], exceptions: [] } }] } });
+    await act(() => result.current.schedule.retry());
+    expect(banners.at(-1)?.tone).toBe('warn');
+    expect(syncOverrides).not.toHaveBeenCalled();
+  });
+
+  it('una fecha límite pasada no guarda nada y lo avisa', async () => {
+    const { result, banners } = setup();
+    await act(() => result.current.schedule.save({ scope: 'month', endDate: '2026-12-16', days: [] }));
+    expect(result.current.state.gymProfile?.scheduleOverrides).toBeUndefined();
+    expect(banners.at(-1)).toMatchObject({ tone: 'warn', text: expect.stringContaining('fecha límite') });
+  });
+});
+
 describe('volver al habitual (C8)', () => {
   it('rige el habitual desde hoy y lo ya pasado no cambia', async () => {
     const { result, banners } = setup({ profile: { ...PROFILE, scheduleOverrides: [ACTIVE] }, linked: true });
