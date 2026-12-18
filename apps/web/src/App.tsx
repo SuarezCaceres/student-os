@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { AlertTriangle, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RefreshCw, X } from 'lucide-react';
 import { emptyAppState } from './data/emptyState';
 import { ConfirmLogoutDialog } from './components/auth/ConfirmLogoutDialog';
 import { syncStore } from './sync/syncStore';
@@ -2353,16 +2353,16 @@ export const App: React.FC = () => {
             }`}
           >
             <div className="flex items-start gap-2.5 text-[14px] text-[var(--ink)]">
-              <AlertTriangle
-                className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  googleActionBanner.tone === 'error'
-                    ? 'text-[var(--danger)]'
-                    : googleActionBanner.tone === 'ok'
-                    ? 'text-[var(--ok)]'
-                    : 'text-[var(--warn)]'
-                }`}
-                aria-hidden="true"
-              />
+              {googleActionBanner.tone === 'ok' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ok)]" aria-hidden="true" />
+              ) : (
+                <AlertTriangle
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
+                    googleActionBanner.tone === 'error' ? 'text-[var(--danger)]' : 'text-[var(--warn)]'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
               <span>{googleActionBanner.text}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">

@@ -16,6 +16,33 @@ function parseUntil(rrule) {
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
 }
 
+/** Hora de pared (`AAAAMMDDTHHMMSS`) de un instante en una zona, como la escribe `EXDATE;TZID=...`. */
+function wallTime(epochMs, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(new Date(epochMs));
+  const get = (type) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}${get('month')}${get('day')}T${get('hour')}${get('minute')}${get('second')}`;
+}
+
+/** Ocurrencias quitadas con `EXDATE;TZID=Zona:...` o `EXDATE:...Z` (horario temporal de gym, spec 026). */
+function isExcluded(event, occurrenceMs) {
+  return (event.recurrence ?? []).some((line) => {
+    const match = /^EXDATE(?:;TZID=([^:;]+))?:(.+)$/i.exec(line);
+    if (!match) return false;
+    const local = wallTime(occurrenceMs, match[1] ?? event.start?.timeZone ?? 'UTC');
+    const utc = `${wallTime(occurrenceMs, 'UTC')}Z`;
+    return match[2].split(',').some((value) => value === local || value === utc);
+  });
+}
+
+/** Dia de la semana en la hora local del evento: `BYDAY` se refiere a ella, no a UTC. */
+function localWeekday(occurrenceMs, startIso) {
+  const offset = /([+-])(\d{2}):(\d{2})$/.exec(startIso);
+  const offsetMs = offset ? (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) * 60_000 : 0;
+  return new Date(occurrenceMs + offsetMs).getUTCDay();
+}
+
 function expandWeekly(event, timeMinMs, timeMaxMs) {
   const rrule = (event.recurrence ?? []).find((line) => line.toUpperCase().startsWith('RRULE:'));
   const startIso = event.start?.dateTime;
@@ -30,13 +57,15 @@ function expandWeekly(event, timeMinMs, timeMaxMs) {
     const occurrenceMs = startMs + day * 86_400_000;
     if (occurrenceMs < timeMinMs || occurrenceMs >= timeMaxMs) continue;
     if (untilMs !== null && occurrenceMs > untilMs) continue;
-    if (!byDay.includes(WEEKDAY_CODES[new Date(occurrenceMs).getUTCDay()])) continue;
+    if (!byDay.includes(WEEKDAY_CODES[localWeekday(occurrenceMs, startIso)])) continue;
+    if (isExcluded(event, occurrenceMs)) continue;
     const instanceStart = new Date(occurrenceMs).toISOString();
     out.push({
       ...event,
       id: `${event.id}_${instanceStart.replace(/[-:]/g, '').replace(/\.\d+/, '')}`,
       recurringEventId: event.id,
       recurrence: undefined,
+      originalStartTime: { dateTime: instanceStart, timeZone: event.start?.timeZone },
       start: { dateTime: instanceStart, timeZone: event.start?.timeZone },
       end: { dateTime: new Date(occurrenceMs + durationMs).toISOString(), timeZone: event.end?.timeZone },
     });

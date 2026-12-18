@@ -134,7 +134,6 @@ export const GymScheduleModal: React.FC<GymScheduleModalProps> = ({
           idPrefix={idPrefix}
           days={draft.days}
           unavailableDays={draft.unavailableDays}
-          planDates={draft.planDates}
           isAlways={isAlways}
           onToggleDay={draft.toggleDay}
         />

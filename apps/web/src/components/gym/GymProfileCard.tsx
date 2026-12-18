@@ -234,7 +234,7 @@ export const GymProfileCard: React.FC<GymProfileCardProps> = ({
             onClick={onOpenSchedule}
             className="t-btn t-btn-primary w-full min-h-[44px] cursor-pointer"
           >
-            <CalendarClock className="w-4 h-4" aria-hidden="true" />
+            <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Configurar horario</span>
           </button>
         )}

@@ -818,8 +818,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
                 }`}
               >
                 {statusIcon}
-                <span className="sm:hidden">{day.slice(0, 3)}</span>
-                <span className="hidden sm:inline">{day}</span>
+                <span>{day}</span>
                 {isToday && ' '}
                 {isToday && (
                   <span

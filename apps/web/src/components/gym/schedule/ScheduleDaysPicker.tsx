@@ -1,7 +1,6 @@
 import React from 'react';
 import { Check, Moon } from 'lucide-react';
 import type { DayOfWeek } from '../../../types';
-import { formatSpanishDay } from '../../../utils/gymPlan';
 import { ORDERED_DAYS } from '../../../utils/routineGenerator';
 
 export interface ScheduleDaysPickerProps {
@@ -9,7 +8,6 @@ export interface ScheduleDaysPickerProps {
   days: DayOfWeek[];
   /** Días que no caen dentro de la vigencia elegida. */
   unavailableDays: DayOfWeek[];
-  planDates: Record<DayOfWeek, string>;
   isAlways: boolean;
   onToggleDay: (day: DayOfWeek) => void;
 }
@@ -19,7 +17,6 @@ export const ScheduleDaysPicker: React.FC<ScheduleDaysPickerProps> = ({
   idPrefix,
   days,
   unavailableDays,
-  planDates,
   isAlways,
   onToggleDay,
 }) => (
@@ -33,7 +30,7 @@ export const ScheduleDaysPicker: React.FC<ScheduleDaysPickerProps> = ({
       </p>
     </div>
 
-    <div id={`${idPrefix}-days`} tabIndex={-1} role="group" aria-labelledby={`${idPrefix}-days-title`} className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+    <div id={`${idPrefix}-days`} tabIndex={-1} role="group" aria-labelledby={`${idPrefix}-days-title`} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
       {ORDERED_DAYS.map((day) => {
         const isSelected = days.includes(day);
         const isUnavailable = unavailableDays.includes(day);
@@ -42,7 +39,6 @@ export const ScheduleDaysPicker: React.FC<ScheduleDaysPickerProps> = ({
             key={day}
             type="button"
             aria-pressed={isSelected}
-            aria-label={`${day}${isUnavailable ? ', fuera de la vigencia' : `, desde el ${formatSpanishDay(planDates[day])}`}`}
             disabled={isUnavailable}
             onClick={() => onToggleDay(day)}
             className={`min-h-[56px] px-1.5 py-2 rounded-[12px] border text-[14px] font-medium flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-[var(--action)] focus-visible:outline-offset-2 ${
@@ -55,9 +51,12 @@ export const ScheduleDaysPicker: React.FC<ScheduleDaysPickerProps> = ({
           >
             <span className="inline-flex items-center gap-1">
               {isSelected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
-              {day.slice(0, 3)}
+              {day}
             </span>
-            <span className="text-[12px] font-normal">{isUnavailable ? 'Fuera' : isSelected ? 'Entreno' : 'Descanso'}</span>
+            <span className="sr-only">, </span>
+            <span className="text-[12px] font-normal">
+              {isUnavailable ? 'Fuera de fechas' : isSelected ? 'Entreno' : 'Descanso'}
+            </span>
           </button>
         );
       })}
