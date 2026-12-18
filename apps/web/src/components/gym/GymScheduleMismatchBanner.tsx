@@ -85,6 +85,8 @@ export interface GymScheduleMismatchBannerProps {
     dateIso: string;
   }) => Promise<void> | void;
   onDismissDay: (dateIso: string, dayOfWeek: DayOfWeek) => void;
+  /** Días que rige un horario temporal: no son días fijos, así que el plan fijo no se cambia desde aquí (spec 026). */
+  temporaryDays?: DayOfWeek[];
 }
 
 /**
@@ -110,6 +112,7 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
   onSwapFixedDay,
   onRemoveFixedDay,
   onDismissDay,
+  temporaryDays = [],
 }) => {
   const [focusedMissingDay, setFocusedMissingDay] = useState<DayOfWeek | null>(null);
   const [activeMode, setActiveMode] = useState<RecoveryMode | null>(null);
@@ -247,9 +250,11 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
   if (!activeMissing) return null;
 
   const canMoveThisWeek = thisWeekOptions.length > 0;
-  const canSwapFixed = !activeMissing.isRescheduledInstance && fixedDayCandidates.length > 0;
+  const isTemporaryDay = temporaryDays.includes(activeMissing.dayOfWeek);
+  const canSwapFixed =
+    !activeMissing.isRescheduledInstance && !isTemporaryDay && fixedDayCandidates.length > 0;
   const canRemoveFixed =
-    !activeMissing.isRescheduledInstance && (gymProfile?.selectedDays.length ?? 0) > 1;
+    !activeMissing.isRescheduledInstance && !isTemporaryDay && (gymProfile?.selectedDays.length ?? 0) > 1;
   const resolvedGymLocation = gymProfile
     ? getGymDisplayName(gymProfile.gymType, gymProfile.customGymName)
     : undefined;

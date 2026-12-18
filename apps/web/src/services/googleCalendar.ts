@@ -793,10 +793,12 @@ interface RawGoogleEventItem {
   status?: string;
   summary?: string;
   description?: string;
+  location?: string;
   recurringEventId?: string;
   recurrence?: string[];
-  originalStartTime?: { dateTime?: string; date?: string };
-  start?: { dateTime?: string; date?: string };
+  originalStartTime?: { dateTime?: string; date?: string; timeZone?: string };
+  start?: { dateTime?: string; date?: string; timeZone?: string };
+  end?: { dateTime?: string; date?: string; timeZone?: string };
   extendedProperties?: {
     private?: Record<string, string>;
   };
@@ -888,6 +890,8 @@ async function clearOrCutoffStudentOsEventsFromMonday(params: {
   excludeIds?: Iterable<string>;
   entityLabel: 'gym' | 'turno laboral';
   targetWeekday?: DayOfWeek;
+  /** Fecha desde la que se corta. Por defecto, el lunes de la semana. */
+  fromIso?: string;
 }): Promise<DeleteGoogleGymEventsResult> {
   const {
     accessToken,
@@ -897,6 +901,7 @@ async function clearOrCutoffStudentOsEventsFromMonday(params: {
     excludeIds = [],
     entityLabel,
     targetWeekday,
+    fromIso,
   } = params;
 
   if (!accessToken.trim()) {
@@ -911,8 +916,8 @@ async function clearOrCutoffStudentOsEventsFromMonday(params: {
     };
   }
 
-  const mondayIso = weekDates.Lunes || Object.values(weekDates).sort()[0];
-  if (!mondayIso) {
+  const cutoffIso = fromIso || weekDates.Lunes || Object.values(weekDates).sort()[0];
+  if (!cutoffIso) {
     return {
       status: 'ok',
       deletedCount: 0,
@@ -923,11 +928,11 @@ async function clearOrCutoffStudentOsEventsFromMonday(params: {
     };
   }
 
-  const { year, month, day } = parseLocalDateParts(mondayIso);
+  const { year, month, day } = parseLocalDateParts(cutoffIso);
   const windowStartLocal = new Date(year, month - 1, day, 0, 0, 0, 0);
   const windowStartMs = windowStartLocal.getTime();
-  const windowEndLocal = new Date(year, month - 1, day + 57, 0, 0, 0, 0); // Monday -> +8 semanas
-  const untilUtc = formatPrevSundayUntilUtc(mondayIso);
+  const windowEndLocal = new Date(year, month - 1, day + 57, 0, 0, 0, 0); // +8 semanas
+  const untilUtc = formatPrevSundayUntilUtc(cutoffIso);
 
   const query = new URLSearchParams({
     timeMin: windowStartLocal.toISOString(),
@@ -1106,7 +1111,7 @@ async function clearOrCutoffStudentOsEventsFromMonday(params: {
 
       const masterStartMs = getGoogleEventStartMs(master.start);
       if (Number.isFinite(masterStartMs) && masterStartMs < windowStartMs) {
-        // Started before this Monday: trim via UNTIL on Sunday 23:59:59 so prior weeks remain intact
+        // Started before the cutoff: trim via UNTIL one second earlier so prior sessions remain intact
         const nextRecurrence = applyUntilToRecurrenceRules(master.recurrence, untilUtc);
         await patchGoogleEventRecurrence(accessToken, masterId, nextRecurrence);
         cutSeriesCount += 1;
@@ -1123,7 +1128,7 @@ async function clearOrCutoffStudentOsEventsFromMonday(params: {
           }
         }
       } else {
-        // Started this Monday or later: safe to delete the entire recurring series cleanly
+        // Started on the cutoff or later: safe to delete the entire recurring series cleanly
         idsToDelete.add(masterId);
         for (const inst of instances) {
           const isDetachedFutureModification =
@@ -1213,15 +1218,17 @@ async function clearOrCutoffStudentOsEventsFromMonday(params: {
 }
 
 /**
- * Cuts recurring StudentOS Gym series started before current Monday using UNTIL (preserving history)
- * and deletes current/future recurring series or standalone Gym events from Monday onward.
+ * Cuts recurring StudentOS Gym series started before `fromIso` using UNTIL (preserving history) and deletes
+ * current/future recurring series or standalone Gym events from then onward. `fromIso` defaults to current Monday;
+ * schedule changes pass today so the days already trained this week are never rewritten (spec 026).
  */
 export async function deleteStudentOsGymEventsFromMonday(
   accessToken: string,
   weekDates: Record<DayOfWeek, string>,
   extraLinkedIds: Iterable<string> = [],
   excludeIds: Iterable<string> = [],
-  targetWeekday?: DayOfWeek
+  targetWeekday?: DayOfWeek,
+  fromIso?: string
 ): Promise<DeleteGoogleGymEventsResult> {
   return clearOrCutoffStudentOsEventsFromMonday({
     accessToken,
@@ -1231,7 +1238,181 @@ export async function deleteStudentOsGymEventsFromMonday(
     excludeIds,
     entityLabel: 'gym',
     targetWeekday,
+    fromIso,
   });
+}
+
+// --- Excepciones en series de gym (spec 026) ------------------------------------------------------
+
+/** Fechas por línea `EXDATE` y líneas como máximo: la API acepta 500 caracteres por línea y 5 líneas por evento. */
+const EXDATES_PER_LINE = 25;
+const MAX_EXDATE_LINES = 4;
+
+export interface GymGoogleSession {
+  id: string;
+  /** Serie a la que pertenece; ausente si es un evento suelto. */
+  seriesId?: string;
+  title: string;
+  location?: string;
+  dateIso: string;
+  startTime: string;
+  endTime: string;
+  /** Hora original dentro de la serie, en hora local de la serie (`AAAAMMDDTHHMMSS`, formato de `EXDATE`). */
+  originalKey: string;
+  /** La persona la cambió de hora o de día en Google Calendar. */
+  isMoved: boolean;
+}
+
+function toWallTimeKey(epochMs: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(epochMs));
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}${get('month')}${get('day')}T${get('hour')}${get('minute')}${get('second')}`;
+}
+
+/** Sesiones de gym de StudentOS en Google Calendar entre dos fechas, ambas incluidas. */
+export async function listGymSessionsBetween(
+  accessToken: string,
+  startIso: string,
+  endIso: string
+): Promise<GymGoogleSession[]> {
+  const from = parseLocalDateParts(startIso);
+  const to = parseLocalDateParts(endIso);
+  const browserZone = getBrowserTimeZone();
+  const query = new URLSearchParams({
+    timeMin: new Date(from.year, from.month - 1, from.day).toISOString(),
+    timeMax: new Date(to.year, to.month - 1, to.day + 1).toISOString(),
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    timeZone: browserZone,
+    maxResults: '1000',
+  });
+  const response = await googleFetch(accessToken, `calendars/primary/events?${query.toString()}`);
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw buildErrorFromGoogleResponse(
+      response.status,
+      errText,
+      'No se pudieron consultar tus sesiones de gym en Google Calendar'
+    );
+  }
+
+  const data = (await response.json()) as { items?: RawGoogleEventItem[] };
+  const sessions: GymGoogleSession[] = [];
+  for (const item of data.items ?? []) {
+    if (!item.id || item.status === 'cancelled' || !item.start?.dateTime) continue;
+    const isGym = isStudentOsGymMetadata({
+      title: item.summary,
+      description: item.description,
+      privateProps: item.extendedProperties?.private,
+    });
+    if (!isGym) continue;
+
+    const startMs = parseIsoInstantMs(item.start.dateTime);
+    if (!Number.isFinite(startMs)) continue;
+    const endMs = item.end?.dateTime ? parseIsoInstantMs(item.end.dateTime) : startMs;
+    const originalMs = item.originalStartTime?.dateTime
+      ? parseIsoInstantMs(item.originalStartTime.dateTime)
+      : startMs;
+    const zone = item.originalStartTime?.timeZone || item.start.timeZone || browserZone;
+    const localStart = toWallTimeKey(startMs, browserZone);
+    sessions.push({
+      id: item.id,
+      seriesId: item.recurringEventId,
+      title: item.summary?.trim() || 'Sesión de Gimnasio',
+      location: item.location?.trim() || undefined,
+      dateIso: `${localStart.slice(0, 4)}-${localStart.slice(4, 6)}-${localStart.slice(6, 8)}`,
+      startTime: formatTimeInZone(startMs, browserZone),
+      endTime: formatTimeInZone(endMs, browserZone),
+      originalKey: toWallTimeKey(originalMs, zone),
+      isMoved: originalMs !== startMs,
+    });
+  }
+  return sessions;
+}
+
+/** Líneas `EXDATE` para una serie. Las fechas van en la hora local de la serie: sobreviven a un cambio de hora. */
+export function buildExceptionLines(
+  keys: Iterable<string>,
+  timeZone: string = getBrowserTimeZone()
+): string[] {
+  // Si no cupieran todas, se conservan las más recientes: son las que aún se ven en el calendario.
+  const sorted = [...new Set(keys)].sort().slice(-EXDATES_PER_LINE * MAX_EXDATE_LINES);
+  const lines: string[] = [];
+  for (let i = 0; i < sorted.length; i += EXDATES_PER_LINE) {
+    lines.push(`EXDATE;TZID=${timeZone}:${sorted.slice(i, i + EXDATES_PER_LINE).join(',')}`);
+  }
+  return lines;
+}
+
+/** Añade y quita fechas excluidas de una serie. No hace nada si la serie ya no existe. */
+export async function updateSeriesExceptions(
+  accessToken: string,
+  seriesId: string,
+  change: { add?: string[]; remove?: string[] }
+): Promise<void> {
+  const master = await fetchSingleGoogleEvent(accessToken, seriesId);
+  if (!master || master.status === 'cancelled' || !master.recurrence?.length) return;
+
+  const zone = master.start?.timeZone || getBrowserTimeZone();
+  const keys = new Set<string>();
+  for (const line of master.recurrence) {
+    const match = /^EXDATE[^:]*:(.+)$/i.exec(line);
+    if (!match) continue;
+    for (const raw of match[1].split(',')) {
+      const value = raw.trim();
+      const utc = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(value);
+      keys.add(
+        utc
+          ? toWallTimeKey(Date.UTC(+utc[1], +utc[2] - 1, +utc[3], +utc[4], +utc[5], +utc[6]), zone)
+          : value
+      );
+    }
+  }
+
+  const before = [...keys].sort().join();
+  for (const key of change.remove ?? []) keys.delete(key);
+  for (const key of change.add ?? []) keys.add(key);
+  if ([...keys].sort().join() === before) return;
+
+  await patchGoogleEventRecurrence(accessToken, seriesId, [
+    ...master.recurrence.filter((line) => !/^EXDATE/i.test(line)),
+    ...buildExceptionLines(keys, zone),
+  ]);
+}
+
+/** Regla semanal de un día que termina en `endIso` (incluida). */
+export function buildWeeklyRecurrenceUntil(day: DayOfWeek, endIso: string): string[] {
+  return buildWeeklyRecurrenceRule([day], formatPrevSundayUntilUtc(shiftIsoDate(endIso, 1)));
+}
+
+/** Termina una serie el día anterior a `dateIso`, o la borra si no había empezado. Sin efecto si ya no existe. */
+export async function endGoogleSeriesBefore(
+  accessToken: string,
+  eventId: string,
+  dateIso: string
+): Promise<void> {
+  const event = await fetchSingleGoogleEvent(accessToken, eventId);
+  if (!event || event.status === 'cancelled') return;
+  const { year, month, day } = parseLocalDateParts(dateIso);
+  if (getGoogleEventStartMs(event.start) >= new Date(year, month - 1, day).getTime()) {
+    await deleteGoogleGymEvent(accessToken, eventId);
+    return;
+  }
+  if (!event.recurrence?.length) return;
+  await patchGoogleEventRecurrence(
+    accessToken,
+    eventId,
+    applyUntilToRecurrenceRules(event.recurrence, formatPrevSundayUntilUtc(dateIso))
+  );
 }
 
 /**

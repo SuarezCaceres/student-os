@@ -459,3 +459,62 @@ export function recommendWeeklyGymSlots(params: {
     };
   });
 }
+
+export interface GymSlotChoice {
+  startTime?: string;
+  durationMinutes?: GymSessionDurationMinutes;
+  source: 'recommended' | 'custom';
+}
+
+/**
+ * Hora de cada día elegido: la que puso la persona o, si no puso ninguna, la recomendada; con sus cruces comprobados.
+ * Lo comparten el asistente de gym y «Configurar horario».
+ */
+export function buildWeeklySlotDrafts(params: {
+  selectedDays: DayOfWeek[];
+  choices: Partial<Record<DayOfWeek, GymSlotChoice>>;
+  preferredPeriod: PreferredTrainingPeriod;
+  defaultDurationMinutes: GymSessionDurationMinutes;
+  calendarBlocks: CalendarBlock[];
+  externalBusyByDate?: Record<string, BusyInterval[]>;
+  googleEvents?: GoogleCalendarEvent[];
+  weekDates: Record<DayOfWeek, string>;
+}): ScheduledGymSlotDraft[] {
+  const { choices, defaultDurationMinutes, calendarBlocks, externalBusyByDate, googleEvents } = params;
+  const durationByDay: Partial<Record<DayOfWeek, GymSessionDurationMinutes>> = {};
+  for (const day of params.selectedDays) {
+    const duration = choices[day]?.durationMinutes;
+    if (duration) durationByDay[day] = duration;
+  }
+
+  return recommendWeeklyGymSlots({ ...params, durationByDay }).map((recommended) => {
+    const choice = choices[recommended.day];
+    if (!choice?.startTime) return recommended;
+
+    const durationMinutes = choice.durationMinutes ?? defaultDurationMinutes;
+    const startTime = clampGymStart(choice.startTime, durationMinutes);
+    return {
+      day: recommended.day,
+      dateIso: recommended.dateIso,
+      startTime,
+      endTime: minutesToTimeString(timeStringToMinutes(startTime) + durationMinutes),
+      durationMinutes,
+      source: choice.source,
+      ...validateGymSlotAgainstCalendar({
+        day: recommended.day,
+        dateIso: recommended.dateIso,
+        startTime,
+        durationMinutes,
+        calendarBlocks,
+        externalBusyByDate,
+        googleEvents,
+      }),
+    };
+  });
+}
+
+/** La hora de inicio, o la última posible si con esa duración la sesión acabaría fuera del horario permitido. */
+export function clampGymStart(startTime: string, durationMinutes: GymSessionDurationMinutes): string {
+  const latest = getManualStartOptionsForDuration(durationMinutes).at(-1) ?? '20:00';
+  return timeStringToMinutes(startTime) > timeStringToMinutes(latest) ? latest : startTime;
+}

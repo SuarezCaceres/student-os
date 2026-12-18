@@ -5,10 +5,13 @@
 > Prioridad: **Alto** (bloquea que el producto sea público o que los datos de un usuario estén a salvo), **Medio** (afecta a la calidad o a un flujo, pero hay alternativa) y **Bajo** (limpieza y deuda). Calificada por el agente el 2026-11-23 a partir de lo que pediste; corrígela si no coincide.
 
 ## En curso
+- [ ] **Spec 026 · Horario de gym por semana, por mes o fijo** (pedida el 2026-12-17): los 8 pasos hechos en `feat/026-horario-gym-temporal`, con PR hacia `develop`; 14 de 14 criterios con prueba. Falta tu revisión y el CI en verde. **Al publicar, despliega primero la API** (descarta los campos que no conoce).
 - [x] **Spec 023 hecha** (PR #48 → `develop`, promovida en #57): todas las pruebas en GitHub, carga con k6, humo tras desplegar, Dependabot, `npm audit`, CodeQL, Lighthouse y axe. 13 de 13 criterios: C6 se cerró al lanzarse solo el humo tras el despliegue de `main` (run 48824869455, 7/7).
 
 ## Pendiente
 
+- [ ] **Bajo · Restos de la revisión de la spec 026** (detalle en `docs/specs/026-horario-gym-temporal/plan.md`): `configuredAt` al añadir en «Siempre» un día ya pasado oculta faltas pendientes de esa semana; límite de 100 `EXDATE` por serie; `habitualSlots` incompleto en un perfil antiguo si Google aún no cargó la semana.
+- [ ] **Medio · Series del gym al empezar la semana:** no se encontró código que desmarque `completedSets` en una semana nueva, aunque `sync/adapters/gym.ts` menciona un «reinicio semanal». Comprobar en la app si una rutina completada sigue marcada la semana siguiente (detectado en la spec 026).
 - [ ] **Probar en un móvil real lo ya publicado** (specs 016, 017, 020, 021 y 022, todas en `main`): el gesto y «Deshacer» del Kanban (021), la landing nueva y sus textos (022, 017), la prioridad y el estado de las tarjetas (016) y Aprendizaje con tu fecha de inicio del semestre (020). Menor de la 021: quitar el asa de arrastre en la vista «Lista».
 
 ### ⭐ Pedidos por el humano (2026-11-23) · van antes que el resto

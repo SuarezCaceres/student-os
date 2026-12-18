@@ -137,7 +137,34 @@ function parseUntil(rrule: string): number | null {
   return match ? Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5], +match[6]) : null;
 }
 
-/** Expansion minima de `RRULE:FREQ=WEEKLY;BYDAY=..;UNTIL=..` (suficiente para probar el recorte con UNTIL). */
+/** Hora de pared (`AAAAMMDDTHHMMSS`) de un instante en una zona, como la escribe `EXDATE;TZID=...`. */
+function wallTime(epochMs: number, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(new Date(epochMs));
+  const get = (type: string): string => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}${get('month')}${get('day')}T${get('hour')}${get('minute')}${get('second')}`;
+}
+
+/** Ocurrencias quitadas con `EXDATE;TZID=Zona:...` o `EXDATE:...Z`. */
+function isExcluded(event: FakeEvent, occurrenceMs: number): boolean {
+  return (event.recurrence ?? []).some((line) => {
+    const match = /^EXDATE(?:;TZID=([^:;]+))?:(.+)$/i.exec(line);
+    if (!match) return false;
+    const local = wallTime(occurrenceMs, match[1] ?? event.start?.timeZone ?? 'UTC');
+    const utc = `${wallTime(occurrenceMs, 'UTC')}Z`;
+    return match[2].split(',').some((value) => value === local || value === utc);
+  });
+}
+
+/** Dia de la semana en la hora local del evento: `BYDAY` se refiere a ella, no a UTC. */
+function localWeekday(occurrenceMs: number, startIso: string): number {
+  const offset = /([+-])(\d{2}):(\d{2})$/.exec(startIso);
+  const offsetMs = offset ? (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) * 60_000 : 0;
+  return new Date(occurrenceMs + offsetMs).getUTCDay();
+}
+
+/** Expansion minima de `RRULE:FREQ=WEEKLY;BYDAY=..;UNTIL=..` y `EXDATE` (recorte de series y excepciones). */
 function expandWeekly(event: FakeEvent, timeMinMs: number, timeMaxMs: number): FakeEvent[] {
   const rrule = (event.recurrence ?? []).find((line) => line.toUpperCase().startsWith('RRULE:'));
   const startIso = event.start?.dateTime;
@@ -152,13 +179,15 @@ function expandWeekly(event: FakeEvent, timeMinMs: number, timeMaxMs: number): F
     const occurrenceMs = startMs + day * 86_400_000;
     if (occurrenceMs < timeMinMs || occurrenceMs >= timeMaxMs) continue;
     if (untilMs !== null && occurrenceMs > untilMs) continue;
-    if (!byDay.includes(WEEKDAY_CODES[new Date(occurrenceMs).getUTCDay()])) continue;
+    if (!byDay.includes(WEEKDAY_CODES[localWeekday(occurrenceMs, startIso)])) continue;
+    if (isExcluded(event, occurrenceMs)) continue;
     const instanceStart = new Date(occurrenceMs).toISOString();
     out.push({
       ...event,
       id: `${event.id}_${instanceStart.replace(/[-:]/g, '').replace(/\.\d+/, '')}`,
       recurringEventId: event.id,
       recurrence: undefined,
+      originalStartTime: { dateTime: instanceStart, timeZone: event.start?.timeZone },
       start: { dateTime: instanceStart, timeZone: event.start?.timeZone },
       end: { dateTime: new Date(occurrenceMs + durationMs).toISOString(), timeZone: event.end?.timeZone },
     });

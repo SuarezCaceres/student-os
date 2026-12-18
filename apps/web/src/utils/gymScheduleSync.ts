@@ -285,6 +285,14 @@ export function applyFixedGymDaySwap(params: {
     ...profile,
     selectedDays: nextSelectedDays,
     trainingDaysCount: nextSelectedDays.length,
+    ...(profile.habitualSlots
+      ? {
+          habitualSlots: [
+            ...profile.habitualSlots.filter((s) => s.day !== fromDay && s.day !== toDay),
+            { day: toDay, startTime: params.slot.startTime, endTime: params.slot.endTime },
+          ],
+        }
+      : {}),
   };
 
   const sourceRoutine = routines.find((r) => r.dayOfWeek === fromDay);
@@ -359,6 +367,9 @@ export function applyFixedGymDayRemoval(params: {
     ...profile,
     selectedDays: remainingDays,
     trainingDaysCount: remainingDays.length,
+    ...(profile.habitualSlots
+      ? { habitualSlots: profile.habitualSlots.filter((s) => s.day !== dayToRemove) }
+      : {}),
   };
 
   const nextRoutines = routines.map((r) =>

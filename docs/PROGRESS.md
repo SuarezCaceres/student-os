@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · feat/026-horario-gym-temporal
+- **Hecho:** spec 026. Botón «Configurar horario» en Gym con vigencia «Solo esta semana», «Un mes (4 semanas)» o «Siempre», fechas escritas, días de 0 a 7 con la rutina que se repite, resumen antes de guardar y aviso del horario temporal con «Editar» y «Volver al habitual». En Google, las series habituales reciben excepciones (`EXDATE`) y las temporales terminan en la fecha límite (`UNTIL`); nada pasado se reescribe.
+- **Verificación:** shared 72; web 1070 + las nuevas (hook, pantalla y aviso, 35); API: `sync.e2e` y `google.e2e` (56). E2E 17 (4/4), y 05-gym-opcional y 16-accesibilidad (9/9), porque cambié el esquema de color y las pestañas de Gym. Lint y tipos pasan en cada commit.
+- **Pendiente:** revisión del humano, CI del PR y E2E completas en la promoción. **Desplegar la API antes que la web.**
+- **Problemas:** el plan cambió en dos puntos (lista `scheduleOverrides` y campo `habitualSlots`), anotados en `plan.md`. El Google simulado de las E2E no entendía `EXDATE`: sin enseñárselo, C9 habría pasado sin comprobar nada.
+
 ## 2026-12-17 · Claude Code · feat/024-nestjs-12
 - **Hecho:** spec 024: Node 24 en el CI, Render y el repositorio (#76); NestJS 12, TypeScript 6 y Jest 30 en la API. El log de errores 5xx ya no incluye la query de la URL (podía llevar el `code` de Google).
 - **Verificación:** 265 unitarias y 186 de integración. Suite nueva `arranque.e2e-spec.ts`: compila la API y la arranca como en Render.

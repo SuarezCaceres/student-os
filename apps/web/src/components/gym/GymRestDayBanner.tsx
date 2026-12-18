@@ -8,7 +8,8 @@ export interface GymRestDayBannerProps {
   nextTrainingDay?: DayOfWeek;
   goal?: FitnessGoal;
   onSelectDay: (day: DayOfWeek) => void;
-  onAddExtraExercise: () => void;
+  /** Ausente en un día de descanso de un horario temporal: para entrenar se cambia el horario (spec 026). */
+  onAddExtraExercise?: () => void;
 }
 
 const getGoalSubtitle = (goal?: FitnessGoal): string => {
@@ -128,14 +129,16 @@ export const GymRestDayBanner: React.FC<GymRestDayBannerProps> = ({
               <span>Ir al próximo entreno ({nextTrainingDay})</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={onAddExtraExercise}
-            className="t-btn t-btn-secondary min-h-[44px] cursor-pointer"
-          >
-            <Plus className="w-4 h-4 text-[var(--muted)]" aria-hidden="true" />
-            <span>Agregar sesión extra hoy</span>
-          </button>
+          {onAddExtraExercise && (
+            <button
+              type="button"
+              onClick={onAddExtraExercise}
+              className="t-btn t-btn-secondary min-h-[44px] cursor-pointer"
+            >
+              <Plus className="w-4 h-4 text-[var(--muted)]" aria-hidden="true" />
+              <span>Agregar sesión extra hoy</span>
+            </button>
+          )}
         </div>
 
         {nextTrainingDay && (

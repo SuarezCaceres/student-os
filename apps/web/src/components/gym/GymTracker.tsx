@@ -61,10 +61,15 @@ import { GymRestDayBanner } from './GymRestDayBanner';
 import { GymStartGateCard } from './GymStartGateCard';
 import { GymMissFlowCard } from './GymMissFlowCard';
 import { GymMissedSummaryCard } from './GymMissedSummaryCard';
+import { GymActiveScheduleBanner } from './GymActiveScheduleBanner';
+import { GymScheduleModal } from './schedule/GymScheduleModal';
+import type { useGymSchedule } from '../../hooks/useGymSchedule';
 
 export interface GymTrackerProps {
+  /** Rutinas y perfil guardados (horario habitual). Lo que rige esta semana viene en `schedule`. */
   routines: GymRoutine[];
   gymProfile?: UserGymProfile;
+  schedule?: ReturnType<typeof useGymSchedule>;
   weightHistory?: WeightHistoryEntry[];
   attendanceLogs?: GymAttendanceLog[];
   calendarBlocks?: CalendarBlock[];
@@ -149,11 +154,12 @@ const DAYS_LIST: DayOfWeek[] = [
 ];
 
 export const GymTracker: React.FC<GymTrackerProps> = ({
-  routines,
-  gymProfile,
+  routines: habitualRoutines,
+  gymProfile: habitualProfile,
+  schedule,
   weightHistory,
   attendanceLogs,
-  calendarBlocks = [],
+  calendarBlocks: savedBlocks = [],
   externalBusyByDate,
   googleEvents,
   isGoogleConnected = false,
@@ -181,6 +187,16 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   onRemoveFixedGymDay,
 }) => {
   const formId = useId();
+  // Lo que rige esta semana: igual que lo guardado, salvo que haya un horario temporal (spec 026).
+  const routines = schedule?.week.routines ?? habitualRoutines;
+  const gymProfile = schedule?.week.profile ?? habitualProfile;
+  const calendarBlocks = schedule?.visibleBlocks ?? savedBlocks;
+  const temporaryDays = DAYS_LIST.filter((day) => schedule?.week.overrideByDay[day]);
+  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  // Mientras Google procesa un cambio no se abre otro: se perderían los ids de las sesiones que se están creando.
+  const openSchedule = () => {
+    if (!isSyncingGymToGoogle) setIsScheduleOpen(true);
+  };
 
   // Purity-safe lazy state initialization for today's day, local week dates & onboarding
   const [todayDay] = useState<DayOfWeek>(() => getTodayDayOfWeek());
@@ -459,6 +475,8 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     !gymProfile?.selectedDays.includes(selectedDay) &&
     currentRoutine.exercises.length === 0;
 
+  const isTemporaryRestDay = isConfiguredRestDay && temporaryDays.includes(selectedDay);
+
   const nextTrainingDay: DayOfWeek | undefined = (() => {
     if (!gymProfile || gymProfile.selectedDays.length === 0) return undefined;
     const currentIndex = DAYS_LIST.indexOf(selectedDay);
@@ -586,14 +604,16 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
               <span>Descanso automático</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowAddForm(true)}
-              className="t-btn t-btn-primary"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Agregar ejercicio</span>
-            </button>
+            {!isTemporaryRestDay && (
+              <button
+                type="button"
+                onClick={() => setShowAddForm(true)}
+                className="t-btn t-btn-primary"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>Agregar ejercicio</span>
+              </button>
+            )}
           </>
         }
       />
@@ -616,7 +636,8 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             setPinnedMissDay(null);
             setSelectedDay(day);
           }}
-          onOpenFullScheduleEditor={() => openOnboardingAtStep(5)}
+          onOpenFullScheduleEditor={() => (schedule ? openSchedule() : openOnboardingAtStep(5))}
+          temporaryDays={temporaryDays}
           onOpenGoogleSync={onOpenGoogleSync}
           onMoveThisWeek={async (payload) => {
             await onRescheduleWorkout?.({
@@ -649,12 +670,28 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
         />
       )}
 
+      {schedule && (
+        <GymActiveScheduleBanner
+          override={schedule.activeOverride}
+          routines={habitualRoutines}
+          todayIso={todayIso}
+          isGooglePending={schedule.isGooglePending}
+          isBusy={isSyncingGymToGoogle}
+          onEdit={openSchedule}
+          onRevert={() => void schedule.revert()}
+          onRetry={() => void schedule.retry()}
+        />
+      )}
+
       {/* Profile Summary & BMI Card (or first-time setup prompt) */}
-      {gymProfile ? (
+      {habitualProfile ? (
         <GymProfileCard
-          profile={gymProfile}
+          profile={habitualProfile}
           onOpenOnboarding={() => openOnboardingAtStep(1)}
           onOpenWeightCheckIn={() => setIsWeightCheckInOpen(true)}
+          onOpenSchedule={schedule ? openSchedule : undefined}
+          isScheduleBusy={isSyncingGymToGoogle}
+          hasTemporarySchedule={Boolean(schedule?.activeOverride)}
         />
       ) : (
         <div className="t-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -721,6 +758,8 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             const dayRoutine = routines.find((r) => r.dayOfWeek === day);
             const hasExercises = Boolean(dayRoutine && dayRoutine.exercises.length > 0);
             const isScheduledDay = gymProfile ? gymProfile.selectedDays.includes(day) : hasExercises;
+            // Un día quitado del horario conserva su rutina guardada, pero ya no está programado.
+            const isMovedHere = hasExercises && effectiveLogs.some((l) => l.rescheduledToDate === dayDateIso);
             const isPendingMissTab = pendingMissedDays.some((p) => p.dayOfWeek === day);
             const isMissingFromCalendarTab = missingScheduledDays.some((m) => m.dayOfWeek === day);
 
@@ -752,7 +791,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             } else if (dayLog?.status === 'in_progress') {
               statusIcon = <Clock className="w-3.5 h-3.5 text-[var(--action)] shrink-0" aria-hidden="true" />;
               dayStatusLabel = 'sesión en curso';
-            } else if (isScheduledDay || hasExercises) {
+            } else if (isScheduledDay || isMovedHere) {
               statusIcon = (
                 <span
                   aria-hidden="true"
@@ -784,8 +823,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
                 }`}
               >
                 {statusIcon}
-                <span className="sm:hidden">{day.slice(0, 3)}</span>
-                <span className="hidden sm:inline">{day}</span>
+                <span>{day}</span>
                 {isToday && ' '}
                 {isToday && (
                   <span
@@ -930,7 +968,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             setPinnedMissDay(null);
             setSelectedDay(day);
           }}
-          onAddExtraExercise={() => setShowAddForm(true)}
+          onAddExtraExercise={isTemporaryRestDay ? undefined : () => setShowAddForm(true)}
         />
       ) : shouldShowTodayStartGate ? (
         <GymStartGateCard
@@ -1219,16 +1257,39 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
       />
 
       {/* Gym Onboarding & Profile Setup Wizard */}
+      {schedule && habitualProfile && isScheduleOpen && (
+        <GymScheduleModal
+          profile={habitualProfile}
+          routines={habitualRoutines}
+          attendanceLogs={attendanceLogs}
+          habitualSlots={schedule.habitualSlots}
+          activeOverride={schedule.activeOverride}
+          calendarBlocks={savedBlocks}
+          externalBusyByDate={externalBusyByDate}
+          googleEvents={googleEvents}
+          weekDates={weekDates}
+          todayIso={todayIso}
+          isGoogleConnected={isGoogleConnected}
+          isGoogleSyncing={isGoogleSyncing || isSyncingGymToGoogle}
+          onClose={() => setIsScheduleOpen(false)}
+          onSave={(payload) => {
+            setIsScheduleOpen(false);
+            setPinnedMissDay(null);
+            void schedule.save(payload);
+          }}
+        />
+      )}
+
       <GymOnboardingModal
         isOpen={isOnboardingOpen}
         onClose={() => {
           setIsOnboardingOpen(false);
           setOnboardingInitialStep(1);
         }}
-        initialProfile={gymProfile}
+        initialProfile={habitualProfile}
         initialStep={onboardingInitialStep}
-        hasExistingRoutines={routines.some((r) => r.exercises.length > 0)}
-        calendarBlocks={calendarBlocks}
+        hasExistingRoutines={habitualRoutines.some((r) => r.exercises.length > 0)}
+        calendarBlocks={savedBlocks}
         externalBusyByDate={externalBusyByDate}
         googleEvents={googleEvents}
         weekDates={weekDates}
