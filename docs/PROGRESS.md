@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-18 · Claude Code · docs/cierre-spec-026
+- **Hecho:** spec 026 cerrada (#78 fusionado por el humano). Los tres restos de su revisión, cada uno en su PR: faltas ocultas (#79), límite de excepciones en Google (#80) y horas habituales incompletas (#81).
+- **Verificación:** con los tres juntos, 1110 unitarias de la web y E2E 05 y 17 (10/10). Integración de la API: `google.e2e` (39).
+- **Pendiente:** fusionar #79, #80 y #81, y promover a `main` desplegando la API antes que la web. Decidir la spec del reinicio semanal de las series (ver `TASKS.md`).
+- **Problemas:** las series marcadas no se reinician cada semana y «Mover solo esta semana» cambia la rutina para siempre. En local con Node 26, el reloj simulado de Vitest no cubre `Temporal`, y cuatro pruebas de `useGymSchedule` solo pasaban el 17 de diciembre (corregido en #79; el CI usa Node 24).
+
 ## 2026-12-17 · Claude Code · feat/026-horario-gym-temporal
 - **Hecho:** spec 026. Botón «Configurar horario» en Gym con vigencia «Solo esta semana», «Un mes (4 semanas)» o «Siempre», fechas escritas, días de 0 a 7 con la rutina que se repite, resumen antes de guardar y aviso del horario temporal con «Editar» y «Volver al habitual». En Google, las series habituales reciben excepciones (`EXDATE`) y las temporales terminan en la fecha límite (`UNTIL`); nada pasado se reescribe.
 - **Verificación:** shared 72; web 1070 + las nuevas (hook, pantalla y aviso, 35); API: `sync.e2e` y `google.e2e` (56). E2E 17 (4/4), y 05-gym-opcional y 16-accesibilidad (9/9), porque cambié el esquema de color y las pestañas de Gym. Lint y tipos pasan en cada commit.
