@@ -6,7 +6,7 @@ import type { AppState, DayOfWeek, GymRoutine, GymScheduleOverride, UserGymProfi
 import type { GoogleCalendarEvent } from '../services/googleCalendar';
 import { emptyAppState } from '../data/emptyState';
 import { publishHabitualSchedule, syncOverridesToGoogle } from '../services/gymScheduleGoogle';
-import { getCurrentWeekDateMap } from '../utils/gymAttendance';
+import { findPendingMissedDays, getCurrentWeekDateMap } from '../utils/gymAttendance';
 import { useGymSchedule } from './useGymSchedule';
 
 vi.mock('../services/gymScheduleGoogle', () => ({ syncOverridesToGoogle: vi.fn(), publishHabitualSchedule: vi.fn() }));
@@ -17,6 +17,8 @@ const WEEK = getCurrentWeekDateMap(new Date(2026, 11, 17));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 17, 8) }); // jueves
+  // El reloj falso no simula `Temporal`, que Node 26 ya trae y `getLocalIsoDate` prefiere.
+  vi.stubGlobal('Temporal', undefined);
   syncOverrides.mockReset().mockImplementation(async (_token, overrides) => ({
     status: 'ok',
     failedDays: [],
@@ -27,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const routine = (day: DayOfWeek): GymRoutine => ({
@@ -150,6 +153,25 @@ describe('guardar el horario habitual', () => {
     expect(saturday).toMatchObject({ name: 'Rutina Viernes', exercises: [{ weightKg: 50, completedSets: [false, false] }] });
     expect(gymRoutines.find((r) => r.dayOfWeek === 'Viernes')).toEqual(routine('Viernes'));
     expect(calendarBlocks.map((b) => [b.day, b.startTime])).toEqual([['Lunes', '09:00'], ['Sábado', '09:00']]);
+  });
+
+  it('añadir un dia que ya paso esta semana no es falta ni oculta las anteriores', async () => {
+    const { result } = setup();
+    const pending = () => {
+      const { gymProfile, gymRoutines } = result.current.state;
+      const unchecked = gymRoutines.map((r) => ({ ...r, exercises: r.exercises.map((ex) => ({ ...ex, completedSets: [false, false] })) }));
+      return findPendingMissedDays(gymProfile, unchecked, [], WEEK, '2026-12-17').map((d) => d.dayOfWeek);
+    };
+    expect(pending()).toEqual(['Lunes']);
+    await act(() => result.current.schedule.save({ scope: 'always', days: [slot('Lunes'), slot('Martes', 'Lunes')] }));
+    expect(result.current.state.gymProfile).toMatchObject({ configuredAt: '2026-01-01', dayStartDates: { Martes: '2026-12-17' } });
+    expect(pending()).toEqual(['Lunes']);
+  });
+
+  it('un dia que el temporal ya entrenaba sigue contando al añadirlo al habitual', async () => {
+    const { result } = setup({ profile: { ...PROFILE, scheduleOverrides: [{ ...ACTIVE, days: [slot('Martes', 'Lunes')] }] } });
+    await act(() => result.current.schedule.save({ scope: 'always', days: [slot('Lunes'), slot('Martes', 'Lunes')] }));
+    expect(result.current.state.gymProfile?.dayStartDates).toBeUndefined();
   });
 
   it('C10 · publica en Google desde hoy, no desde el lunes', async () => {

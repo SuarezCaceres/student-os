@@ -127,6 +127,12 @@ export function getLocalIsoDateFromTimestamp(value?: string): string | undefined
   return getLocalIsoDate(parsed);
 }
 
+/** ¿La sesión habitual de `day` cuenta en `dateIso`? No, si el día se añadió cuando el de esa semana ya había pasado. */
+export function habitualDayCounts(profile: UserGymProfile, day: DayOfWeek, dateIso: string): boolean {
+  const since = profile.dayStartDates?.[day];
+  return profile.selectedDays.includes(day) && (!since || dateIso >= since);
+}
+
 /**
  * Returns today's DayOfWeek in Spanish using the user's local clock.
  */
@@ -285,7 +291,7 @@ export function findPendingMissedDays(
     if (configuredDate && dayDate < configuredDate) continue;
 
     const isScheduledOrRescheduled =
-      gymProfile.selectedDays.includes(day) ||
+      habitualDayCounts(gymProfile, day, dayDate) ||
       logs.some((l) => l.rescheduledToDate === dayDate);
     if (!isScheduledOrRescheduled) continue;
 

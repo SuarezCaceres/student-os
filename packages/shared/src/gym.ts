@@ -141,6 +141,8 @@ export const UserGymProfileSchema = z.object({
   reminderMinutesBefore: z.array(z.number()).optional(),
   defaultSessionMinutes: GymSessionDurationMinutesSchema.optional(),
   configuredAt: z.string(),
+  /** Desde qué fecha cuenta un día añadido cuando el de esa semana ya había pasado: antes no es una falta. */
+  dayStartDates: z.partialRecord(DayOfWeekSchema, z.string()).optional(),
   /** Horas del horario habitual (spec 026). Ausente en perfiles anteriores. */
   habitualSlots: z.array(GymScheduleSlotSchema).optional(),
   /** Horarios temporales sin solaparse (spec 026). Los ya terminados se conservan unos días para no reescribir el pasado. */

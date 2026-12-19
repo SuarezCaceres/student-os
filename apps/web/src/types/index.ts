@@ -232,6 +232,8 @@ export interface UserGymProfile {
   reminderMinutesBefore?: number[];
   defaultSessionMinutes?: GymSessionDurationMinutes;
   configuredAt: string;
+  /** Desde qué fecha cuenta un día añadido cuando el de esa semana ya había pasado. */
+  dayStartDates?: Partial<Record<DayOfWeek, string>>;
   /** Horas del horario habitual (spec 026). */
   habitualSlots?: GymScheduleSlot[];
   /** Horarios temporales (spec 026), sin solaparse. */

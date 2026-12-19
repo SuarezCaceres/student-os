@@ -16,6 +16,7 @@ const perfilAntiguo = {
 
 const perfilConTemporal: UserGymProfile = {
   ...perfilAntiguo,
+  dayStartDates: { Lunes: '2026-12-17' },
   habitualSlots: [{ day: 'Lunes', startTime: '18:00', endTime: '20:00' }],
   scheduleOverrides: [
     {

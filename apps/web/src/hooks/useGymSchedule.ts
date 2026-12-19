@@ -320,13 +320,18 @@ export function useGymSchedule({
           gymRoutines
         );
         // Un día nuevo que ya pasó esta semana no debe aparecer como falta.
-        const addsPastDay = selectedDays.some((day) => !gymProfile.selectedDays.includes(day) && weekDates[day] < start);
+        const shownDays = week.profile?.selectedDays ?? [];
+        const addedPastDays = selectedDays.filter(
+          (day) => !gymProfile.selectedDays.includes(day) && !shownDays.includes(day) && weekDates[day] < start
+        );
         const changes: Partial<UserGymProfile> = {
           selectedDays,
           trainingDaysCount: selectedDays.length,
           habitualSlots: slots,
           ...(payload.defaultSessionMinutes ? { defaultSessionMinutes: payload.defaultSessionMinutes } : {}),
-          ...(addsPastDay ? { configuredAt: new Date().toISOString() } : {}),
+          ...(addedPastDays.length > 0
+            ? { dayStartDates: { ...gymProfile.dayStartDates, ...Object.fromEntries(addedPastDays.map((day) => [day, start])) } }
+            : {}),
         };
         setState((prev) =>
           prev.gymProfile
@@ -392,6 +397,7 @@ export function useGymSchedule({
       pushOverrides,
       setBanner,
       setState,
+      week,
       weekDates,
     ]
   );
