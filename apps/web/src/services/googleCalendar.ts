@@ -1244,9 +1244,12 @@ export async function deleteStudentOsGymEventsFromMonday(
 
 // --- Excepciones en series de gym (spec 026) ------------------------------------------------------
 
-/** Fechas por línea `EXDATE` y líneas como máximo: la API acepta 500 caracteres por línea y 5 líneas por evento. */
+/**
+ * Fechas por línea `EXDATE` y líneas como máximo. La API acepta 500 caracteres por línea y 25 líneas por evento
+ * (`MAX_RECURRENCE_LINES` en `google.schemas.ts`), una de ellas la regla. Son 600 fechas: más de once años seguidos.
+ */
 const EXDATES_PER_LINE = 25;
-const MAX_EXDATE_LINES = 4;
+const MAX_EXDATE_LINES = 24;
 
 export interface GymGoogleSession {
   id: string;

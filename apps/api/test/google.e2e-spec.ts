@@ -306,6 +306,27 @@ describe('Google Calendar persistente (e2e HTTP)', () => {
       expect(forwarded?.body).toMatchObject({ summary: 'Con campos extra' });
     });
 
+    it('acepta una regla con 24 lineas de excepciones y rechaza una mas (spec 026)', async () => {
+      const dates = (line: number) =>
+        Array.from({ length: 25 }, (_, i) => `${2026 + line}12${String(i + 1).padStart(2, '0')}T180000`).join(',');
+      const exceptions = Array.from({ length: 24 }, (_, line) => `EXDATE;TZID=America/Argentina/Buenos_Aires:${dates(line)}`);
+      const send = (recurrence: string[]) =>
+        http()
+          .post('/google/calendar/events')
+          .set(asA())
+          .send({
+            summary: 'Gym: Pecho',
+            start: { dateTime: '2026-11-16T18:00:00-05:00' },
+            end: { dateTime: '2026-11-16T19:00:00-05:00' },
+            recurrence,
+          });
+      const rule = 'RRULE:FREQ=WEEKLY;BYDAY=MO';
+      await send([rule, ...exceptions]).expect(200);
+      const forwarded = fake.calls.filter((c) => c.method === 'POST' && c.path === '/calendar/v3/calendars/primary/events').at(-1);
+      expect(forwarded?.body).toMatchObject({ recurrence: [rule, ...exceptions] });
+      await send([rule, ...exceptions, exceptions[0]]).expect(400);
+    });
+
     it('entrada invalida -> 400 con lineas claras y sin eco del valor', async () => {
       const q = await http().get('/google/calendar/events').query({ timeMin: 'ayer', maxResults: '99999' }).set(asA()).expect(400);
       expect(JSON.stringify(q.body.message)).toMatch(/timeMin/);
