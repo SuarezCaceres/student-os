@@ -378,6 +378,34 @@ export function readHabitualSlots(
   });
 }
 
+/** Días de entreno habituales sin hora guardada: pasa en perfiles antiguos si Google aún no había cargado la semana. */
+export const daysWithoutHabitualSlot = (profile: UserGymProfile): DayOfWeek[] =>
+  profile.selectedDays.filter((day) => !profile.habitualSlots?.some((s) => s.day === day));
+
+/** Añade a las horas habituales las que falten, leídas de las series de Google. Las ya guardadas no cambian. */
+export function completeHabitualSlots(
+  profile: UserGymProfile,
+  weekDates: Record<DayOfWeek, string>,
+  googleEvents: GoogleCalendarEvent[],
+): GymScheduleSlot[] {
+  const temporary = temporaryEventIds(profile);
+  const found = daysWithoutHabitualSlot(profile).flatMap((day) => {
+    // Solo series: un evento suelto puede ser una sesión reprogramada.
+    const event = googleEvents.find(
+      (ev) =>
+        ev.dateIso === weekDates[day] &&
+        !ev.isAllDay &&
+        ev.recurringEventId &&
+        isStudentOsGymGoogleEvent(ev) &&
+        !temporary.has(ev.recurringEventId),
+    );
+    return event ? [{ day, startTime: event.startTime, endTime: event.endTime }] : [];
+  });
+  return [...(profile.habitualSlots ?? []), ...found].sort(
+    (a, b) => ORDERED_DAYS.indexOf(a.day) - ORDERED_DAYS.indexOf(b.day),
+  );
+}
+
 /** Título de una sesión de gym en el calendario. */
 export function gymEventTitle(routineName: string): string {
   const name = routineName.trim();

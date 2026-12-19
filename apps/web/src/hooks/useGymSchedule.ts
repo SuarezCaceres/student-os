@@ -20,8 +20,10 @@ import { GOOGLE_REAUTH_MESSAGES } from '../services/googleReauthMessages';
 import { buildGymCalendarBlockPayload } from '../utils/calendarSlotFinder';
 import { getLocalIsoDate } from '../utils/gymAttendance';
 import {
+  completeHabitualSlots,
   copyRoutineToDay,
   currentOverride,
+  daysWithoutHabitualSlot,
   endOverridesBefore,
   formatLongSpanishDate,
   getScheduleStart,
@@ -150,6 +152,22 @@ export function useGymSchedule({
           setBanner({ tone: 'warn', text: GOOGLE_REAUTH_MESSAGES.gymScheduleNotSaved, showSyncButton: true });
           return;
         }
+        // Las horas habituales que falten se leen antes de quitar esas sesiones de Google: después ya no se verían.
+        if (daysWithoutHabitualSlot(profile).length > 0) {
+          await refreshCalendar(token);
+          const events = googleEventsRef.current;
+          setState((prev) =>
+            prev.gymProfile
+              ? {
+                  ...prev,
+                  gymProfile: {
+                    ...prev.gymProfile,
+                    habitualSlots: completeHabitualSlots(prev.gymProfile, weekDates, events),
+                  },
+                }
+              : prev
+          );
+        }
         const result = await syncOverridesToGoogle(token, overrides, eventDetails(profile, gymRoutines), getLocalIsoDate());
         storeGoogleResult(result.overrides);
         await refreshCalendar(token);
@@ -163,7 +181,18 @@ export function useGymSchedule({
         setIsSyncing(false);
       }
     },
-    [getGoogleToken, gymRoutines, hasGoogleLink, refreshCalendar, setBanner, setIsSyncing, storeGoogleResult]
+    [
+      getGoogleToken,
+      googleEventsRef,
+      gymRoutines,
+      hasGoogleLink,
+      refreshCalendar,
+      setBanner,
+      setIsSyncing,
+      setState,
+      storeGoogleResult,
+      weekDates,
+    ]
   );
 
   /** Publica un horario habitual ya guardado en el perfil. Lo usan esta pantalla y el asistente de gym. */

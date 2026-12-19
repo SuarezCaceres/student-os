@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppState, DayOfWeek, GymRoutine, GymScheduleOverride, UserGymProfile } from '../types';
+import type { GoogleCalendarEvent } from '../services/googleCalendar';
 import { emptyAppState } from '../data/emptyState';
 import { publishHabitualSchedule, syncOverridesToGoogle } from '../services/gymScheduleGoogle';
 import { getCurrentWeekDateMap } from '../utils/gymAttendance';
@@ -40,7 +41,7 @@ const PROFILE: UserGymProfile = {
 const slot = (day: DayOfWeek, sourceDay: DayOfWeek = day) => ({ day, startTime: '09:00', endTime: '10:00', sourceDay });
 const ACTIVE: GymScheduleOverride = { id: 'activo', scope: 'month', startDate: '2026-12-10', endDate: '2027-01-06', days: [slot('Lunes')] };
 
-function setup({ profile = PROFILE, linked = false, token = 'tok' as string | null } = {}) {
+function setup({ profile = PROFILE, linked = false, token = 'tok' as string | null, inGoogle = () => [] as GoogleCalendarEvent[] } = {}) {
   const banners: Array<{ tone: string; text: string } | null> = [];
   const { result } = renderHook(() => {
     const [state, setState] = useState<AppState>({
@@ -49,10 +50,11 @@ function setup({ profile = PROFILE, linked = false, token = 'tok' as string | nu
       gymRoutines: [routine('Lunes'), routine('Viernes')],
       dismissedGymScheduleAlerts: ['2026-12-14', '2026-12-18'],
     });
+    const googleEventsRef = useRef<GoogleCalendarEvent[]>([]);
     const schedule = useGymSchedule({
       state, setState, weekDates: WEEK, googleEvents: [],
-      calendarBlocksRef: useRef(state.calendarBlocks), googleEventsRef: useRef([]),
-      hasGoogleLink: () => linked, getGoogleToken: async () => token, refreshCalendar: async () => undefined,
+      calendarBlocksRef: useRef(state.calendarBlocks), googleEventsRef,
+      hasGoogleLink: () => linked, getGoogleToken: async () => token, refreshCalendar: async () => { googleEventsRef.current = inGoogle(); },
       setBanner: (banner) => banners.push(banner), setIsSyncing: () => undefined, onScheduleChanged: () => undefined,
     });
     return { state, schedule };
@@ -107,6 +109,34 @@ describe('guardar un horario temporal', () => {
     expect(result.current.schedule.isGooglePending).toBe(true);
     expect(banners.at(-1)?.tone).toBe('warn');
     expect(syncOverrides).not.toHaveBeenCalled();
+  });
+});
+
+describe('perfil antiguo con la semana de Google sin cargar', () => {
+  const OLD: UserGymProfile = { ...PROFILE, habitualSlots: undefined };
+  const inSeries = (day: DayOfWeek, startTime: string, patch: Partial<GoogleCalendarEvent> = {}) =>
+    ({ id: `${day}-1`, recurringEventId: `serie-${day}`, dateIso: WEEK[day], startTime, endTime: '21:00', title: 'Gym: Rutina', studentOsCategory: 'gym', ...patch }) as GoogleCalendarEvent;
+  const HABITUAL = [{ day: 'Lunes', startTime: '20:00', endTime: '21:00' }, { day: 'Viernes', startTime: '19:00', endTime: '21:00' }];
+
+  it('guarda todas las horas habituales, leidas antes de quitar las sesiones de Google', async () => {
+    let published = false;
+    syncOverrides.mockImplementationOnce(async (_t, overrides) => {
+      published = true;
+      return { status: 'ok', failedDays: [], overrides };
+    });
+    // Al publicar el temporal, la sesión habitual del viernes desaparece de Google.
+    const inGoogle = () => [inSeries('Lunes', '20:00'), ...(published ? [] : [inSeries('Viernes', '19:00')])];
+    const { result } = setup({ profile: OLD, linked: true, inGoogle });
+    await act(() => result.current.schedule.save({ scope: 'week', endDate: '2026-12-20', days: [slot('Sábado', 'Lunes')] }));
+    expect(result.current.state.gymProfile?.habitualSlots).toEqual(HABITUAL);
+  });
+
+  it('si Google no respondia al guardar, las completa al reintentar sin tomar las del temporal', async () => {
+    const pending = { ...ACTIVE, days: [slot('Viernes')], google: { synced: false, events: [{ day: 'Viernes' as const, eventId: 'temp' }], exceptions: [] } };
+    const inGoogle = () => [inSeries('Viernes', '09:00', { recurringEventId: 'temp' }), inSeries('Viernes', '10:00', { recurringEventId: undefined }), inSeries('Viernes', '19:00')];
+    const { result } = setup({ profile: { ...OLD, habitualSlots: [HABITUAL[0] as never], scheduleOverrides: [pending] }, linked: true, inGoogle });
+    await act(() => result.current.schedule.retry());
+    expect(result.current.state.gymProfile?.habitualSlots).toEqual(HABITUAL);
   });
 });
 
