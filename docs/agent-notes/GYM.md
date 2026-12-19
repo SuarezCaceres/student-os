@@ -42,7 +42,7 @@ Mitigaciones implementadas (en `apply`, cuando llega una version remota de una r
 
 1. **`history` (levantamientos) nunca se pierde**: las entradas del historial de un ejercicio que solo existen localmente se unen a las remotas (clave `fecha|kg|reps`, sin duplicados, orden estable por fecha).
 2. **El PR no se pierde**: si el dispositivo local aporto entradas de historial nuevas, `personalRecordKg = max(PR remoto, PR local, pesos de esas entradas)`. Si no aporto nada nuevo, el PR remoto manda tal cual (asi un PR corregido a la baja a proposito se respeta).
-3. **Lo demas NO se fusiona a proposito**: `completedSets` se resuelve por ultima edicion; una fusion tipo OR resucitaria series marcadas despues del reinicio semanal de series. Un ejercicio borrado en el otro dispositivo desaparece (la estructura manda el servidor).
+3. **Lo demas NO se fusiona a proposito**: `completedSets` se resuelve por ultima edicion; una fusion tipo OR resucitaria series desmarcadas en el otro dispositivo. (El «reinicio semanal» que citaba esta nota no existe: ver `docs/TASKS.md`, 2026-12-18.) Un ejercicio borrado en el otro dispositivo desaparece (la estructura manda el servidor).
 4. **Limite de 64 KB por registro** (`MAX_RECORD_DATA_BYTES` del servidor): si una rutina serializada supera ~60 KB, `select` recorta las entradas de historial **mas antiguas** del/los ejercicios con mas historial hasta que quepa. El PR es un campo aparte y no se toca; localmente no se pierde nada y `apply` vuelve a unir el historial. Las rutinas reales pesan ~1-3 KB (probado: < 16 KB incluso con rutinas generadas de 6 dias); esto es solo una red de seguridad contra el 413.
 
 ### Limitacion conocida (necesita al motor, que no es mio)
