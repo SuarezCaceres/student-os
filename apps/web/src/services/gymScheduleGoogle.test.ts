@@ -282,12 +282,17 @@ describe('cambiar el horario habitual (C10, C11)', () => {
 });
 
 describe('líneas EXDATE', () => {
-  it('reparte las fechas en líneas que la API acepta (500 caracteres, 5 líneas con la regla)', () => {
-    const keys = Array.from({ length: 130 }, (_, i) => `${addIsoDays('2026-01-01', i).replaceAll('-', '')}T180000`);
+  it('reparte las fechas en líneas que la API acepta (500 caracteres, 25 líneas con la regla)', () => {
+    const keys = Array.from({ length: 630 }, (_, i) => `${addIsoDays('2026-01-01', i).replaceAll('-', '')}T180000`);
     const lines = buildExceptionLines(keys, 'America/Argentina/Buenos_Aires');
-    expect(lines).toHaveLength(4);
+    expect(lines).toHaveLength(24);
     expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(500);
     expect(lines.at(-1)).toContain(keys.at(-1));
+  });
+
+  it('cinco años de sesiones quitadas no se recortan', () => {
+    const keys = Array.from({ length: 260 }, (_, i) => `${addIsoDays('2026-01-05', i * 7).replaceAll('-', '')}T180000`);
+    expect(buildExceptionLines(keys, 'UTC').flatMap((l) => l.split(':')[1].split(','))).toEqual(keys);
   });
 
   it('conserva las excepciones que la persona ya tenía', async () => {
