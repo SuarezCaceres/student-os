@@ -7,6 +7,7 @@ import type {
   GymSessionDurationMinutes,
   UserGymProfile,
 } from '../types';
+import { habitualDayCounts } from './gymAttendance';
 import { isStudentOsGymGoogleEvent } from './gymScheduleFilter';
 import { ORDERED_DAYS } from './routineGenerator';
 
@@ -151,7 +152,7 @@ export function findMissingScheduledGymDays(
   for (const day of ORDERED_DAYS) {
     if (!gymProfile.selectedDays.includes(day)) continue;
     const dateIso = weekDates[day];
-    if (!dateIso) continue;
+    if (!dateIso || !habitualDayCounts(gymProfile, day, dateIso)) continue;
     if (dismissedSet.has(dateIso)) continue;
     if (configuredDate && dateIso < configuredDate && !deletedSet.has(dateIso)) {
       continue;
@@ -271,12 +272,14 @@ export function applyFixedGymDaySwap(params: {
     endTime: string;
     durationMinutes?: GymSessionDurationMinutes;
   };
+  /** Desde cuándo cuenta `toDay`, si el de esta semana ya pasó. */
+  countsFrom?: string;
 }): {
   nextProfile: UserGymProfile;
   nextRoutines: GymRoutine[];
   movedRoutineName: string;
 } {
-  const { profile, routines, fromDay, toDay } = params;
+  const { profile, routines, fromDay, toDay, countsFrom } = params;
   const nextSelectedDays = ORDERED_DAYS.filter(
     (day) => day === toDay || (day !== fromDay && profile.selectedDays.includes(day))
   );
@@ -285,6 +288,7 @@ export function applyFixedGymDaySwap(params: {
     ...profile,
     selectedDays: nextSelectedDays,
     trainingDaysCount: nextSelectedDays.length,
+    ...(countsFrom ? { dayStartDates: { ...profile.dayStartDates, [toDay]: countsFrom } } : {}),
     ...(profile.habitualSlots
       ? {
           habitualSlots: [

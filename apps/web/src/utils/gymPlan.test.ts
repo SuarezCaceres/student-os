@@ -21,7 +21,7 @@ import {
   toggleBorrowedSet,
   validateEndDate,
 } from './gymPlan';
-import { findMissingScheduledGymDays } from './gymScheduleSync';
+import { applyFixedGymDaySwap, findMissingScheduledGymDays } from './gymScheduleSync';
 
 const TODAY = '2026-12-17'; // jueves
 const WEEK = getCurrentWeekDateMap(new Date(2026, 11, 17));
@@ -143,6 +143,24 @@ describe('faltas y avisos con un horario temporal (C6)', () => {
   it('con el habitual, el viernes sin entrenar cuenta', () => {
     expect(pendingDays()).toEqual(['Lunes', 'Miércoles', 'Viernes']);
     expect(missingDays()).toEqual(['Lunes', 'Miércoles', 'Viernes']);
+  });
+
+  it('un dia fijo movido a otro ya pasado no es falta, y las faltas anteriores siguen', () => {
+    const swap = applyFixedGymDaySwap({
+      profile: profile(), routines: unchecked, fromDay: 'Viernes', toDay: 'Martes',
+      slot: { startTime: '09:00', endTime: '10:00' }, countsFrom: TODAY,
+    });
+    const pending = (dates: typeof WEEK, today: string) =>
+      findPendingMissedDays(swap.nextProfile, swap.nextRoutines, [], dates, today).map((d) => d.dayOfWeek);
+    expect(pending(WEEK, sunday)).toEqual(['Lunes', 'Miércoles']);
+    expect(
+      findMissingScheduledGymDays({
+        gymProfile: swap.nextProfile, routines: swap.nextRoutines, isGoogleConnected: true, hasGoogleWeekReady: true,
+        weekDates: WEEK, todayIso: TODAY,
+      }).map((d) => d.dayOfWeek)
+    ).toEqual(['Lunes', 'Miércoles']);
+    // La semana siguiente el martes ya cuenta.
+    expect(pending(getCurrentWeekDateMap(new Date(2026, 11, 22)), '2026-12-27')).toEqual(['Lunes', 'Martes', 'Miércoles']);
   });
 
   it('un dia quitado no cuenta como falta ni avisa; el añadido si', () => {

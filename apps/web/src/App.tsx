@@ -1622,20 +1622,16 @@ export const App: React.FC = () => {
       const currentProfile = state.gymProfile;
       if (!currentProfile) return;
 
-      const { nextProfile: rawProfile, nextRoutines, movedRoutineName } = applyFixedGymDaySwap({
+      const today = getLocalIsoDate();
+      const toDate = weekDates[payload.toDay];
+      const { nextProfile, nextRoutines, movedRoutineName } = applyFixedGymDaySwap({
         profile: currentProfile,
         routines: state.gymRoutines,
         fromDay: payload.fromDay,
         toDay: payload.toDay,
         slot: payload.slot,
+        ...(toDate < today ? { countsFrom: today } : {}),
       });
-
-      const today = getLocalIsoDate();
-      const toDate = weekDates[payload.toDay];
-      const nextProfile: UserGymProfile =
-        toDate < today
-          ? { ...rawProfile, configuredAt: new Date().toISOString() }
-          : rawProfile;
 
       const gymLocation = getGymDisplayName(nextProfile.gymType, nextProfile.customGymName);
       const reminderMinutes = nextProfile.reminderMinutesBefore ?? [30];
