@@ -9,10 +9,14 @@
 
 ## Pendiente
 
+- [ ] **Alto · Producción sin base de datos (humano).** `/health/ready` da 503 desde entre el 16 y el 19 de diciembre (runs 50501985600 y 51113783432): la dirección del proyecto de Supabase ya no existe en el DNS. Lo más probable es que esté pausado, sin confirmar. Hay que reanudarlo en el panel; si está pausado, el plazo es de 90 días. Después, hacer una copia de la base.
+- [ ] **Alto · El ping cada 3 días puede no evitar la pausa de Supabase.** El último ping correcto fue el 16 de diciembre y el 19 la base ya no respondía; Supabase recomienda unas pocas peticiones al día. Propuesta: ping diario. Solo el plan Pro elimina la pausa.
+- [ ] **Alto · La auditoría del CI falla en todos los PR** por `mysql2` 3.24.4 (GHSA-f763-mv98-7rv9, publicado el 2026-12-21), que llega con Prisma; la app usa Postgres. Corregido desde la 3.25.0. Propuesta: `overrides` en el `package.json` raíz, como `effect`. **Espera el visto bueno del humano** (cambio de dependencias).
+- [ ] **Medio · La E2E 17c fallaba los domingos** (run 50621577090): corregida en el PR #90, falta fusionarlo antes de promover en domingo.
+- [ ] **Medio · PR de Dependabot revisados el 2026-12-22 (fusiona el humano).** Fusionar #84, #85, #86, #89 y, tras su rebase, #87. Cerrar #88: `@types/node` 26 no corresponde a Node 24. Combinación #85, #86, #87 y #89 probada en local: unitarias, integración de la API y 53 E2E. Mirar la primera nocturna después. Opcional: `ignore` de los saltos mayores de `@types/node` en `.github/dependabot.yml`.
 - [ ] **Alto · Publicar la spec 026 y sus arreglos: primero la API y después la web.** La API anterior descarta los campos nuevos del horario.
-- [ ] **Bajo · Restos de la revisión de la spec 026**, resueltos en tres PR hacia `develop` que faltan por fusionar: faltas ocultas al añadir un día ya pasado (#79), límite de 100 `EXDATE` por serie (#80) y `habitualSlots` incompleto en un perfil antiguo (#81).
-- [ ] **Alto · Las series del gym no se reinician cada semana.** Comprobado en la app el 2026-12-18: se marcan las series un viernes y, con el reloj siete días después, la rutina sale «2/2 series · 100%». Además, esa rutina completa hace que el día no cuente como falta. No hay código de reinicio, aunque `sync/adapters/gym.ts` y `docs/agent-notes/GYM.md` lo dan por hecho. Necesita spec. Propuesta: guardar las series marcadas por fecha, como ya hacen los horarios temporales (`completedByDate`), en vez de borrarlas cada lunes, que chocaría con «última edición gana» entre dispositivos.
-- [ ] **Medio · «Mover solo esta semana» cambia la rutina para siempre.** `applyRoutineReschedule` deja el día original sin ejercicios («Sesión reprogramada al…») y pasa la rutina al otro día; nada lo deshace la semana siguiente. Comprobado en la función el 2026-12-18, no en la app. Conviene resolverlo en la misma spec que el reinicio semanal.
+- [x] **Bajo · Restos de la revisión de la spec 026.** Hecho: #79, #80 y #81 fusionados en `develop`.
+- [ ] **Alto · Spec 027 (borrador): las series del gym no se reinician cada semana y «Mover solo esta semana» cambia la rutina para siempre.** Además, «Mover» puede sobrescribir los ejercicios que guardaba el día de destino, con sus pesos y récords. **Espera las respuestas del humano** (preguntas A a G de `docs/specs/027-gym-semana-por-fecha/spec.md`).
 - [ ] **Probar en un móvil real lo ya publicado** (specs 016, 017, 020, 021 y 022, todas en `main`): el gesto y «Deshacer» del Kanban (021), la landing nueva y sus textos (022, 017), la prioridad y el estado de las tarjetas (016) y Aprendizaje con tu fecha de inicio del semestre (020). Menor de la 021: quitar el asa de arrastre en la vista «Lista».
 
 ### ⭐ Pedidos por el humano (2026-11-23) · van antes que el resto
@@ -56,7 +60,7 @@ El `AGENTS.md` prohíbe que el agente haga merge a `main`: estos pasos son de la
 - [x] Borrar las ramas remotas ya fusionadas (`chore/adopt-agent-harness`, `feat/agent-1-university-kanban`, `feat/agent-2-gym-calendar-dashboard`, `feat/student-os-core-hub`, `feat/ui-taste-foundation`, `integration/backend`, y ahora también `chore/puertos-pruebas-configurables`, `docs/prioriza-pendientes`, `docs/spec-007-produccion`, `docs/spec-008-verificacion-google`) y las obsoletas (`feat/011-gym-opcional`, `feat/overview-summary`) **solo con confirmación del humano**. Hacer `git pull` en los worktrees locales desfasados (`student-os-008`, `student-os-011` y el directorio principal). **Hecho: en el remoto solo quedan `main`, `develop` y las de Dependabot.**
 - [x] Limpiar lo que dejaron los agentes: un Postgres de pruebas huérfano (procesos 33604 y 36648, puerto 55395; ya no aparecen ocupando puertos) y la carpeta `C:\Users\Sergio Suarez\Projects\student-os-int-009`. **Hecho: la carpeta y los worktrees ya no existen.**
 - [x] **Decisiones tomadas el 2026-11-25:** 012: un día sin registro **cuenta como 0** en el promedio (se mantiene), se **añade una vista de historial** (hecha en el PR #17, apilado sobre la 009) y sin red **no se siembra** la lista base. 007: `student-os-prod` **empieza vacía**, **dominio propio**, ping con **GitHub Actions**, el humano tiene **dos o más cuentas de Google**, y se aprueban los criterios C6–C8 (PR #18).
-- [ ] Decisiones del humano que siguen abiertas: **dominio propio concreto** y su DNS, **región** de Supabase y Render, **aprobar la spec 007** para pasar a su plan; las Q1–Q10 de la spec 008 (varias dependen del dominio y de los datos legales); y confirmar que sembrar los quehaceres cuente como «cambios sin subir» al cerrar sesión (aserciones 6b y 6d de la E2E `06-cerrar-sesion`).
+- [ ] Decisiones del humano que siguen abiertas: comprar `studentoshub.io` y configurar su DNS; Q2 (responsable, país, correo) y Q3 (correos de la consola) de la spec 008; Q10 aplazada; y confirmar que sembrar los quehaceres cuente como «cambios sin subir» al cerrar sesión (aserciones 6b y 6d de la E2E `06-cerrar-sesion`).
 
 #### A1 · ⭐ IMPORTANTE · Login con Google para cualquier usuario y Calendar vinculado automáticamente (funcionalidad 009)
 Objetivo del humano: que **cualquier persona** entre con su cuenta de Google y que su Google Calendar quede **ya vinculado, sin pulsar ningún botón «Conectar»**.
@@ -82,7 +86,7 @@ Objetivo del humano: que **cualquier persona** entre con su cuenta de Google y q
 Objetivo del humano: que cada usuario tenga su espacio y se guarden **por usuario** sus tareas pendientes y demás datos.
 - **Ya existe en el código:** cada registro se guarda con `(userId, collection, id)`, el `userId` sale del JWT (nunca del body), hay RLS en Supabase y pruebas de aislamiento entre dos usuarios (`apps/api/test/*.e2e-spec.ts`). **Pero solo está probado en local con servicios simulados: en producción todavía no guarda nada por usuario** (la API no está desplegada).
 - **Falta:**
-  - [ ] Desplegarlo y comprobar con **dos cuentas reales distintas** que cada una ve solo lo suyo (depende de A3).
+  - [ ] Comprobar con **dos cuentas reales distintas** que cada una ve solo lo suyo (007 C6 y 010 C1). Ya está desplegado.
   - [x] Los 4 componentes que usan `localStorage` directo (`AuthModal`, `BackupModal`, `DailyHabitsCard`, `GymTracker`) no sincronizan en modo nube: hábitos y gym podrían quedarse en el navegador y no «seguir» al usuario a otro dispositivo (ver M2). **Hecho en la 009 (ver M2).**
   - [x] **Riesgo a analizar:** si el usuario A cierra sesión y el B entra en el mismo navegador, el importador del primer inicio podría ofrecer subir los datos locales de A a la cuenta de B. Decidir qué pasa con el estado local al cambiar de cuenta. **Resuelto en la 009: lo de la cuenta A se descarta del navegador (E2E 03).**
   - [x] Definir qué ve un usuario nuevo (estado vacío o datos de ejemplo) y los límites por cuenta (hoy 5000 registros y 64 KB por registro). **Resuelto en la 010: cuenta vacía con guía y aviso al llegar al límite.**
@@ -92,7 +96,7 @@ Objetivo del humano: que cada usuario tenga su espacio y se guarden **por usuari
 Prerrequisito de A1 y A2. Acciones del humano, necesitan credenciales.
 - [ ] Migrar la base a `student-os-prod` y aplicar `apps/api/prisma/migrations/` a mano, y luego `prisma/rls-baseline.sql`
 - [ ] Variables de producción en Vercel (`VITE_*`) y Render (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `WEB_ORIGINS`, `GOOGLE_*`)
-- [ ] Desplegar la API en Render y verificar `/health`
+- [x] Desplegar la API en Render y verificar `/health` **Hecho: humo 7/7 el 2026-12-11 (run 48824869455).** Hoy `/health/ready` falla: ver «Producción sin base de datos».
 - [x] Ping programado contra la pausa de Supabase a los 7 días **Activo: `ping-supabase.yml` programado, última ejecución correcta el 2026-12-16.**
 - [x] Spec escrita en `docs/specs/007-produccion-student-os-prod/spec.md` (borrador, rama `docs/spec-007-produccion`): **a la espera de tu aprobación**; propone los criterios C6–C8 y deja 6 preguntas abiertas. El agente no toca producción: prepara la receta y la verificación
 - [x] Fase A del plan (pasos del agente, rama `feat/007-produccion`, PR en borrador sobre la 009): `GET /health/ready` (`SELECT 1`, 200/503), `scripts/verificar-produccion.mjs` de solo lectura, workflow `ping-supabase.yml` (inactivo sin la variable `PROD_API_URL`) y variables y orden de despliegue en `docs/stack/backend.md`. Faltan las fases B a H del humano
@@ -113,11 +117,11 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 
 ### 🟡 Medio
 - [ ] **El aviso de sincronización empuja la página** · al aparecer «Pendiente (n) · Sincronizar ahora» arriba, todo el contenido baja ~18 px (salto de diseño visible y medido en CI, spec 023). Vive junto al motor de sync (zona protegida): **preguntar antes de tocar**. Idea: reservar su alto siempre o mostrarlo superpuesto.
-- [ ] **Rendimiento de la landing en móvil, segunda parte** · medido el 2026-12-17 sin nube, como en el CI: 85/100 y LCP de 3,4 s (era 65 y 7,5 s antes del #67 y el #68); umbral en 0,70. Queda: no descargar Supabase (55 KB) hasta que haga falta, que en producción sí se descarga, y cargar las secciones de abajo bajo demanda.
+- [ ] **Rendimiento de la landing en móvil, segunda parte** · hecho en el PR #91, falta fusionarlo: Supabase y las secciones de abajo se descargan cuando hacen falta. Lighthouse en local, mediana de 3: con nube simulada 81 → 86 y LCP 3,9 → 3,3 s; sin nube 84 → 86. Siguiente paso posible: cargar `motion` por partes.
 - [x] **Prueba que fallaba con Node 26:** `leaderAndBadge.test.ts` ya simula la ausencia de `navigator.locks` (PR #74).
 - [x] **Migrar a Prisma 7 (spec 025, PR #75):** 7.10.1 con `effect` forzado; la auditoría queda sin excepciones.
 - [ ] **Antes de desplegar Prisma 7 (humano):** probar la API contra un proyecto de Supabase vacío y temporal (pooler 6543 y SSL), y añadir `DATABASE_CA_CERT` en Render y en `apps/api/.env.example`. Sin el certificado, la API no se conecta. Desplegar sin mezclar con otros cambios de la API y comprobar `/health/ready`.
-- [ ] **Quitar el `overrides` de `effect`** del `package.json` raíz cuando Prisma 7.11 salga con `effect` ≥ 3.22.1.
+- [ ] **Quitar el `overrides` de `effect`** del `package.json` raíz cuando Prisma 7.11 salga con `effect` ≥ 3.22.1. Al 2026-12-22 no hay 7.11 estable.
 - [x] **`pino` 10 y `pino-http` 11 juntos** (PR #64) · el PR #51 de Dependabot solo sube `pino-http`, que depende de `pino` 10: con `pino` 9 en la API quedarían dos versiones instaladas. Subir las dos en un mismo PR y cerrar el #51.
 - [x] **NestJS 12 con TypeScript 6 (spec 024):** Node 24 (PR #76) y NestJS 12, TypeScript 6 y Jest 30 (PR siguiente).
 - [ ] **Antes de desplegar Node 24 (humano):** si `NODE_VERSION` está puesta a mano en el panel de Render, cambiarla a 24.
@@ -139,15 +143,15 @@ Prerrequisito de A1: sin ella el login no es «para todos».
 - [x] **Volcar los cambios pendientes antes de cerrar sesión:** hecho en la spec 010 (`syncStore.flushPending`, máximo 5 s, aviso si no se puede).
 - [ ] **Quitar `VITE_GOOGLE_CLIENT_ID`** de Vercel y de `.env.example` (la web ya no la usa; `.env.example` está bloqueado por el hook, ver M4).
 - [x] **E2E y worktrees:** el harness E2E usa puertos fijos (54340-54343, 3100, 5293, 5294). Dos sesiones que lo ejecuten a la vez desde worktrees distintos se pisan (caídas a mitad de corrida y pruebas contra el código del otro worktree). Hacer los puertos configurables o detectar el conflicto con un mensaje claro. **Hecho: `E2E_PORT_OFFSET` desplaza todos los puertos.**
-- [ ] `apps/web/src/data/initialData.ts` solo lo usan las pruebas (comprobado): el cambio está hecho en la rama local `chore/mover-initialdata`, sin subir, porque actualiza el import en 5 archivos de prueba de `src/sync/` (zona protegida). **Espera el visto bueno del humano.**
+- [x] `initialData.ts` solo lo usaban las pruebas. **Hecho (#74): está en `apps/web/src/test/fixtures/`.**
 - [ ] El aviso de «Cerrar sesión» no se actualiza si la sync termina mientras está abierto; la guía de Aprendizaje no tiene aserción E2E.
 - [x] **Foco de las ventanas (PR #72):** al cerrar vuelve al botón que las abrió, y un repintado de la app ya no lo mueve al primer campo mientras se escribe.
 - [ ] Los módulos `kanban`, `university`, `gym` y `calendar` de `apps/api/src/` son controladores vacíos de 6 líneas (el dato viaja por `/sync`). Decidir: eliminarlos o rellenarlos.
 - [x] Bundle de la app: cada pestaña y ventana grande va en su propio archivo y `App` baja de 655 a 313 kB (PR #70).
-- [ ] Avisos de oxlint en `apps/web`: de 12 quedan los 2 `set-state-in-effect` de `App.tsx` (los demás, corregidos en los PR #68 y #69).
+- [ ] Avisos de oxlint en `apps/web`: queda 1 `set-state-in-effect` en `App.tsx`.
 - [x] Las E2E ya no reescriben los JPG de `docs/qa/evidence/` (PR #71): van a una carpeta ignorada, salvo con `E2E_EVIDENCIA=1`.
 - [x] Versiones de Node unificadas (2026-12-03, rama `fix/ci-node20-groupby`): `.nvmrc` = 22, CI con `node-version-file: .nvmrc`, `engines >=22.12` (raíz y API), Render en 22. Causa de «Map.groupBy is not a function»: no lo usa el repo, lo usa vitest 5, que exige Node >= 22.12. Vercel en 26.x cumple. Cubierto por `apps/api/src/config/node-version.spec.ts`.
-- [ ] TypeScript distinto entre paquetes: web `~7.0.2`, api `^5.9`.
+- [ ] TypeScript distinto entre paquetes: web `~7.0.2`; api y shared `^6.0.3`.
 - [x] `pre-commit` tarda ~50 s (decidido mantenerlo; revisar si molesta). **Hecho (#66): solo lint y tipos, ~10 s.**
 - [x] `docs/qa/BUGS.md`: ya no lo cita ninguna prueba; BUG-01 se explica en el propio test 2c (comprobado el 2026-12-17).
 - [x] Ramas remotas ya fusionadas que se pueden borrar: `feat/agent-1-university-kanban`, `feat/agent-2-gym-calendar-dashboard`, `feat/student-os-core-hub`, `feat/ui-taste-foundation`, `integration/backend`, `chore/adopt-agent-harness`. `feat/overview-summary` se fusionó con squash en el PR #5: confirmar y borrar. **Hecho.**
