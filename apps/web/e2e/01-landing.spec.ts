@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { PORTS, PageTap, WEB, WEB_NOCLOUD, evidence, gotoApp, newContext, relevantConsoleErrors, sessionFor, userKey } from './support/harness';
 
+/** La librería de Supabase tal como la sirve Vite en desarrollo. */
+const SUPABASE_JS = /supabase_supabase-js|@supabase\/supabase-js/;
+
 /**
  * Escenario 1 - Sin sesion solo existe la landing y el unico acceso es «Continuar con Google» (spec 009, C1 y C2).
  * No hay registro con correo, ni demo, ni modo local.
@@ -75,7 +78,7 @@ test.describe('1. landing publica: unico acceso con Google', () => {
         !isFonts &&
         ([PORTS.api, PORTS.supabase, PORTS.google].map(String).includes(port) ||
           /supabase\.co|googleapis\.com|accounts\.google\.com/.test(hostname) ||
-          /supabase_supabase-js|@supabase\/supabase-js/.test(url))
+          SUPABASE_JS.test(url))
       ) {
         cloudRequests.push(url);
       }
@@ -92,6 +95,33 @@ test.describe('1. landing publica: unico acceso con Google', () => {
     expect(tap.calls).toEqual([]);
     expect(tap.pageErrors).toEqual([]);
     expect(relevantConsoleErrors(tap)).toEqual([]);
+    await context.close();
+  });
+
+  test('1d. con nube, la landing no descarga Supabase hasta abrir el acceso; sin red el acceso lo explica y se recupera', async ({ browser }) => {
+    const context = await newContext(browser);
+    const page = await context.newPage();
+    const supabase: string[] = [];
+    page.on('request', (req) => {
+      if (SUPABASE_JS.test(req.url())) supabase.push(req.url());
+    });
+    let offline = true;
+    await page.route(SUPABASE_JS, (route) => (offline ? route.abort('internetdisconnected') : route.continue()));
+
+    await page.goto(WEB, { waitUntil: 'networkidle' });
+    await expect(page.locator('#pie')).toBeAttached();
+    expect(supabase, 'la landing no pide Supabase').toEqual([]);
+
+    await page.getByRole('button', { name: /Continuar con Google/i }).first().click();
+    await expect.poll(() => supabase.length, { message: 'abrir el acceso adelanta la descarga' }).toBeGreaterThan(0);
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: /Continuar con Google/i }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Revisa tu conexión');
+
+    offline = false;
+    const authorize = page.waitForRequest((r) => r.url().includes('/auth/v1/authorize'));
+    await dialog.getByRole('button', { name: /Continuar con Google/i }).click();
+    await authorize;
     await context.close();
   });
 });
