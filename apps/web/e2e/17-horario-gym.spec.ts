@@ -255,7 +255,6 @@ test.describe('17. horario de gym temporal', () => {
       await expect(dialog).toBeVisible();
       await tabTo(dialog.getByRole('radio', { checked: true }));
       await page.keyboard.press('ArrowDown');
-      if (daysToSunday === 0) await page.keyboard.press('ArrowUp');
       await expect(dialog.getByRole('radio', { name: 'Un mes (4 semanas)' })).toBeChecked();
       await evidence(page, `17-movil-${theme}`);
 
