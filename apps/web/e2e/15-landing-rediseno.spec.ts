@@ -305,4 +305,46 @@ test.describe('15. landing rediseñada (spec 022)', () => {
     expect(relevantConsoleErrors(tap)).toEqual([]);
     await context.close();
   });
+
+  test('15j. un enlace pulsado antes de que lleguen las secciones acaba en su sitio, y lo ya visible no se mueve', async ({ browser }) => {
+    const context = await newContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true });
+    const page = await context.newPage();
+    let release = () => undefined as void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/LandingBelowFold/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(WEB, { waitUntil: 'domcontentloaded' });
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toBeVisible();
+    await expect(page.locator('#conoce-la-app')).toHaveCount(0);
+
+    const heroHeight = () => page.locator('#inicio').evaluate((el) => el.getBoundingClientRect().height);
+    const before = await heroHeight();
+    await page.getByRole('button', { name: 'Abrir menú' }).click();
+    await page.locator('#landing-menu-movil a[href="#para-quienes"]').click();
+    release();
+    await expect.poll(() => isOnScreen(page, 'para-quienes')).toBe(true);
+    expect(await heroHeight()).toBe(before);
+    await context.close();
+  });
+
+  test('15k. al volver atrás desde una página legal se recupera la altura en la que se estaba', async ({ browser }) => {
+    const context = await newContext(browser);
+    const page = await context.newPage();
+    await openLanding(page);
+    await expect(page.locator('#pie')).toBeAttached();
+    await page.mouse.wheel(0, 3_500);
+    const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+    await expect.poll(scrollY).toBeGreaterThan(3_000);
+    await page.waitForTimeout(500);
+    const before = await scrollY();
+
+    await page.goto(`${WEB}/legal/privacidad.html`);
+    await page.goBack();
+    await expect(page.locator('#pie')).toBeAttached();
+    await expect.poll(async () => Math.abs((await scrollY()) - before)).toBeLessThan(100);
+    await context.close();
+  });
 });

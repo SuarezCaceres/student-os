@@ -72,6 +72,8 @@ Asignadas en la Fase 5 (2026-11-23) y enlazadas desde `frontend-proyecto` y `pru
 - **Animación:** librería `motion`, siempre bajo `MotionConfig reducedMotion="user"`. En pruebas unitarias, jsdom no corre fotogramas: las salidas de `AnimatePresence` no terminan, así que se comprueban atributos (`data-step`, `data-moment`…) y el texto visible lo comprueba el E2E 15.
 
 - **Peso:** las fuentes de Google no bloquean el primer pintado (`index.html`) y el logo de la interfaz es `logo-96.png` (5 KB); `logo.png` (444 KB) es el original, no lo uses en pantallas.
+- **Carga por partes:** al abrir solo se descargan la barra, el Hero y el acceso. Las secciones y el pie van en `LandingBelowFold.tsx`, que `useBelowFold.ts` pide cuando la página ha cargado y el navegador está libre, o antes si la persona baja, pulsa un enlace a una sección, recarga o vuelve atrás. Una sección nueva se añade ahí, no en `LandingPage`. `main.tsx` pinta de forma síncrona para que el navegador recupere la altura al recargar o volver atrás.
+- **Supabase bajo demanda:** `services/supabase.ts` solo descarga la librería si hay una sesión guardada, al volver de Google (`?code=`), al abrir el acceso o si se entra desde otra pestaña. Quien solo mira la landing no la descarga.
 
 ## Capturas de la landing (tarjetas de módulos)
 Las imágenes de `apps/web/public/landing/modules/` son capturas **reales** de la app con datos ficticios; no se editan a mano. La landing muestra siempre las oscuras.

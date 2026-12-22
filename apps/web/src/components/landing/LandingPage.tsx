@@ -1,16 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { LandingNavbar } from './LandingNavbar';
 import { HeroSection } from './HeroSection';
-import { ModulesSection } from './ModulesSection';
-import { ProblemSection } from './ProblemSection';
-import { FeatureShowcaseSection } from './FeatureShowcaseSection';
-import { AudienceSection } from './AudienceSection';
-import { CreatorStorySection } from './CreatorStorySection';
-import { LandingFooter } from './LandingFooter';
+import { BelowFoldPending } from './BelowFoldPending';
 import { useLandingTheme } from './landingTheme';
+import { useBelowFold } from './useBelowFold';
 import { AuthModal } from '../auth/AuthModal';
 import { CalendarLinkNotice } from '../auth/CalendarLinkNotice';
+import { getSupabase } from '../../services/supabase';
 
 /**
  * Landing publica: es lo unico que se ve sin sesion. El unico acceso es «Continuar con Google» (spec 009): no hay registro
@@ -19,9 +16,13 @@ import { CalendarLinkNotice } from '../auth/CalendarLinkNotice';
  */
 export const LandingPage: React.FC = () => {
   useLandingTheme();
-  useScrollToHashOnMount();
+  const { content, failed, retry, reserveHeight } = useBelowFold();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const openAuth = () => setIsAuthOpen(true);
+  const openAuth = () => {
+    // Quien abre el acceso va a necesitar Supabase: se adelanta su descarga. Si falla, lo explica el botón de Google.
+    getSupabase().catch(() => undefined);
+    setIsAuthOpen(true);
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -35,23 +36,11 @@ export const LandingPage: React.FC = () => {
           {/* 1. Hero: titular y el teléfono con «Un día en la app» */}
           <HeroSection onOpenAuth={openAuth} />
 
-          {/* 2. Conoce la app: mosaico de módulos con popup de pantallas reales (spec 017) */}
-          <ModulesSection />
-
-          {/* 3. «Tu semana hoy»: los pendientes se ordenan al bajar */}
-          <ProblemSection />
-
-          {/* 4. Para qué sirve: teléfono fijo que cambia con cada bloque */}
-          <FeatureShowcaseSection />
-
-          {/* 5. Para quiénes: perfiles en pestañas */}
-          <AudienceSection />
-
-          {/* 6. Por qué existe: la carta del creador */}
-          <CreatorStorySection />
+          {/* 2 a 6. Las secciones llegan después del primer pintado */}
+          {content ? <content.LandingSections /> : <BelowFoldPending failed={failed} onRetry={retry} reserveHeight={reserveHeight} />}
         </main>
 
-        <LandingFooter onOpenAuth={openAuth} />
+        {content && <content.LandingFooter onOpenAuth={openAuth} />}
 
         {/* Login: unico acceso, con Google */}
         <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
@@ -59,16 +48,3 @@ export const LandingPage: React.FC = () => {
     </MotionConfig>
   );
 };
-
-/**
- * Si se entra con un ancla (`/#para-quienes`), el navegador intenta saltar antes de que React pinte la landing y se queda
- * arriba. Al montarse se salta a la sección a mano (spec 022, casos límite).
- */
-function useScrollToHashOnMount(): void {
-  useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (!id) return;
-    const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
-    return () => cancelAnimationFrame(frame);
-  }, []);
-}
