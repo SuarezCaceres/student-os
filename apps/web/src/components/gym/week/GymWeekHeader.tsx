@@ -54,7 +54,7 @@ export const GymWeekHeader: React.FC<GymWeekHeaderProps> = ({
       <button
         type="button"
         onClick={() => onSelectDay(pendingDay)}
-        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--warn)] hover:underline cursor-pointer"
+        className="min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--warn)] hover:underline cursor-pointer"
       >
         <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span>Registrar falta pendiente ({pendingDay})</span>

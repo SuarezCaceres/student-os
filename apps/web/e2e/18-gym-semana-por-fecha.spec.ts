@@ -136,6 +136,41 @@ const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 /** Marca que se pierde si la página se recarga. */
+/** Gym a 360 px de ancho, en claro o en oscuro. */
+async function bootNarrow(browser: Browser, session: TestSession, theme: 'dark' | 'light', now: Date) {
+  const device = await bootDevice(browser, session, { kind: 'desktop', colorScheme: theme, now });
+  const { page } = device;
+  if (theme === 'light') {
+    await page.getByRole('button', { name: 'Menú de perfil' }).click();
+    await page.getByRole('button', { name: 'Cambiar a modo claro' }).click();
+    await page.keyboard.press('Escape');
+  }
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openTab(page, 'Gym');
+  return device;
+}
+
+/** Avanza con el teclado hasta el control; falla si no llega a él. */
+async function tabTo(page: Page, target: Locator, key = 'Tab'): Promise<void> {
+  for (let i = 0; i < 80; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press(key);
+  }
+  throw new Error('El teclado no llega al control');
+}
+
+/** Sin fallos de axe, sin desplazamiento horizontal y con botones de al menos 44 px. */
+async function checkAccessible(page: Page, name: string, scope: Locator): Promise<void> {
+  await page.waitForTimeout(600); // animación de entrada: axe debe medir los colores finales
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)), name).toEqual([]);
+  await expectNoHorizontalScroll(page);
+  const small = await scope.locator('button:visible').evaluateAll((els) =>
+    els.filter((el) => el.getBoundingClientRect().height < 43.5).map((el) => el.getAttribute('aria-label') ?? el.textContent),
+  );
+  expect(small, `${name}: controles de menos de 44 px`).toEqual([]);
+}
+
 const markPage = (page: Page) => page.evaluate(() => void Object.assign(window, { __e2eSinRecargar: true }));
 const isSamePage = (page: Page) => page.evaluate(() => '__e2eSinRecargar' in window);
 
@@ -452,6 +487,35 @@ test.describe('18. gym: mover y correr la semana', () => {
     expect(tap.pageErrors).toEqual([]);
     await context.close();
   });
+
+  for (const theme of ['dark', 'light'] as const) {
+    test(`18q. en ${theme === 'dark' ? 'oscuro' : 'claro'}, a 360 px y solo con teclado: correr la semana`, async ({ browser }) => {
+      const session = await sessionFor(userKey(`s18q-${theme}`));
+      await seedWeek(session);
+      const { context, page, tap } = await bootNarrow(browser, session, theme, WEDNESDAY_MORNING);
+      const main = page.locator('main');
+
+      const report = page.getByRole('button', { name: 'Registrar motivo y continuar' });
+      await checkAccessible(page, 'motivo de la falta', main);
+      await tabTo(page, report);
+      await page.keyboard.press('Enter');
+      const days = page.getByRole('group', { name: /^Reprogramar "Pecho E2E"/ });
+      await tabTo(page, days.getByRole('radio', { checked: true }));
+      const today = days.getByRole('radio', { name: /^Hoy \(Miércoles\)/ });
+      for (let i = 0; i < 7 && !(await today.isChecked()); i++) await page.keyboard.press('ArrowDown');
+      await expect(today).toBeChecked();
+      await expect(page.getByText(`Vale solo esta semana. ${BACK_TO_USUAL}`)).toBeVisible();
+      await checkAccessible(page, 'elegir el día', main);
+      await evidence(page, `18-correr-semana-${theme}`);
+
+      await tabTo(page, page.getByRole('button', { name: /^Reprogramar rutina \(/ }));
+      await page.keyboard.press('Enter');
+      await expect(page.getByText(/^Semana corrida: /)).toBeVisible();
+      await checkAccessible(page, 'semana corrida', main);
+      expect(tap.pageErrors).toEqual([]);
+      await context.close();
+    });
+  }
 });
 
 /** Semana del 16 tal como la dejaba «Mover solo esta semana» antes de la spec 027: el lunes, vacío; su rutina, en el martes. */
@@ -551,59 +615,33 @@ test.describe('18. gym: semana anterior y rutinas por recuperar', () => {
     test(`18p. en ${theme === 'dark' ? 'oscuro' : 'claro'}, a 360 px y solo con teclado: recuperar una rutina y consultar la semana anterior (C19)`, async ({ browser }) => {
       const session = await sessionFor(userKey(`s18p-${theme}`));
       await seedMovedWeek(session);
-      const { context, page, tap } = await bootDevice(browser, session, { kind: 'desktop', colorScheme: theme, now: MONDAY });
-      if (theme === 'light') {
-        await page.getByRole('button', { name: 'Menú de perfil' }).click();
-        await page.getByRole('button', { name: 'Cambiar a modo claro' }).click();
-        await page.keyboard.press('Escape');
-      }
-      await page.setViewportSize({ width: 360, height: 740 });
-      await openTab(page, 'Gym');
-
-      /** Avanza con el teclado hasta el control; falla si no llega a él. */
-      const tabTo = async (target: Locator, key = 'Tab'): Promise<void> => {
-        for (let i = 0; i < 80; i++) {
-          if (await target.evaluate((el) => el === document.activeElement)) return;
-          await page.keyboard.press(key);
-        }
-        throw new Error('El teclado no llega al control');
-      };
-      const check = async (name: string, scope: Locator): Promise<void> => {
-        await page.waitForTimeout(600); // animación de entrada: axe debe medir los colores finales
-        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-        expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)), name).toEqual([]);
-        await expectNoHorizontalScroll(page);
-        const small = await scope.locator('button:visible').evaluateAll((els) =>
-          els.filter((el) => el.getBoundingClientRect().height < 43.5).map((el) => el.getAttribute('aria-label') ?? el.textContent),
-        );
-        expect(small, `${name}: controles de menos de 44 px`).toEqual([]);
-      };
+      const { context, page, tap } = await bootNarrow(browser, session, theme, MONDAY);
 
       const notice = page.getByRole('region', { name: 'Rutina por recuperar' });
-      await check('aviso', notice);
+      await checkAccessible(page, 'aviso', notice);
       await notice.getByRole('button', { name: 'Ver cómo quedaría' }).focus();
       await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
-      await check('antes y después', dialog);
-      await tabTo(dialog.getByRole('button', { name: 'Devolver al lunes' }));
+      await checkAccessible(page, 'antes y después', dialog);
+      await tabTo(page, dialog.getByRole('button', { name: 'Devolver al lunes' }));
       await page.keyboard.press('Enter');
       await expect(page.getByText('Listo: «Pecho E2E» volvió al lunes.')).toBeFocused();
 
-      await tabTo(page.getByRole('button', { name: 'Ver semana anterior' }));
+      await tabTo(page, page.getByRole('button', { name: 'Ver semana anterior' }));
       await page.keyboard.press('Enter');
       await expect(page.getByRole('heading', { name: 'Semana del 16 al 22 de noviembre' })).toBeFocused();
       const days = page.getByRole('tablist', { name: 'Días de la semana anterior' });
-      await tabTo(days.getByRole('tab', { selected: true }));
+      await tabTo(page, days.getByRole('tab', { selected: true }));
       await page.keyboard.press('End');
       await expect(days.getByRole('tab', { name: /^Domingo/ })).toBeFocused();
       await page.keyboard.press('ArrowRight');
       await expect(days.getByRole('tab', { name: /^Lunes/ })).toHaveAttribute('aria-selected', 'true');
-      await check('semana anterior', page.locator('main'));
+      await checkAccessible(page, 'semana anterior', page.locator('main'));
       await evidence(page, `18-semana-anterior-movil-${theme}`);
 
       const back = page.getByRole('button', { name: 'Volver a esta semana' });
-      await tabTo(back, 'Shift+Tab');
+      await tabTo(page, back, 'Shift+Tab');
       await page.keyboard.press('Enter');
       await expect(page.getByRole('button', { name: 'Ver semana anterior' })).toBeFocused();
       expect(tap.pageErrors).toEqual([]);

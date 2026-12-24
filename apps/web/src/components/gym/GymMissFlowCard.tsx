@@ -291,7 +291,7 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
                   <button
                     type="button"
                     onClick={onCancel}
-                    className="t-btn t-btn-ghost min-h-[40px] px-3 text-[14px]"
+                    className="t-btn t-btn-ghost px-3 text-[14px]"
                   >
                     <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Volver</span>
@@ -446,7 +446,7 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setStage('reason')}
-                  className="t-btn t-btn-ghost min-h-[36px] px-3 text-[13px]"
+                  className="t-btn t-btn-ghost px-3 text-[13px]"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Cambiar motivo</span>
