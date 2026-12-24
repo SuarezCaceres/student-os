@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dismissedAlertRecordId } from '@student-os/shared';
 import { gymAdapter } from '../sync/adapters/gym';
 import type { AppState, DayOfWeek, GymAttendanceLog, GymRoutine, GymScheduleOverride, UserGymProfile } from '../types';
-import { applyRoutineReschedule, findPendingMissedDays, getCurrentWeekDateMap, type RescheduleMode } from './gymAttendance';
+import { findPendingMissedDays, getCurrentWeekDateMap } from './gymAttendance';
 import {
   dismissRecovery,
   findEmptiedTrainingDays,
@@ -50,7 +50,7 @@ const HEALTHY: GymRecoveryState = {
   gymAttendanceLogs: [],
 };
 
-/** «Mover solo esta semana» de la versión anterior a la 027, copiado aquí: el código original se elimina en la fase 4. */
+/** «Mover solo esta semana» de la versión anterior a la 027, copiado aquí: el código original ya no existe. */
 function legacyMoveRoutines(routines: GymRoutine[], fromDay: DayOfWeek, toDay: DayOfWeek): GymRoutine[] {
   const source = routines.find((r) => r.dayOfWeek === fromDay)!;
   return routines.map((r) => {
@@ -140,25 +140,6 @@ const offers = (state: GymRecoveryState, today = TODAY) =>
 const emptied = (state: GymRecoveryState, today = TODAY) => findEmptiedTrainingDays(state, today).map((e) => e.day);
 const on = (state: GymRecoveryState, day: DayOfWeek) => state.gymRoutines.find((r) => r.dayOfWeek === day)!;
 const accept = (state: GymRecoveryState) => restoreRoutine(state, findRecoverableRoutines(state, TODAY)[0], TODAY);
-
-// Único bloque que usa el código antiguo: al eliminar `applyRoutineReschedule` (027, fase 4) se quita entero.
-describe('los datos dañados de estas pruebas son los que deja la función antigua', () => {
-  const real = (state: GymRecoveryState, fromDay: DayOfWeek, toDay: DayOfWeek, mode: RescheduleMode = 'move_to_rest') =>
-    applyRoutineReschedule({
-      fromDay, toDay, mode, routines: state.gymRoutines, gymProfile: state.gymProfile, weekDates: WEEK_BEFORE,
-    }).updatedRoutines;
-
-  it('«Mover solo esta semana»: simple, encadenado y sobre un día ya ocupado', () => {
-    expect(real(HEALTHY, 'Lunes', 'Jueves')).toEqual(DAMAGED.gymRoutines);
-    const first = move(HEALTHY, 'Lunes', 'Martes');
-    expect(real(first, 'Martes', 'Jueves')).toEqual(move(first, 'Martes', 'Jueves').gymRoutines);
-    expect(real(DAMAGED, 'Miércoles', 'Jueves')).toEqual(move(DAMAGED, 'Miércoles', 'Jueves').gymRoutines);
-  });
-
-  it('«Correr semana»', () => {
-    expect(real(HEALTHY, 'Lunes', 'Miércoles', 'shift_schedule')).toEqual(SHIFTED.gymRoutines);
-  });
-});
 
 describe('findRecoverableRoutines (spec 027, C15)', () => {
   it('el ayudante de estas pruebas reproduce el daño escrito a mano', () => {

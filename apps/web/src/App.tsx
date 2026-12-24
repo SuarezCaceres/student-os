@@ -69,11 +69,9 @@ import {
 } from './utils/gymScheduleSync';
 import { calculateBmi, getGymDisplayName } from './utils/routineGenerator';
 import {
-  applyRoutineReschedule,
   getCurrentWeekDateMap,
   getLocalIsoDate,
   getWeekDateMapFor,
-  type RescheduleMode,
 } from './utils/gymAttendance';
 import {
   buildWeeklyRecurrenceRule,
@@ -94,6 +92,7 @@ import {
 } from './services/googleCalendar';
 import { GOOGLE_REAUTH_MESSAGES } from './services/googleReauthMessages';
 import { useGymLogs } from './hooks/useGymLogs';
+import { useGymReschedule } from './hooks/useGymReschedule';
 import {
   dismissRecovery,
   findEmptiedTrainingDays,
@@ -104,17 +103,23 @@ import {
 } from './utils/gymRecovery';
 import { useGymSchedule } from './hooks/useGymSchedule';
 import {
+  currentOverride,
   dayOfWeekOf,
+  endOverridesBefore,
   fillEmptyTrainingDays,
+  formatLongSpanishDate,
+  getKeptDays,
   getScheduleStart,
   isTemporaryGymBlock,
+  isWeekChange,
   mergeEditedExercise,
   overrideOn,
   parseRoutineRef,
+  pruneOverrides,
   suggestSourceDay,
   temporaryEventIds,
 } from './utils/gymPlan';
-import { restoreKeepingSets, routineOn, saveDayLog, type DayLogChanges } from './utils/gymSessions';
+import { restoreKeepingSets, routineOn, saveDayLog } from './utils/gymSessions';
 import {
   buildGymCalendarBlockPayload,
   findFreeTwoHourSlots,
@@ -389,6 +394,28 @@ export const App: React.FC = () => {
     onScheduleChanged: handleGymScheduleChanged,
   });
   const { week: gymWeek, publishHabitual, reapplyOverrides } = gymSchedule;
+  const handleGymDatesChanged = useCallback(
+    (dates: string[]) => setDeletedGymDatesThisSession((prev) => prev.filter((date) => !dates.includes(date))),
+    []
+  );
+  const { getOptions: getGymMoveOptions, reschedule: handleRescheduleGymWorkout } = useGymReschedule({
+    state,
+    attendanceLogs: gymLogs,
+    setState,
+    weekDates,
+    todayIso: today,
+    schedule: gymSchedule,
+    externalBusyByDate: googleBusyByDate,
+    googleEvents,
+    calendarBlocksRef,
+    hasGoogleLink,
+    getGoogleToken,
+    refreshCalendar: refreshAfterGymChange,
+    setBanner: setGoogleActionBanner,
+    isSyncing: isSyncingGymToGoogle,
+    setIsSyncing: setIsSyncingGymToGoogle,
+    onDatesChanged: handleGymDatesChanged,
+  });
 
   // Carga inicial de los eventos de Google. Depende de `isGoogleConnected`: en el primer acceso de un dispositivo la
   // vinculacion se descubre al consultar al servidor, despues de entrar a la app; sin esta dependencia los eventos
@@ -742,208 +769,6 @@ export const App: React.FC = () => {
     [saveGymDay]
   );
 
-  const handleRescheduleGymWorkout = useCallback(
-    async (payload: {
-      fromDay: DayOfWeek;
-      fromDate: string;
-      toDay: DayOfWeek;
-      mode: RescheduleMode;
-      reminderMinutes?: number[];
-      selectedSlot?: {
-        dateIso: string;
-        startTime: string;
-        endTime: string;
-      };
-    }) => {
-      const currentWeekDates = getCurrentWeekDateMap();
-      const prevLogSnapshot = (state.gymAttendanceLogs ?? []).find(
-        (l) => l.date === payload.fromDate
-      );
-      const sourceRoutineSnapshot = gymWeek.routines.find(
-        (r) => r.dayOfWeek === payload.fromDay
-      );
-      const gymLocationSnapshot = state.gymProfile
-        ? getGymDisplayName(state.gymProfile.gymType, state.gymProfile.customGymName)
-        : undefined;
-      const effectiveReminders =
-        payload.reminderMinutes ?? state.gymProfile?.reminderMinutesBefore ?? [30];
-      const generatedBlockId = payload.selectedSlot
-        ? `cal-gym-${payload.toDay.toLowerCase()}-${payload.selectedSlot.startTime.replace(':', '')}-${Date.now()}`
-        : undefined;
-
-      // Con un horario temporal de por medio, las rutinas guardadas no se mueven: basta con el registro (spec 026).
-      const involvesTemporary = Boolean(
-        overrideOn(state.gymProfile, payload.fromDate) ||
-          overrideOn(state.gymProfile, currentWeekDates[payload.toDay])
-      );
-
-      setState((prev) => {
-        const result = applyRoutineReschedule({
-          fromDay: payload.fromDay,
-          toDay: payload.toDay,
-          mode: payload.mode,
-          routines: involvesTemporary ? gymWeek.routines : prev.gymRoutines,
-          gymProfile: prev.gymProfile,
-          weekDates: currentWeekDates,
-        });
-
-        const existingLogs = prev.gymAttendanceLogs ?? [];
-        const prevLog = existingLogs.find((l) => l.date === payload.fromDate);
-        const resolvedRoutineName = prevLog?.routineName ?? result.movedRoutineName;
-        const resolvedLocation = prev.gymProfile
-          ? getGymDisplayName(prev.gymProfile.gymType, prev.gymProfile.customGymName)
-          : undefined;
-
-        let nextCalendarBlocks = prev.calendarBlocks;
-        if (payload.selectedSlot && generatedBlockId) {
-          const filteredBlocks = prevLog?.rescheduledCalendarBlockId
-            ? prev.calendarBlocks.filter((b) => b.id !== prevLog.rescheduledCalendarBlockId)
-            : prev.calendarBlocks;
-          const newBlock: CalendarBlock = {
-            ...buildGymCalendarBlockPayload({
-              day: result.rescheduledToDay,
-              startTime: payload.selectedSlot.startTime,
-              endTime: payload.selectedSlot.endTime,
-              routineName: resolvedRoutineName,
-              gymLocation: resolvedLocation,
-              googleEventId: prevLog?.googleEventId,
-            }),
-            id: generatedBlockId,
-            reminderMinutes: effectiveReminders,
-            syncWithGoogle: isGoogleConnected,
-          };
-          nextCalendarBlocks = [...filteredBlocks, newBlock];
-        }
-
-        const rescheduledLog: DayLogChanges = {
-          dayOfWeek: payload.fromDay,
-          routineId: prevLog?.routineId ?? `gym-${payload.fromDay.toLowerCase()}`,
-          routineName: resolvedRoutineName,
-          status: 'rescheduled',
-          missReason: prevLog?.missReason,
-          missNote: prevLog?.missNote,
-          encouragementMessage: prevLog?.encouragementMessage,
-          rescheduledToDay: result.rescheduledToDay,
-          rescheduledToDate: result.rescheduledToDate,
-          rescheduledSlotStart: payload.selectedSlot?.startTime,
-          rescheduledSlotEnd: payload.selectedSlot?.endTime,
-          rescheduledCalendarBlockId: generatedBlockId ?? prevLog?.rescheduledCalendarBlockId,
-          googleEventId: prevLog?.googleEventId,
-          reminderMinutes: effectiveReminders,
-          streakProtected: true,
-        };
-
-        const nextDismissed = (prev.dismissedGymScheduleAlerts ?? []).filter(
-          (d) => d !== payload.fromDate && d !== result.rescheduledToDate
-        );
-
-        const cleanedLogs = existingLogs
-          .filter((l) => l.date !== payload.fromDate)
-          .map((l) =>
-            l.status === 'rescheduled' && l.rescheduledToDate === payload.fromDate
-              ? {
-                  ...l,
-                  rescheduledToDay: result.rescheduledToDay,
-                  rescheduledToDate: result.rescheduledToDate,
-                  rescheduledSlotStart: payload.selectedSlot?.startTime,
-                  rescheduledSlotEnd: payload.selectedSlot?.endTime,
-                }
-              : l
-          );
-
-        return {
-          ...prev,
-          calendarBlocks: nextCalendarBlocks,
-          gymRoutines: involvesTemporary ? prev.gymRoutines : result.updatedRoutines,
-          dismissedGymScheduleAlerts: nextDismissed,
-          gymAttendanceLogs: saveDayLog(
-            { ...prev, gymAttendanceLogs: prevLog ? [...cleanedLogs, prevLog] : cleanedLogs },
-            payload.fromDate,
-            getLocalIsoDate(),
-            () => rescheduledLog
-          ),
-        };
-      });
-      setDeletedGymDatesThisSession((prev) => prev.filter((d) => d !== payload.fromDate));
-
-      const hasGoogleLink =
-        isGoogleConnected || getStoredGoogleMeta().connected || Boolean(getStoredAccessToken());
-      const activeToken =
-        getStoredAccessToken() || (hasGoogleLink ? await trySilentGoogleReconnect() : null);
-
-      if (payload.selectedSlot && generatedBlockId && activeToken) {
-        const routineTitle =
-          prevLogSnapshot?.routineName ?? sourceRoutineSnapshot?.name ?? 'Sesión de Gimnasio';
-        const blockTitle = /^(gym|gimnasio)\b/i.test(routineTitle)
-          ? routineTitle
-          : `Gym: ${routineTitle}`;
-
-        try {
-          const { eventId } = await upsertGoogleGymEvent(activeToken, {
-            eventId: prevLogSnapshot?.googleEventId,
-            title: blockTitle,
-            dateIso: payload.selectedSlot.dateIso,
-            startTime: payload.selectedSlot.startTime,
-            endTime: payload.selectedSlot.endTime,
-            location: gymLocationSnapshot,
-            description: `Entrenamiento reprogramado (${payload.fromDay} → ${payload.toDay}) desde StudentOS.`,
-            reminderMinutes: effectiveReminders,
-            studentOsCategory: 'gym',
-          });
-
-          // Keep Google Calendar as direct source of truth: remove temporary local gym copy once saved in Google
-          setState((latest) => {
-            const withoutTempBlock = latest.calendarBlocks.filter(
-              (block) => block.id !== generatedBlockId
-            );
-            calendarBlocksRef.current = withoutTempBlock;
-            return {
-              ...latest,
-              calendarBlocks: withoutTempBlock,
-              gymAttendanceLogs: (latest.gymAttendanceLogs ?? []).map((log) =>
-                log.date === payload.fromDate
-                  ? {
-                      ...log,
-                      googleEventId: eventId,
-                      rescheduledCalendarBlockId: undefined,
-                    }
-                  : log
-              ),
-            };
-          });
-
-          await refreshGoogleCalendarWeek({
-            explicitToken: activeToken,
-            source: 'internal_mutation',
-          });
-        } catch (err) {
-          setGoogleActionBanner({
-            tone: 'warn',
-            text:
-              err instanceof Error
-                ? err.message
-                : 'No se pudo actualizar la reprogramación en Google Calendar; quedó guardada localmente.',
-            showSyncButton: true,
-          });
-        }
-      } else if (payload.selectedSlot && generatedBlockId && hasGoogleLink) {
-        setGoogleActionBanner({
-          tone: 'warn',
-          text: GOOGLE_REAUTH_MESSAGES.gymRescheduleSavedLocally,
-          showSyncButton: true,
-        });
-      }
-    },
-    [
-      state.gymAttendanceLogs,
-      state.gymProfile,
-      gymWeek,
-      isGoogleConnected,
-      refreshGoogleCalendarWeek,
-      setState,
-    ]
-  );
-
   const handleSyncGymWeekToGoogle = useCallback(async () => {
     setIsSyncingGymToGoogle(true);
     try {
@@ -957,11 +782,15 @@ export const App: React.FC = () => {
         throw new Error('Google Calendar no está disponible. Cierra sesión y vuelve a entrar con Google para vincularlo.');
       }
 
-      // Los días que tapa un horario temporal se publican aparte, con su fecha límite (spec 026).
+      // Los días que tapa un horario temporal se publican aparte, con su fecha límite (spec 026). Los que un cambio de
+      // semana deja como siempre son del habitual (spec 027).
       const habitualDays: DayOfWeek[] = state.gymProfile?.selectedDays.length
         ? state.gymProfile.selectedDays
         : state.gymRoutines.filter((r) => r.exercises.length > 0).map((r) => r.dayOfWeek);
-      const targetDays = habitualDays.filter((day) => !overrideOn(state.gymProfile, weekDates[day]));
+      const targetDays = habitualDays.filter((day) => {
+        const override = overrideOn(state.gymProfile, weekDates[day]);
+        return !override || getKeptDays(state.gymProfile, override).includes(day);
+      });
 
       const gymLocation = state.gymProfile
         ? getGymDisplayName(state.gymProfile.gymType, state.gymProfile.customGymName)
@@ -1218,9 +1047,14 @@ export const App: React.FC = () => {
         ({ day, startTime, endTime }) => ({ day, startTime, endTime })
       );
       // El asistente cambia el horario habitual: un horario temporal vigente sigue hasta su fecha límite (spec 026). Si
-      // las rutinas se regeneran, sus días apuntan a una que siga existiendo.
+      // las rutinas se regeneran, sus días apuntan a una que siga existiendo. Un cambio de semana, en cambio, se cierra con
+      // ellas: movía sesiones de rutinas que ya no existen y su asistencia también se borra (spec 027).
+      const start = getScheduleStart(today, state.gymAttendanceLogs);
+      const savedOverrides = state.gymProfile?.scheduleOverrides?.flatMap((override) =>
+        payload.replaceRoutines && isWeekChange(override) ? endOverridesBefore([override], start) : [override]
+      );
       const hasRoutine = (day: DayOfWeek) => routines.some((r) => r.dayOfWeek === day && r.exercises.length > 0);
-      const scheduleOverrides = state.gymProfile?.scheduleOverrides?.map((override) => ({
+      const scheduleOverrides = savedOverrides && pruneOverrides(savedOverrides, today).map((override) => ({
         ...override,
         days: override.days.map((d) =>
           hasRoutine(d.sourceDay) ? d : { ...d, sourceDay: suggestSourceDay(routines) ?? d.sourceDay }
@@ -1231,6 +1065,9 @@ export const App: React.FC = () => {
         ...(slots.length > 0 ? { habitualSlots: slots } : {}),
         ...(scheduleOverrides ? { scheduleOverrides } : {}),
       };
+
+      const active = currentOverride(profile, today);
+      const weekChange = active && isWeekChange(active) ? active : undefined;
 
       // Perfil, peso, asistencia y rutinas se guardan siempre y al momento; el calendario se publica después.
       setState((prev) => {
@@ -1257,6 +1094,11 @@ export const App: React.FC = () => {
         routines,
         slots,
         replacePrevious: payload.replacePreviousGymSchedule ?? true,
+        ...(weekChange && slots.length > 0
+          ? {
+              doneMessage: `Plan guardado. Esta semana sigue como la cambiaste; tu horario nuevo empieza el ${formatLongSpanishDate(addIsoDays(weekChange.endDate, 1), today)}.`,
+            }
+          : {}),
       });
     },
     [handleGymScheduleChanged, publishHabitual, setState, state.gymAttendanceLogs, state.gymProfile, state.gymRoutines]
@@ -1380,9 +1222,14 @@ export const App: React.FC = () => {
   const handleDeleteCalendarBlock = useCallback(
     async (id: string) => {
       if (isTemporaryGymBlock(id)) {
+        const day = gymSchedule.visibleBlocks.find((block) => block.id === id)?.day;
+        const override = day && gymWeek.overrideByDay[day];
         setGoogleActionBanner({
           tone: 'warn',
-          text: 'Esta sesión es de tu horario temporal de gym. Cámbiala en Gym, con «Configurar horario».',
+          text:
+            override && isWeekChange(override)
+              ? 'Esta sesión es de un cambio de esta semana. Cámbiala en Gym, con «Configurar horario».'
+              : 'Esta sesión es de tu horario temporal de gym. Cámbiala en Gym, con «Configurar horario».',
           actionLabel: 'Ir a Gym',
           onAction: () => {
             selectTab('gym');
@@ -1467,7 +1314,7 @@ export const App: React.FC = () => {
         });
       }
     },
-    [isGoogleConnected, refreshGoogleCalendarWeek, selectTab, setState, weekDates]
+    [gymSchedule.visibleBlocks, gymWeek, isGoogleConnected, refreshGoogleCalendarWeek, selectTab, setState, weekDates]
   );
 
   const handleDeleteGoogleEvent = useCallback(
@@ -2479,6 +2326,7 @@ export const App: React.FC = () => {
               onLogBodyWeight={handleLogBodyWeight}
               onStartSession={handleStartGymSession}
               onLogMissedWorkout={handleLogMissedWorkout}
+              getMoveOptions={getGymMoveOptions}
               onRescheduleWorkout={handleRescheduleGymWorkout}
               onToggleSet={handleToggleGymSet}
               onAddExercise={handleAddExerciseInGym}

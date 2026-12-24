@@ -82,6 +82,13 @@ export function firstDateOnOrAfter(day: DayOfWeek, fromIso: string): string {
 
 // --- Horarios temporales --------------------------------------------------------------------------
 
+/** Los cambios de una sola semana (spec 027) comparten formato con los temporales y se distinguen por su id. */
+export const WEEK_CHANGE_PREFIX = 'cambio-semana-';
+
+/** ¿Es un cambio de semana («Mover» o «Correr») y no un horario temporal que la persona configuró? */
+export const isWeekChange = (override: Pick<GymScheduleOverride, 'id'>): boolean =>
+  override.id.startsWith(WEEK_CHANGE_PREFIX);
+
 const covers = (override: GymScheduleOverride, dateIso: string): boolean =>
   override.startDate <= dateIso && dateIso <= override.endDate;
 
@@ -127,6 +134,28 @@ export function endOverridesBefore(
   );
 }
 
+/**
+ * Días de un cambio de semana que quedan como en el horario habitual: misma rutina, mismo día y misma hora. Sus sesiones
+ * del calendario ya están bien y no se tocan. Un horario temporal no tiene: publica todas las suyas.
+ */
+export function getKeptDays(
+  profile: Pick<UserGymProfile, 'selectedDays' | 'habitualSlots'> | undefined,
+  override: GymScheduleOverride,
+): DayOfWeek[] {
+  if (!isWeekChange(override)) return [];
+  return override.days
+    .filter(
+      (session) =>
+        session.sourceDay === session.day &&
+        profile?.selectedDays.includes(session.day) &&
+        profile.habitualSlots?.some(
+          (slot) =>
+            slot.day === session.day && slot.startTime === session.startTime && slot.endTime === session.endTime,
+        ),
+    )
+    .map((session) => session.day);
+}
+
 /** Quita los que ya no aportan nada: anulados sin nada pendiente y terminados hace tiempo. */
 export function pruneOverrides(overrides: GymScheduleOverride[], todayIso: string): GymScheduleOverride[] {
   const oldest = addIsoDays(todayIso, -KEEP_FINISHED_DAYS);
@@ -152,7 +181,9 @@ export interface GymWeekPlan {
   profile: UserGymProfile | undefined;
   /** Rutina de cada día según el horario vigente en su fecha. Solo para mostrar: nunca se guarda. */
   routines: GymRoutine[];
-  /** Horario temporal que rige cada día de la semana, si lo hay. */
+  /** Fecha de cada día de la semana que se ve. */
+  dates: Record<DayOfWeek, string>;
+  /** Horario temporal o cambio de semana que rige cada día, si lo hay. */
   overrideByDay: Partial<Record<DayOfWeek, GymScheduleOverride>>;
 }
 
@@ -180,6 +211,8 @@ function sourceDayOn(
   const day = dayOfWeekOf(dateIso);
   const planned = override.days.find((d) => d.day === day);
   if (planned) return planned.sourceDay;
+  // Un cambio de semana ya trae todas las sesiones que quedan, también las movidas.
+  if (isWeekChange(override)) return undefined;
   const moved = logs.find((log) => log.status === 'rescheduled' && log.rescheduledToDate === dateIso);
   if (!moved) return undefined;
   const origin = overrideOn(profile, moved.date)?.days.find((d) => d.day === moved.dayOfWeek);
@@ -221,7 +254,7 @@ export function planGymWeek(
   }
   const hasMovedSessions = ORDERED_DAYS.some((day) => movedFromOverride(profile, weekDates[day], logs));
   if (!profile || (Object.keys(overrideByDay).length === 0 && !hasMovedSessions)) {
-    return { profile, routines, overrideByDay };
+    return { profile, routines, dates: weekDates, overrideByDay };
   }
 
   const selectedDays = ORDERED_DAYS.filter((day) => {
@@ -257,7 +290,7 @@ export function planGymWeek(
     else if (own) resolved.push(own);
   }
 
-  return { profile: { ...profile, selectedDays }, routines: resolved, overrideByDay };
+  return { profile: { ...profile, selectedDays }, routines: resolved, dates: weekDates, overrideByDay };
 }
 
 /** La semana que se ve: la rutina de cada día con las series marcadas en su fecha (spec 027). */
@@ -408,7 +441,8 @@ export const isTemporaryGymBlock = (blockId: string): boolean => blockId.startsW
 
 /**
  * Bloques que se ven en el calendario de la app: en los días con horario temporal, los de gym habituales se sustituyen
- * por los suyos, salvo que ya estén en Google. Los guardados no cambian (los reprogramados a mano se respetan).
+ * por los suyos, salvo que ya estén en Google. Los guardados no cambian (los reprogramados a mano se respetan). En un
+ * cambio de semana, los días que siguen como siempre conservan su bloque habitual.
  */
 export function resolveGymBlocks(
   blocks: CalendarBlock[],
@@ -417,11 +451,24 @@ export function resolveGymBlocks(
 ): CalendarBlock[] {
   if (Object.keys(week.overrideByDay).length === 0) return blocks;
   const rescheduled = new Set(logs.map((log) => log.rescheduledCalendarBlockId).filter(Boolean));
-  const kept = blocks.filter((b) => b.category !== 'gym' || !week.overrideByDay[b.day] || rescheduled.has(b.id));
+  const isReplaced = (day: DayOfWeek): boolean => {
+    const override = week.overrideByDay[day];
+    return override !== undefined && !getKeptDays(week.profile, override).includes(day);
+  };
+  /** Un cambio de semana se llevó la sesión de ese día, que ya pasó: no se pinta en los dos. */
+  const hasLeft = (day: DayOfWeek): boolean =>
+    logs.some((log) => {
+      const target = log.rescheduledToDay && week.overrideByDay[log.rescheduledToDay];
+      return log.status === 'rescheduled' && log.date === week.dates[day] && Boolean(target && isWeekChange(target));
+    });
+  const kept = blocks.filter(
+    (b) => b.category !== 'gym' || rescheduled.has(b.id) || (!isReplaced(b.day) && !hasLeft(b.day)),
+  );
   const added = ORDERED_DAYS.flatMap((day): CalendarBlock[] => {
     const override = week.overrideByDay[day];
     const slot = override?.days.find((d) => d.day === day);
-    if (!override || !slot || override.google?.events.some((e) => e.day === day)) return [];
+    if (!override || !slot || !isReplaced(day) || override.google?.events.some((e) => e.day === day)) return [];
+    if (hasLeft(day)) return [];
     const routine = week.routines.find((r) => r.dayOfWeek === day);
     return [
       {

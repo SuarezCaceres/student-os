@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DayOfWeek, GymAttendanceLog, GymRoutine, GymScheduleOverride, UserGymProfile } from '../types';
-import { findPendingMissedDays, getCurrentWeekDateMap, getRescheduleOptions } from './gymAttendance';
+import { findPendingMissedDays, getCurrentWeekDateMap } from './gymAttendance';
+import { getRescheduleOptions } from './gymWeekChange';
 import {
   copyRoutineToDay,
   fillEmptyTrainingDays,

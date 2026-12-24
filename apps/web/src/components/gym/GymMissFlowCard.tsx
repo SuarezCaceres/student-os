@@ -8,6 +8,7 @@ import {
   HeartHandshake,
   ShieldCheck,
 } from 'lucide-react';
+import type { GoogleCalendarEvent } from '../../services/googleCalendar';
 import type {
   CalendarBlock,
   DayOfWeek,
@@ -34,8 +35,10 @@ import {
   type RescheduleMode,
   type RescheduleOption,
 } from '../../utils/gymAttendance';
+import { getMoveSlots } from '../../utils/gymMoveSlots';
 import { getGymDisplayName } from '../../utils/routineGenerator';
 import { SmartSlotReschedulePicker } from './SmartSlotReschedulePicker';
+import { GymWeekMoveNote } from './week/GymWeekMoveNote';
 import { ReminderPresetPicker } from '../calendar/ReminderPresetPicker';
 import { DEFAULT_GYM_REMINDER_MINUTES } from '../../utils/reminderPresets';
 
@@ -55,9 +58,13 @@ export interface GymMissFlowCardProps {
   rescheduleOptions: RescheduleOption[];
   calendarBlocks?: CalendarBlock[];
   externalBusyByDate?: Record<string, BusyInterval[]>;
+  googleEvents?: GoogleCalendarEvent[];
   isGoogleConnected?: boolean;
+  /** Google está guardando otro cambio del gym: hasta que termine no se acepta otro. */
+  isBusy?: boolean;
   onOpenGoogleSync?: () => void;
-  weekDates?: Record<DayOfWeek, string>;
+  weekDates: Record<DayOfWeek, string>;
+  todayIso: string;
   onCancel?: () => void;
   /** «Sí entrené»: abre la rutina de ese día para marcar sus series (spec 027, C5). */
   onMarkSets?: () => void;
@@ -100,9 +107,12 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
   rescheduleOptions,
   calendarBlocks = [],
   externalBusyByDate,
+  googleEvents,
   isGoogleConnected = false,
+  isBusy = false,
   onOpenGoogleSync,
   weekDates,
+  todayIso,
   onCancel,
   onMarkSets,
   onSubmitMissReason,
@@ -118,9 +128,7 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
     return first ? `${first.targetDay}::${first.mode}` : '';
   });
   const [selectedSlotId, setSelectedSlotId] = useState<string>('');
-  const [rescheduleDuration, setRescheduleDuration] = useState<GymSessionDurationMinutes>(() =>
-    normalizeGymDurationMinutes(defaultSessionMinutes)
-  );
+  const [chosenDuration, setChosenDuration] = useState<GymSessionDurationMinutes | null>(null);
   const [reminderMinutes, setReminderMinutes] = useState<number[]>(
     () => defaultReminderMinutes ?? DEFAULT_GYM_REMINDER_MINUTES
   );
@@ -151,26 +159,37 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
     (opt) => `${opt.targetDay}::${opt.mode}` === selectedOptionKey
   );
 
-  const smartSlots = useMemo(() => {
-    if (!selectedOption) return [];
-    return findFreeTwoHourSlots({
-      daysCandidate: [selectedOption.targetDay],
+  const { durationMinutes: rescheduleDuration, slots: smartSlots } = useMemo(
+    () =>
+      getMoveSlots({
+        option: selectedOption,
+        agenda: { calendarBlocks, externalBusyByDate, googleEvents },
+        weekDates,
+        chosenMinutes: chosenDuration,
+        defaultMinutes: normalizeGymDurationMinutes(defaultSessionMinutes),
+        findSlots: (durationMinutes, agenda) =>
+          findFreeTwoHourSlots({
+            daysCandidate: selectedOption ? [selectedOption.targetDay] : [],
+            calendarBlocks: agenda.calendarBlocks,
+            externalBusyByDate: agenda.externalBusyByDate,
+            weekDates,
+            preferredDurationMinutes: durationMinutes,
+            bufferMinutes: 15,
+            limit: 4,
+            hasGoogleSync: isGoogleConnected,
+          }),
+      }),
+    [
+      selectedOption,
+      chosenDuration,
+      defaultSessionMinutes,
       calendarBlocks,
       externalBusyByDate,
+      googleEvents,
       weekDates,
-      preferredDurationMinutes: rescheduleDuration,
-      bufferMinutes: 15,
-      limit: 4,
-      hasGoogleSync: isGoogleConnected,
-    });
-  }, [
-    selectedOption,
-    rescheduleDuration,
-    calendarBlocks,
-    externalBusyByDate,
-    weekDates,
-    isGoogleConnected,
-  ]);
+      isGoogleConnected,
+    ]
+  );
 
   const activeSlot: FreeTwoHourSlot | undefined =
     smartSlots.find((slot) => slot.id === selectedSlotId) ?? smartSlots[0];
@@ -196,6 +215,7 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
 
   const handleRescheduleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBusy) return;
     if (!selectedOption) {
       onFinishWithoutReschedule();
       return;
@@ -516,7 +536,7 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
                               </p>
                               {option.shiftSummary && option.shiftSummary.length > 0 && (
                                 <p className="text-[13px] text-[var(--ink)] mt-1 t-num">
-                                  Ajuste semanal: {option.shiftSummary.join(' · ')}
+                                  Cambios: {option.shiftSummary.join(' · ')}
                                 </p>
                               )}
                             </div>
@@ -550,13 +570,19 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
 
               {rescheduleOptions.length > 0 && selectedOption && (
                 <div className="pt-4 border-t border-[var(--line)] space-y-4">
+                  <GymWeekMoveNote
+                    option={selectedOption}
+                    weekDates={weekDates}
+                    todayIso={todayIso}
+                    hasChosenSlot={activeSlot !== undefined}
+                  />
                   <SmartSlotReschedulePicker
                     slots={smartSlots}
                     selectedSlotId={activeSlot?.id ?? ''}
                     onSelectSlot={(slot) => setSelectedSlotId(slot.id)}
                     durationMinutes={rescheduleDuration}
                     onChangeDurationMinutes={(mins) => {
-                      setRescheduleDuration(mins);
+                      setChosenDuration(mins);
                       setSelectedSlotId('');
                     }}
                     routineName={routine.name}
@@ -596,11 +622,14 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
 
                     <button
                       type="submit"
+                      disabled={isBusy}
                       className="t-btn t-btn-primary !whitespace-normal !py-2.5 text-center leading-snug w-full sm:w-auto"
                     >
                       <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>
-                        {activeSlot
+                        {isBusy
+                          ? 'Actualizando Google Calendar…'
+                          : activeSlot
                           ? `Reprogramar rutina (${activeSlot.startTime} – ${activeSlot.endTime})`
                           : 'Reprogramar rutina (~2h)'}
                       </span>

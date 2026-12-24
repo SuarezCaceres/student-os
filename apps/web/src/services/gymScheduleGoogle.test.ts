@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DayOfWeek, GymScheduleOverride } from '../types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DayOfWeek, GymAttendanceLog, GymScheduleOverride, UserGymProfile } from '../types';
 import { endOverridesBefore, needsGoogleSync, pruneOverrides } from '../utils/gymPlan';
 import { getCurrentWeekDateMap } from '../utils/gymAttendance';
 import { addIsoDays } from '../utils/gymScheduleSync';
+import { getMoveOptions, getWeekChangeNeeds, moveSessions } from '../utils/gymWeekChange';
 import { buildExceptionLines, buildWeeklyRecurrenceRule, updateSeriesExceptions, upsertGoogleGymEvent } from './googleCalendar';
 import { publishHabitualSchedule, syncOverridesToGoogle } from './gymScheduleGoogle';
 
@@ -214,6 +215,177 @@ describe('volver al habitual y sustituir (C5, C9)', () => {
     // Y volver al habitual recupera lo que había quitado el primero.
     await sync(end(pruneOverrides(replaced.overrides, TODAY), TODAY));
     expect(seen(TODAY, '2026-12-21')).toEqual(['2026-12-18 18:00 Gym: Viernes', '2026-12-21 18:00 Gym: Lunes']);
+  });
+});
+
+describe('mover y correr la semana (spec 027, C12)', () => {
+  // Semana del lunes 14 al domingo 20; hoy es jueves 17. Series habituales: lunes, viernes y domingo a las 18:00.
+  const HABITUAL_DAYS: DayOfWeek[] = ['Lunes', 'Viernes', 'Domingo'];
+  const PROFILE = {
+    selectedDays: HABITUAL_DAYS,
+    habitualSlots: HABITUAL_DAYS.map((day) => ({ day, startTime: '18:00', endTime: '19:00' })),
+  } as UserGymProfile;
+  const NEXT_WEEKS = ['2026-12-21 18:00 Gym: Lunes', '2026-12-25 18:00 Gym: Viernes', '2026-12-27 18:00 Gym: Domingo'];
+  let now = 0;
+
+  interface Saved { overrides: GymScheduleOverride[]; logs: GymAttendanceLog[] }
+  const EMPTY: Saved = { overrides: [], logs: [] };
+
+  /** Mueve como la app: guarda el cambio y la asistencia, sin publicar. */
+  const move = (saved: Saved, fromDay: DayOfWeek, toDay: DayOfWeek, today = TODAY, withRoutine = HABITUAL_DAYS): Saved => {
+    const context = {
+      profile: { ...PROFILE, scheduleOverrides: saved.overrides },
+      routines: withRoutine.map((day) => ({ id: day, name: day, dayOfWeek: day, tag: '', exercises: [{ id: day, name: day, sets: 1, reps: '8', completedSets: [false] }] })),
+      logs: saved.logs, weekDates: WEEK, todayIso: today, occupancy: { calendarBlocks: [] },
+    };
+    const mode = getMoveOptions(context, fromDay).find((o) => o.targetDay === toDay)!.mode;
+    const result = moveSessions(context, { fromDay, toDay, mode, nowMs: ++now, hasGoogleLink: true });
+    if (result.kind !== 'week-change') throw new Error('No se pudo mover');
+    const changed = result.attendance.map((a): GymAttendanceLog => ({
+      id: a.date, date: a.date, dayOfWeek: a.day, routineId: a.day, routineName: a.day, status: a.status,
+      ...(a.status === 'rescheduled' ? { rescheduledToDay: a.toDay, rescheduledToDate: a.toDate } : {}),
+    }));
+    return { overrides: result.scheduleOverrides, logs: [...saved.logs.filter((l) => !changed.some((c) => c.date === l.date)), ...changed] };
+  };
+  const publish = async (saved: Saved, today = TODAY) => {
+    const needs = Object.fromEntries(saved.overrides.map((o) => [o.id, getWeekChangeNeeds(PROFILE, o, saved.logs)]));
+    const result = await syncOverridesToGoogle(TOKEN, saved.overrides, DETAILS, today, needs);
+    return { result, saved: { ...saved, overrides: result.overrides } };
+  };
+  const week = () => seen('2026-12-14', '2026-12-20');
+  const habitualSeries = () => ['ev1', 'ev2', 'ev3'].map((id) => store.get(id)?.recurrence?.join() ?? '');
+
+  beforeEach(async () => {
+    await addSeries('Domingo', '2026-11-08');
+  });
+  afterEach(() => {
+    // Pase lo que pase, la serie habitual no se corta y las demás semanas no cambian.
+    expect(habitualSeries().every((rule) => rule.includes('RRULE') && !rule.includes('UNTIL'))).toBe(true);
+    expect(seen('2026-12-07', '2026-12-13')).toEqual(['2026-12-07 18:00 Gym: Lunes', '2026-12-11 18:00 Gym: Viernes', '2026-12-13 18:00 Gym: Domingo']);
+    expect(seen('2026-12-21', '2026-12-27')).toEqual(NEXT_WEEKS);
+  });
+
+  it('mueve la sesión sin duplicarla y no toca las que siguen en su sitio', async () => {
+    const { result } = await publish(move(EMPTY, 'Viernes', 'Sábado'));
+    expect(result.status).toBe('ok');
+    expect(week()).toEqual(['2026-12-14 18:00 Gym: Lunes', '2026-12-19 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
+    expect(store.size).toBe(4);
+    expect(habitualSeries()[2]).not.toContain('EXDATE');
+  });
+
+  it('al correr la semana salen todas en su fecha nueva', async () => {
+    await publish(move(EMPTY, 'Lunes', 'Viernes'));
+    expect(week()).toEqual(['2026-12-18 18:00 Gym: Lunes', '2026-12-19 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
+  });
+
+  it('quita el original de un día que ya pasó, y solo ese (decisión 3)', async () => {
+    const { saved } = await publish(move(EMPTY, 'Lunes', 'Sábado'));
+    expect(week()).toEqual(['2026-12-18 18:00 Gym: Viernes', '2026-12-19 18:00 Gym: Lunes', '2026-12-20 18:00 Gym: Domingo']);
+    // Al moverla otra vez el lunes sigue sin volver.
+    await publish(move(saved, 'Sábado', 'Jueves'));
+    expect(week()).toEqual(['2026-12-17 18:00 Gym: Lunes', '2026-12-18 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
+  });
+
+  it('mover dos veces no deja restos, tampoco del día que ya pasó', async () => {
+    const first = await publish(move(EMPTY, 'Lunes', 'Jueves'));
+    await publish(move(first.saved, 'Jueves', 'Sábado', '2026-12-18'), '2026-12-18');
+    expect(week()).toEqual(['2026-12-18 18:00 Gym: Viernes', '2026-12-19 18:00 Gym: Lunes', '2026-12-20 18:00 Gym: Domingo']);
+  });
+
+  it('devolver una sesión a su día recupera la habitual', async () => {
+    const before = week();
+    const first = await publish(move(EMPTY, 'Viernes', 'Sábado'));
+    const { result } = await publish(move(first.saved, 'Sábado', 'Viernes'));
+    expect(week()).toEqual(before);
+    expect(habitualSeries().join()).not.toContain('EXDATE');
+    expect(store.size).toBe(3);
+    expect(result.overrides.some((o) => needsGoogleSync(o, TODAY))).toBe(false);
+  });
+
+  it('un segundo movimiento después de entrenar hoy publica el cambio nuevo', async () => {
+    const first = await publish(move(EMPTY, 'Lunes', 'Jueves'));
+    const trained: GymAttendanceLog = { id: 'hoy', date: TODAY, dayOfWeek: 'Jueves', routineId: 'Lunes', routineName: 'Lunes', status: 'completed' };
+    const second = move({ ...first.saved, logs: [...first.saved.logs, trained] }, 'Viernes', 'Sábado');
+    expect(second.overrides.map((o) => [o.startDate, o.endDate])).toEqual([[TODAY, TODAY], ['2026-12-18', '2026-12-20']]);
+    await publish(second);
+    expect(week()).toEqual(['2026-12-17 18:00 Gym: Lunes', '2026-12-19 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
+  });
+
+  it.each(['POST', 'PATCH', 'DELETE'])('si falla %s, el reintento lo termina sin duplicar', async (failing) => {
+    const first = await publish(move(EMPTY, 'Lunes', 'Jueves'));
+    const second = move(first.saved, 'Jueves', 'Viernes');
+    failWhen = (method) => method === failing;
+    const broken = await publish(second);
+    expect(broken.result.status).not.toBe('ok');
+    expect(broken.saved.overrides.some((o) => needsGoogleSync(o, TODAY))).toBe(true);
+    failWhen = () => false;
+    expect((await publish(broken.saved)).result.status).toBe('ok');
+    expect(week()).toEqual(['2026-12-18 18:00 Gym: Lunes', '2026-12-19 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
+  });
+
+  it('un cambio hecho sin conexión y publicado días después quita también el original que pasó', async () => {
+    const offline = move(EMPTY, 'Viernes', 'Sábado');
+    await publish(offline, '2026-12-19');
+    expect(week()).toEqual(['2026-12-14 18:00 Gym: Lunes', '2026-12-19 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
+  });
+
+  it('sustituye el evento suelto de una reprogramación anterior a la spec 027', async () => {
+    // La versión anterior dejaba la rutina del lunes guardada en el sábado.
+    const { eventId } = await upsertGoogleGymEvent(TOKEN, { title: 'Gym: Lunes', dateIso: '2026-12-19', startTime: '11:00', endTime: '12:00', studentOsCategory: 'gym' });
+    const old: GymAttendanceLog = {
+      id: 'l', date: '2026-12-14', dayOfWeek: 'Lunes', routineId: 'Lunes', routineName: 'Lunes', status: 'rescheduled',
+      rescheduledToDay: 'Sábado', rescheduledToDate: '2026-12-19', rescheduledSlotStart: '11:00', rescheduledSlotEnd: '12:00', googleEventId: eventId,
+    };
+    const { result } = await publish(move({ overrides: [], logs: [old] }, 'Viernes', 'Jueves', TODAY, ['Sábado', 'Viernes', 'Domingo']));
+    expect(result.removedEventIds).toEqual([eventId]);
+    expect(week()).toEqual(['2026-12-17 18:00 Gym: Viernes', '2026-12-19 11:00 Gym: Sábado', '2026-12-20 18:00 Gym: Domingo']);
+  });
+
+  it('volver al habitual desde un temporal posterior recupera la semana', async () => {
+    const { saved } = await publish(move(EMPTY, 'Viernes', 'Sábado'));
+    const next = temporary({ days: [] });
+    const replaced = await publish({ ...saved, overrides: [...endOverridesBefore(saved.overrides, TODAY), next] });
+    expect(week()).toEqual(['2026-12-14 18:00 Gym: Lunes']);
+    await publish({ ...saved, overrides: endOverridesBefore(replaced.saved.overrides, TODAY) });
+    expect(week()).toEqual(['2026-12-14 18:00 Gym: Lunes', '2026-12-18 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
+  });
+});
+
+describe('cambio de semana y horario habitual nuevo (spec 027)', () => {
+  it('la semana sigue como se movió y el habitual nuevo empieza el lunes', async () => {
+    const change: GymScheduleOverride = {
+      id: 'cambio-semana-1', scope: 'week', startDate: TODAY, endDate: '2026-12-20',
+      days: [{ day: 'Viernes', startTime: '18:00', endTime: '19:00', sourceDay: 'Viernes' }, { day: 'Sábado', startTime: '09:00', endTime: '10:00', sourceDay: 'Lunes' }],
+      google: { synced: false, events: [], exceptions: [] },
+    };
+    const kept = { keepDays: ['Viernes' as const], leftDates: [], looseEventIds: [], remindersByDay: {} };
+    const first = await syncOverridesToGoogle(TOKEN, [change], DETAILS, TODAY, { [change.id]: kept });
+    const published = await publishHabitualSchedule(TOKEN, {
+      slots: [{ day: 'Martes', startTime: '07:00', endTime: '08:00' }, { day: 'Viernes', startTime: '20:00', endTime: '21:00' }],
+      fromIso: TODAY, todayIso: TODAY, overrides: first.overrides, details: DETAILS, weekDates: WEEK, replacePrevious: true,
+    });
+    // El viernes ya no coincide con el habitual: el cambio publica el suyo.
+    const stale = published.overrides.map((o) => ({ ...o, google: { ...o.google!, synced: false } }));
+    await syncOverridesToGoogle(TOKEN, stale, DETAILS, TODAY, { [change.id]: { ...kept, keepDays: [] } });
+    expect(seen(TODAY, '2026-12-25')).toEqual([
+      '2026-12-18 18:00 Gym: Viernes', '2026-12-19 09:00 Gym: Lunes', '2026-12-22 07:00 Gym: Martes', '2026-12-25 20:00 Gym: Viernes',
+    ]);
+  });
+
+  it('si un día coincide con el habitual nuevo, se ve la sesión habitual una sola vez', async () => {
+    const change: GymScheduleOverride = {
+      id: 'cambio-semana-1', scope: 'week', startDate: TODAY, endDate: '2026-12-20',
+      days: [{ day: 'Viernes', startTime: '18:00', endTime: '19:00', sourceDay: 'Viernes' }],
+      google: { synced: true, events: [], exceptions: [] },
+    };
+    const needs = { [change.id]: { keepDays: ['Viernes' as const], leftDates: [], looseEventIds: [], remindersByDay: {} } };
+    const published = await publishHabitualSchedule(TOKEN, {
+      slots: [{ day: 'Viernes', startTime: '18:00', endTime: '19:00' }],
+      fromIso: TODAY, todayIso: TODAY, overrides: [change], details: DETAILS, weekDates: WEEK, replacePrevious: true,
+    });
+    const stale = published.overrides.map((o) => ({ ...o, google: { ...o.google!, synced: false } }));
+    await syncOverridesToGoogle(TOKEN, stale, DETAILS, TODAY, needs);
+    expect(seen(TODAY, '2026-12-25')).toEqual(['2026-12-18 18:00 Gym: Viernes', '2026-12-25 18:00 Gym: Viernes']);
   });
 });
 
