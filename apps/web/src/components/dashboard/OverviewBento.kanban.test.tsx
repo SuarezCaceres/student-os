@@ -10,6 +10,7 @@ afterEach(() => cleanup());
 const noop = () => undefined;
 const bento = (state: AppState) => ({
   state,
+  savedState: state,
   todayDateIso: '2026-11-17',
   onNavigateTab: noop,
   onToggleGymSet: noop,

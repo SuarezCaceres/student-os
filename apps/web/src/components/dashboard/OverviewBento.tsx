@@ -59,6 +59,8 @@ import { DailyHabitsCard } from './DailyHabitsCard';
 
 export interface OverviewBentoProps {
   state: AppState;
+  /** Estado guardado, sin los filtros de pantalla de `state`: es el que se descarga en el respaldo. */
+  savedState: AppState;
   googleEvents?: GoogleCalendarEvent[];
   todayDateIso?: string;
   attendanceLogs?: GymAttendanceLog[];
@@ -115,6 +117,7 @@ const MOOD_LABELS: Record<ReflectionMood, string> = {
 
 export const OverviewBento: React.FC<OverviewBentoProps> = ({
   state,
+  savedState,
   googleEvents = [],
   todayDateIso,
   attendanceLogs,
@@ -1457,7 +1460,7 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
       <BackupModal
         isOpen={isBackupOpen}
         onClose={() => setIsBackupOpen(false)}
-        currentState={state}
+        currentState={savedState}
         onRestoreState={onRestoreState}
       />
       </div>
