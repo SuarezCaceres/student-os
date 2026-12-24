@@ -9,6 +9,7 @@ import type { Browser, BrowserContext, Locator, Page, Request, Response } from '
 import { PrismaClient } from '../../../api/src/generated/prisma/client';
 import { createPgAdapter } from '../../../api/src/prisma/pg-adapter';
 import { DATABASE_URL, PORTS } from '../../../api/test/e2e-harness/config.mjs';
+import { assertPageDate, installClock } from './clock';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..', '..', '..', '..');
@@ -229,11 +230,12 @@ export interface Device {
 /**
  * Abre un "dispositivo" (contexto nuevo con la sesion inyectada) y lo deja sincronizado y listo para usar.
  * `upload` ya no hace nada (se mantiene por compatibilidad): sin importador, el primer dispositivo sube su estado solo.
+ * `now` fija la hora del navegador (ver `clock.ts`) y comprueba que la página la ve antes de seguir.
  */
 export async function bootDevice(
   browser: Browser,
   session: TestSession,
-  options: { kind: 'desktop' | 'mobile'; upload?: boolean; colorScheme?: 'light' | 'dark' },
+  options: { kind: 'desktop' | 'mobile'; upload?: boolean; colorScheme?: 'light' | 'dark'; now?: Date },
 ): Promise<Device> {
   const mobile = options.kind === 'mobile';
   const context = await newContext(browser, {
@@ -242,9 +244,11 @@ export async function bootDevice(
     isMobile: mobile,
     colorScheme: options.colorScheme,
   });
+  if (options.now) await installClock(context, options.now);
   const page = await context.newPage();
   const tap = new PageTap(page);
   await gotoApp(page);
+  if (options.now) await assertPageDate(page, options.now);
   await page.getByRole('navigation', { name: mobile ? 'Navegación móvil' : 'Navegación principal' }).waitFor({ state: 'visible', timeout: 30_000 });
   await waitSynced(page, 40_000);
   return { context, page, tap };
