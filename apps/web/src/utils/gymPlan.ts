@@ -11,6 +11,7 @@ import type {
 import type { GoogleCalendarEvent } from '../services/googleCalendar';
 import { isStudentOsGymGoogleEvent } from './gymScheduleFilter';
 import { addIsoDays } from './gymScheduleSync';
+import { withDateSets } from './gymSets';
 import { ORDERED_DAYS } from './routineGenerator';
 
 /**
@@ -203,7 +204,11 @@ function movedFromOverride(
   return override && origin ? { override, sourceDay: origin.sourceDay } : undefined;
 }
 
-export function resolveGymWeek(
+/**
+ * Qué rutina toca cada día de una semana, sin las series de cada fecha: sus `completedSets` son los de versiones
+ * anteriores a la spec 027. Para mostrar algo, usa `resolveGymWeek`.
+ */
+export function planGymWeek(
   profile: UserGymProfile | undefined,
   routines: GymRoutine[],
   weekDates: Record<DayOfWeek, string>,
@@ -255,42 +260,26 @@ export function resolveGymWeek(
   return { profile: { ...profile, selectedDays }, routines: resolved, overrideByDay };
 }
 
-// --- Cambios sobre rutinas prestadas --------------------------------------------------------------
-
-/** Marca o desmarca una serie de una rutina prestada: se guarda por fecha en el horario temporal. */
-export function toggleBorrowedSet(
-  profile: UserGymProfile,
+/** La semana que se ve: la rutina de cada día con las series marcadas en su fecha (spec 027). */
+export function resolveGymWeek(
+  profile: UserGymProfile | undefined,
   routines: GymRoutine[],
-  ref: { routineId: string; borrowedOn: string },
-  exerciseId: string,
-  setIndex: number,
+  weekDates: Record<DayOfWeek, string>,
   logs: GymAttendanceLog[] = [],
-): UserGymProfile {
-  const exercise = routines
-    .find((r) => r.id === ref.routineId)
-    ?.exercises.find((ex) => ex.id === exerciseId);
-  if (!exercise) return profile;
+): GymWeekPlan {
+  const plan = planGymWeek(profile, routines, weekDates, logs);
   return {
-    ...profile,
-    scheduleOverrides: profile.scheduleOverrides?.map((override) => {
-      const owner = overrideOn(profile, ref.borrowedOn) ?? movedFromOverride(profile, ref.borrowedOn, logs)?.override;
-      if (override !== owner) return override;
-      const day = override.completedByDate?.[ref.borrowedOn] ?? {};
-      const sets = [...(day[exerciseId] ?? Array<boolean>(exercise.sets).fill(false))];
-      sets[setIndex] = !sets[setIndex];
-      return {
-        ...override,
-        completedByDate: { ...override.completedByDate, [ref.borrowedOn]: { ...day, [exerciseId]: sets } },
-      };
-    }),
+    ...plan,
+    routines: plan.routines.map((routine) =>
+      withDateSets(routine, logs.find((log) => log.date === weekDates[routine.dayOfWeek])),
+    ),
   };
 }
 
-/**
- * Lleva a la rutina original lo que se edita entrenando una prestada (peso, récord, historial) sin copiar sus series
- * marcadas, que pertenecen a otra fecha.
- */
-export function mergeBorrowedExercise(original: GymExercise, edited: GymExercise): GymExercise {
+// --- Editar desde la semana que se ve --------------------------------------------------------------
+
+/** Lleva a la rutina guardada lo que se edita entrenando (peso, récord, historial), sin sus series: son de una fecha. */
+export function mergeEditedExercise(original: GymExercise, edited: GymExercise): GymExercise {
   return { ...edited, completedSets: original.completedSets };
 }
 

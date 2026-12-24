@@ -55,7 +55,7 @@ function setup({ profile = PROFILE, linked = false, token = 'tok' as string | nu
     });
     const googleEventsRef = useRef<GoogleCalendarEvent[]>([]);
     const schedule = useGymSchedule({
-      state, setState, weekDates: WEEK, googleEvents: [],
+      state, attendanceLogs: state.gymAttendanceLogs ?? [], setState, weekDates: WEEK, googleEvents: [],
       calendarBlocksRef: useRef(state.calendarBlocks), googleEventsRef,
       hasGoogleLink: () => linked, getGoogleToken: async () => token, refreshCalendar: async () => { googleEventsRef.current = inGoogle(); },
       setBanner: (banner) => banners.push(banner), setIsSyncing: () => undefined, onScheduleChanged: () => undefined,

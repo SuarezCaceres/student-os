@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { getLocalIsoDate } from './gymAttendance';
 import { isStudentOsGymGoogleEvent } from './gymScheduleFilter';
+import { isDayDone } from './gymSets';
 import {
   expandCalendarBlocksToSegments,
   parseTimeToMinutes,
@@ -473,10 +474,7 @@ export function getTodayGymSessionSummary(params: {
     };
   }
 
-  const allSetsDone = todayRoutine.exercises.every(
-    (ex) => ex.sets > 0 && ex.completedSets.slice(0, ex.sets).every(Boolean)
-  );
-  if (allSetsDone) {
+  if (isDayDone(todayRoutine, todayLog)) {
     return {
       label: 'Series listas',
       tone: 'ok',

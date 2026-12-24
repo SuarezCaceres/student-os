@@ -68,7 +68,8 @@ export interface OverviewBentoProps {
   onEnableGym?: () => void;
   onDisableGym?: () => void;
   onNavigateTab: (tab: NavTab) => void;
-  onToggleGymSet: (routineId: string, exerciseId: string, setIndex: number) => void;
+  /** Marca una serie en su fecha (spec 027). */
+  onToggleGymSet: (dateIso: string, exerciseId: string, setIndex: number) => void;
   onUpdateUniStatus: (id: string, status: AssignmentStatus) => void;
   onUpdateAssignment?: (updated: UniversityAssignment) => void;
   onUpdateKanbanStatus: (id: string, status: KanbanStatus) => void;
@@ -847,7 +848,7 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
                             type="button"
                             onClick={() => {
                               if (!isDone) triggerConfetti();
-                              onToggleGymSet(todayRoutine.id, ex.id, sIdx);
+                              onToggleGymSet(resolvedTodayIso, ex.id, sIdx);
                             }}
                             aria-pressed={isDone}
                             aria-label={`S${sIdx + 1} · ${ex.name}, serie ${sIdx + 1}`}
