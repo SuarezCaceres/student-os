@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import type { GymOnboardingModalProps } from './components/gym/GymOnboardingModal';
 import { emptyAppState } from './data/emptyState';
 import { APP_STATE_STORAGE_KEY } from './hooks/useSyncedAppState';
 import { syncStore } from './sync/syncStore';
@@ -30,6 +31,30 @@ vi.mock('./utils/confetti', () => ({ triggerConfetti: () => {}, triggerBigCelebr
 vi.mock('./services/googleCalendar', async (orig) => ({
   ...(await orig<typeof import('./services/googleCalendar')>()),
   refreshGoogleCloudConnection: async () => null,
+}));
+
+// Del asistente solo interesa lo que entrega al terminar: martes y sábado, con las rutinas de siempre o con otras.
+vi.mock('./components/gym/GymOnboardingModal', () => ({
+  GymOnboardingModal: ({ isOpen, initialProfile, onComplete }: GymOnboardingModalProps) => {
+    if (!isOpen || !initialProfile) return null;
+    const days: DayOfWeek[] = ['Martes', 'Sábado'];
+    const finish = (replaceRoutines: boolean) => () =>
+      onComplete({
+        profile: { ...initialProfile, selectedDays: days, trainingDaysCount: 2, configuredAt: '2026-11-18' },
+        replaceRoutines,
+        generatedRoutines: days.map((day) => ({
+          id: `nueva-${day}`, name: `Nueva ${day}`, dayOfWeek: day, tag: 'Fuerza',
+          exercises: [{ id: `n-${day}`, name: `Remo ${day}`, sets: 2, reps: '8', weightKg: 20, completedSets: [false, false] }],
+        })),
+        scheduledGymSlots: days.map((day) => ({ day, dateIso: '', startTime: '07:00', endTime: '08:00' })),
+      });
+    return (
+      <>
+        <button onClick={finish(false)}>Conservar rutinas</button>
+        <button onClick={finish(true)}>Rutinas nuevas</button>
+      </>
+    );
+  },
 }));
 
 // Lunes 16, miércoles 18 y domingo 22 de noviembre de 2026; hoy es miércoles a las 08:00.
@@ -159,5 +184,33 @@ describe('mover y correr la semana', () => {
     expect(screen.queryByRole('button', { name: /^Domingo \(22 nov\)/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Jueves \(19 nov\)Día libre/ }));
     expect(screen.getByText('Vale solo esta semana. El lunes 23 de noviembre vuelve tu horario habitual.')).toBeTruthy();
+  });
+});
+
+describe('el asistente del plan con la semana cambiada', () => {
+  const runWeekThenFinish = async (button: string) => {
+    await open(seed());
+    openMove();
+    fireEvent.click(option(/^Hoy \(Miércoles\)/));
+    submit();
+    fireEvent.click(screen.getByRole('button', { name: 'Mi perfil gym' }));
+    fireEvent.click(await screen.findByRole('button', { name: button }));
+  };
+
+  it('si se conservan las rutinas, esta semana sigue como se cambió y el plan nuevo empieza el lunes', async () => {
+    await runWeekThenFinish('Conservar rutinas');
+    expect(await screen.findByText('Plan guardado. Esta semana sigue como la cambiaste; tu horario nuevo empieza el lunes 23 de noviembre.')).toBeTruthy();
+    await startToday();
+    expect(screen.getByText('Press Lunes')).toBeTruthy();
+    expect(saved().gymProfile).toMatchObject({ selectedDays: ['Martes', 'Sábado'], scheduleOverrides: [{ endDate: '2026-11-22' }] });
+  });
+
+  it('si se cambian las rutinas, el plan nuevo rige ya', async () => {
+    await runWeekThenFinish('Rutinas nuevas');
+    await waitFor(() => expect(saved().gymProfile?.scheduleOverrides).toEqual([]));
+    pickDay(/^Sábado/);
+    expect(await screen.findByText('Remo Sábado')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Miércoles, hoy: descanso/ })).toBeTruthy();
+    expect(screen.queryByText(/Esta semana sigue como la cambiaste/)).toBeNull();
   });
 });

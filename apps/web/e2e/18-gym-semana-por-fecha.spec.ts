@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { assertPageDate, comeBackAt, installClock, isoDate } from './support/clock';
 import {
   PageTap,
@@ -104,6 +104,33 @@ async function expectMondayWeek(page: Page): Promise<void> {
   await expect(page.getByText('Asistencia esta semana: 0/2 completadas')).toBeVisible();
 }
 
+/** Series semanales en Google, a las 18:00, desde un día de noviembre de 2026. */
+async function seedGoogleSeries(session: TestSession, series: Array<[id: string, name: string, code: string, day: number]>): Promise<void> {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  for (const [id, name, code, day] of series) {
+    const at = (hour: number) => ({ dateTime: new Date(2026, 10, day, hour).toISOString(), timeZone });
+    await control('/google/seed', {
+      email: session.email,
+      event: { id, summary: `Gym: ${name}`, start: at(18), end: at(19), recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${code}`] },
+    });
+  }
+}
+
+/** Entra con Google, que además vincula Calendar. El usuario es el de `loginUserKey`. */
+async function signInWithGoogle(browser: Browser, now: Date) {
+  const context = await newContext(browser);
+  await installClock(context, now);
+  const page = await context.newPage();
+  const tap = new PageTap(page);
+  await page.goto(WEB, { waitUntil: 'domcontentloaded' });
+  await assertPageDate(page, now);
+  await page.getByRole('button', { name: /Continuar con Google/i }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: /Continuar con Google/i }).click();
+  await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible({ timeout: 30_000 });
+  await waitSynced(page, 40_000);
+  return { context, page, tap };
+}
+
 const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
@@ -136,25 +163,8 @@ test.describe('18. gym: semana por fecha', () => {
     await control('/supabase/config', { loginUserKey: key });
     const session = await sessionFor(key);
     await seedGym(session);
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    for (const [id, name, code, day] of [['e2e-pecho', 'Pecho E2E', 'MO', 2], ['e2e-espalda', 'Espalda E2E', 'SU', 8]] as const) {
-      const at = (hour: number) => ({ dateTime: new Date(2026, 10, day, hour).toISOString(), timeZone });
-      await control('/google/seed', {
-        email: session.email,
-        event: { id, summary: `Gym: ${name}`, start: at(18), end: at(19), recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${code}`] },
-      });
-    }
-
-    const context = await newContext(browser);
-    await installClock(context, SUNDAY);
-    const page = await context.newPage();
-    const tap = new PageTap(page);
-    await page.goto(WEB, { waitUntil: 'domcontentloaded' });
-    await assertPageDate(page, SUNDAY);
-    await page.getByRole('button', { name: /Continuar con Google/i }).first().click();
-    await page.getByRole('dialog').getByRole('button', { name: /Continuar con Google/i }).click();
-    await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible({ timeout: 30_000 });
-    await waitSynced(page, 40_000);
+    await seedGoogleSeries(session, [['e2e-pecho', 'Pecho E2E', 'MO', 2], ['e2e-espalda', 'Espalda E2E', 'SU', 8]]);
+    const { context, page, tap } = await signInWithGoogle(browser, SUNDAY);
 
     const snapshot = () =>
       page.evaluate(() => {
@@ -288,5 +298,157 @@ test.describe('18. gym: semana por fecha', () => {
       await pullByFocusUntil(page, () => page.getByRole('button', { name: /Serie 1 de Ejercicio Espalda E2E: completada/ }).isVisible());
     }
     for (const { context } of [a, b]) await context.close();
+  });
+});
+
+/**
+ * Entrena lunes, miércoles y domingo. El jueves es libre, pero conserva una rutina antigua con sus ejercicios. Es miércoles
+ * por la mañana y el lunes no se entrenó.
+ */
+test.describe('18. gym: mover y correr la semana', () => {
+  const WEDNESDAY_MORNING = new Date(2026, 10, 18, 9, 0);
+  const BACK_TO_USUAL = 'El lunes 23 de noviembre vuelve tu horario habitual.';
+  const ROUTINES = [
+    routine('r-pecho', 'Pecho E2E', 'Lunes'),
+    routine('r-pierna', 'Pierna E2E', 'Miércoles'),
+    routine('r-antigua', 'Antigua E2E', 'Jueves'),
+    routine('r-espalda', 'Espalda E2E', 'Domingo'),
+  ];
+
+  async function seedWeek(session: TestSession): Promise<void> {
+    const base = { updatedAt: LAST_MONDAY.toISOString(), deletedAt: null, rev: 0, collection: 'gym' };
+    const days = ['Lunes', 'Miércoles', 'Domingo'];
+    const profile = {
+      gymType: 'smart_fit', trainingDaysCount: 3, selectedDays: days, goal: 'fuerza', experience: 'intermedio',
+      heightCm: 174, weightKg: 72, bmi: 23.8, bmiCategory: 'normal', defaultSessionMinutes: 60, configuredAt: '2026-11-02',
+      habitualSlots: days.map((day) => ({ day, startTime: '18:00', endTime: '19:00' })),
+    };
+    const res = await apiFetch('/sync/push', session.accessToken, {
+      method: 'POST',
+      body: JSON.stringify({
+        changes: [
+          { ...base, id: 'gym-profile', data: { kind: 'profile', value: profile } },
+          ...ROUTINES.map((value) => ({ ...base, id: value.id, data: { kind: 'routine', value } })),
+        ],
+      }),
+    });
+    expect(res.status, res.text).toBeLessThan(300);
+  }
+  const savedRoutines = (session: TestSession) => Promise.all(ROUTINES.map(({ id }) => record(session, id)));
+
+  /** Elige el día al que pasa la sesión, en el formulario de una falta. */
+  const chooseDay = async (page: Page, day: string, badge: 'Día libre' | 'Correr semana'): Promise<void> => {
+    const choice = page.locator('label').filter({ hasText: day }).filter({ hasText: badge });
+    await choice.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await choice.click();
+    await expect(page.getByText(`Vale solo esta semana. ${BACK_TO_USUAL}`)).toBeVisible();
+  };
+  const reportMiss = (page: Page) => page.getByRole('button', { name: 'Registrar motivo y continuar' }).click();
+  const confirmMove = (page: Page) => page.getByRole('button', { name: /^Reprogramar rutina \(/ }).click();
+
+  test('18h. al correr la semana solo cambian las sesiones que chocan, y el lunes vuelve todo a su sitio con el récord nuevo (C8, C9, C10, C11)', async ({ browser }) => {
+    const session = await sessionFor(userKey('s18h'));
+    await seedWeek(session);
+    const { context, page, tap } = await bootDevice(browser, session, { kind: 'mobile', now: WEDNESDAY_MORNING });
+    await openTab(page, 'Gym');
+    const before = await savedRoutines(session);
+
+    await reportMiss(page);
+    await chooseDay(page, 'Hoy (Miércoles)', 'Correr semana');
+    await expect(page.getByText('Cambios: Lunes → Miércoles · Miércoles → Jueves')).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await evidence(page, '18-correr-semana');
+    await confirmMove(page);
+    await expect(page.getByText(`Semana corrida: Lunes → Miércoles · Miércoles → Jueves. ${BACK_TO_USUAL}`)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Horario temporal/ })).toHaveCount(0);
+
+    await pickDay(page, /^Jueves/);
+    await expect(setButton(page, 'Pierna E2E', 1)).toBeVisible();
+    await expect(setButton(page, 'Antigua E2E', 1)).toHaveCount(0);
+    await pickDay(page, /^Domingo/);
+    await expect(setButton(page, 'Espalda E2E', 1)).toBeVisible();
+    expect(await savedRoutines(session)).toEqual(before);
+
+    await pickDay(page, /^Miércoles, hoy/);
+    await page.getByRole('button', { name: /Iniciemos con el entrenamiento/ }).click();
+    await setButton(page, 'Pecho E2E', 1).click();
+    await page.getByRole('button', { name: 'Cargar peso' }).click();
+    for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Sumar 2.5 kilogramos' }).click();
+    await page.getByRole('button', { name: 'Guardar Carga (62.5 kg)' }).click();
+    await page.getByRole('button', { name: /^Terminar rutina/ }).click();
+    await expect.poll(async () => (await record(session, 'r-pecho'))?.exercises, { timeout: 20_000 }).toMatchObject([{ weightKg: 62.5, personalRecordKg: 62.5 }]);
+    await expect.poll(async () => (await record(session, 'att-2026-11-18'))?.status, { timeout: 20_000 }).toBe('completed');
+
+    await comeBackAt(page, MONDAY);
+    await pickDay(page, /^Lunes, hoy/);
+    await page.getByRole('button', { name: /Iniciemos con el entrenamiento/ }).click();
+    await expect(setButton(page, 'Pecho E2E', 1)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('article', { name: 'Ejercicio Pecho E2E' })).toContainText('62.5');
+    await pickDay(page, /^Miércoles/);
+    await expect(setButton(page, 'Pierna E2E', 1)).toBeVisible();
+    // La rutina antigua del jueves sigue guardada (C10); de las demás solo cambió la entrenada.
+    expect((await savedRoutines(session)).slice(1)).toEqual(before.slice(1));
+    expect(tap.pageErrors).toEqual([]);
+    expect(relevantConsoleErrors(tap)).toEqual([]);
+    await context.close();
+  });
+
+  test('18i. en Google la semana corrida y vuelta a mover sale sin duplicados, y las demás semanas no cambian (C12)', async ({ browser }) => {
+    const key = userKey('s18i');
+    await control('/supabase/config', { loginUserKey: key });
+    const session = await sessionFor(key);
+    await seedWeek(session);
+    await seedGoogleSeries(session, [
+      ['e2e-pecho', 'Pecho E2E', 'MO', 2],
+      ['e2e-pierna', 'Pierna E2E', 'WE', 4],
+      ['e2e-espalda', 'Espalda E2E', 'SU', 8],
+    ]);
+    /** Sesiones de noviembre en Google entre dos días: «19 18:00 Gym: Pierna E2E». */
+    const sessions = async (from: number, to: number): Promise<string[]> => {
+      const query = new URLSearchParams({
+        timeMin: new Date(2026, 10, from).toISOString(), timeMax: new Date(2026, 10, to + 1).toISOString(), singleEvents: 'true',
+      });
+      const res = await apiFetch(`/google/calendar/events?${query}`, session.accessToken);
+      expect(res.status, res.text).toBe(200);
+      return (res.json as { items: Array<{ summary: string; status?: string; start: { dateTime: string } }> }).items
+        .filter((e) => e.status !== 'cancelled')
+        .map((e) => ({ at: new Date(e.start.dateTime), summary: e.summary }))
+        .sort((x, y) => x.at.getTime() - y.at.getTime())
+        .map(({ at, summary }) => `${at.getDate()} ${at.getHours()}:00 ${summary}`);
+    };
+
+    const { context, page, tap } = await signInWithGoogle(browser, WEDNESDAY_MORNING);
+    const [past, next] = [await sessions(9, 15), await sessions(23, 29)];
+    expect([past.length, next.length]).toEqual([3, 3]);
+    expect(await sessions(16, 22)).toEqual(['16 18:00 Gym: Pecho E2E', '18 18:00 Gym: Pierna E2E', '22 18:00 Gym: Espalda E2E']);
+
+    await openTab(page, 'Gym');
+    await reportMiss(page);
+    await chooseDay(page, 'Hoy (Miércoles)', 'Correr semana');
+    await confirmMove(page);
+    await expect(page.getByText(/^Semana corrida: /)).toBeVisible({ timeout: 45_000 });
+    expect(await sessions(16, 22)).toEqual(['18 18:00 Gym: Pecho E2E', '19 18:00 Gym: Pierna E2E', '22 18:00 Gym: Espalda E2E']);
+
+    // Hoy tampoco puede: la misma sesión se mueve otra vez.
+    await pickDay(page, /^Miércoles, hoy/);
+    await page.getByRole('button', { name: 'Hoy no puedo ir' }).click();
+    await reportMiss(page);
+    await chooseDay(page, 'Viernes', 'Día libre');
+    await confirmMove(page);
+    await expect(page.getByText(`Sesión del miércoles movida al viernes. ${BACK_TO_USUAL}`)).toBeVisible({ timeout: 45_000 });
+    expect(await sessions(16, 22)).toEqual(['19 18:00 Gym: Pierna E2E', '20 18:00 Gym: Pecho E2E', '22 18:00 Gym: Espalda E2E']);
+    expect([await sessions(9, 15), await sessions(23, 29)]).toEqual([past, next]);
+    await expect(page.locator('#gym-schedule-mismatch-title')).toHaveCount(0);
+    await evidence(page, '18-semana-movida-google');
+
+    await comeBackAt(page, MONDAY);
+    await expect(dayTab(page, /^Lunes, hoy: rutina programada/)).toBeVisible();
+    await expect(dayTab(page, /^Miércoles: rutina programada/)).toBeVisible();
+    await expect(dayTab(page, /^Viernes: descanso/)).toBeVisible();
+    await expect(page.getByRole('region', { name: /sincronización automática con Google Calendar/ })).toHaveCount(0);
+    await expect(page.locator('#gym-schedule-mismatch-title')).toHaveCount(0);
+    expect(await sessions(23, 29)).toEqual(next);
+    expect(tap.pageErrors).toEqual([]);
+    await context.close();
   });
 });
