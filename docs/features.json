@@ -620,6 +620,109 @@
           "pasa": true
         }
       ]
+    },
+    {
+      "id": "027",
+      "nombre": "gym-semana-por-fecha",
+      "spec": "docs/specs/027-gym-semana-por-fecha/spec.md",
+      "estado": "plan",
+      "criterios": [
+        {
+          "id": "C1",
+          "descripcion": "Dada una rutina con todas sus series marcadas un viernes, cuando llega el viernes siguiente, entonces sale con 0 series marcadas y se puede volver a marcar.",
+          "pasa": false
+        },
+        {
+          "id": "C2",
+          "descripcion": "Dada una semana anterior con series marcadas, cuando el usuario la consulta en Gym, entonces ve qué series marcó cada día, con su fecha, y no puede modificarlas.",
+          "pasa": false
+        },
+        {
+          "id": "C3",
+          "descripcion": "Dada una fecha con series marcadas, cuando se mira en Gym, en el resumen y en la cabecera de estadísticas, entonces las tres muestran las mismas series, también con un horario temporal o una rutina prestada (spec 026).",
+          "pasa": false
+        },
+        {
+          "id": "C4",
+          "descripcion": "Dado un día de entreno completado la semana pasada, cuando esta semana pasa sin entrenarlo, entonces aparece como falta pendiente y, si no tiene sesión en el calendario, en el aviso; si se marcan todas sus series de esta semana, no aparece.",
+          "pasa": false
+        },
+        {
+          "id": "C5",
+          "descripcion": "Dado un miércoles, cuando el usuario abre el lunes de esa semana y marca una serie, entonces queda guardada en la fecha de ese lunes y ninguna otra fecha cambia.",
+          "pasa": false
+        },
+        {
+          "id": "C6",
+          "descripcion": "Dada una sesión iniciada a las 23:30, cuando son las 00:10, aunque sea el paso de domingo a lunes o se recargue la app, entonces la sesión sigue accesible, sus series y su cierre se guardan en la fecha en que empezó y no cuenta como falta.",
+          "pasa": false
+        },
+        {
+          "id": "C7",
+          "descripcion": "Dada la app abierta desde el domingo, cuando el usuario vuelve a ella el lunes sin recargar, entonces ve la semana nueva, con sus fechas y sin series marcadas.",
+          "pasa": false
+        },
+        {
+          "id": "C8",
+          "descripcion": "Dada una sesión movida con «Mover solo esta semana», cuando empieza la semana siguiente, entonces el día original y el de destino vuelven a su horario habitual, con los mismos ejercicios, pesos, récords e historial que tenían, más lo registrado al entrenar.",
+          "pasa": false
+        },
+        {
+          "id": "C9",
+          "descripcion": "Dada una semana corrida con «Correr semana», cuando se consulta esa semana, entonces cada sesión desplazada aparece en su nueva fecha y cuenta como falta si no se hace; y la semana siguiente rige el orden habitual.",
+          "pasa": false
+        },
+        {
+          "id": "C10",
+          "descripcion": "Dado un día libre que conserva ejercicios guardados, cuando se mueve una sesión a ese día, entonces sus ejercicios guardados no se pierden.",
+          "pasa": false
+        },
+        {
+          "id": "C11",
+          "descripcion": "Dada una sesión movida, cuando el usuario registra un peso o un récord al entrenarla, entonces queda en su rutina habitual y se ve la semana siguiente.",
+          "pasa": false
+        },
+        {
+          "id": "C12",
+          "descripcion": "Dado Google Calendar vinculado, cuando se mueve una sesión o se corre la semana, entonces el calendario muestra esa semana las sesiones en sus nuevas fechas, sin duplicados, y las semanas siguientes las habituales, con sus títulos de siempre.",
+          "pasa": false
+        },
+        {
+          "id": "C13",
+          "descripcion": "Dado un usuario con series marcadas antes de esta versión, cuando la abre por primera vez, entonces conserva las de los días de esta semana con sesión iniciada o terminada, el resto sale sin marcar, y no cambian sus ejercicios, pesos, récords, historial, asistencia ni racha.",
+          "pasa": false
+        },
+        {
+          "id": "C14",
+          "descripcion": "Dado un dispositivo que se actualiza semanas después, o una copia de seguridad antigua que se restaura, cuando se abre la app, entonces sus series antiguas no aparecen como de esta semana ni sustituyen a las ya guardadas por fecha.",
+          "pasa": false
+        },
+        {
+          "id": "C15",
+          "descripcion": "Dada una rutina vaciada por un «Mover solo esta semana» pasado, cuya rutina sigue en el día de destino, cuando el usuario abre Gym, entonces se le ofrece devolverla a su día, viendo antes el resultado; si acepta, ese día recupera sus ejercicios, pesos y récords, y si lo rechaza, nada cambia y no se le vuelve a preguntar.",
+          "pasa": false
+        },
+        {
+          "id": "C16",
+          "descripcion": "Dados dos dispositivos sin conexión que marcan series en fechas distintas, cuando ambos sincronizan, entonces los dos muestran las series de las dos fechas.",
+          "pasa": false
+        },
+        {
+          "id": "C17",
+          "descripcion": "Dado un dispositivo con la versión anterior, cuando marca una serie y sincroniza, entonces los dispositivos actualizados conservan las series de las demás fechas y no muestran esa marca en otra semana.",
+          "pasa": false
+        },
+        {
+          "id": "C18",
+          "descripcion": "Dado un año de entrenos (seis días por semana, ocho ejercicios de cinco series), cuando se sincroniza, entonces ningún registro supera los 64 KB y las series del año llegan a otro dispositivo.",
+          "pasa": false
+        },
+        {
+          "id": "C19",
+          "descripcion": "Dadas la consulta de la semana anterior y la recuperación de rutinas, cuando se usan solo con teclado o en un móvil de 360 px, entonces se pueden completar enteras, sin desplazamiento horizontal y sin fallos de axe.",
+          "pasa": false
+        }
+      ]
     }
   ]
 }
