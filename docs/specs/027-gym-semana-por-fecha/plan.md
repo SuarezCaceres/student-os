@@ -1,6 +1,6 @@
 # Plan · 027 · Gym: cada semana empieza limpia y los cambios de una semana no se quedan
 
-> Estado: **borrador**, pendiente de que el humano lo apruebe
+> Estado: **aprobado** por el humano el 2026-12-24, con las cinco opciones recomendadas
 > Spec: [`spec.md`](./spec.md), aprobada el 2026-12-23. Dice **cómo** se implementa.
 > Las rutas sin prefijo son de `apps/web/src/`. Las líneas citadas son de `develop` en el commit 7360553.
 
@@ -15,8 +15,8 @@
 - Un campo nuevo para los movimientos: una versión anterior de la web lo borraría al guardar el perfil, y habría que duplicar la publicación en Google.
 - Guardar el movimiento solo en la asistencia: cabe una por fecha, y al correr la semana un mismo día puede recibir una sesión y ceder la suya.
 
-## Decisiones que necesito de ti
-La spec no las cubre o el código la contradice. El plan supone la opción recomendada.
+## Decisiones del humano (2026-12-24)
+La spec no las cubría o el código la contradice. Aprobó la opción recomendada en las cinco.
 
 1. **Pestañas con la versión anterior.** La spec dice que la convivencia «se resuelve al recargar», y no es así. Si una pestaña vieja sigue abierta mientras entrenas en otro dispositivo ya actualizado, no recibe esas series, y recargarla no las trae. Si además edita ese día, las borra para todos.
    - **Recomendado:** aceptarlo y documentarlo. Solo pasa en los días del despliegue, y cerrar sesión y volver a entrar lo trae todo, si nadie editó ese día.
