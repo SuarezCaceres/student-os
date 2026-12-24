@@ -92,7 +92,7 @@ Cuando un cambio del contrato (`packages/shared`) añade valores o campos nuevos
 
 ### Salud
 - `GET /health`: proceso vivo (tiempo activo y versión). No toca la base; lo usa el health check de Render.
-- `GET /health/ready`: además consulta la base por Prisma (máx. 5 s) y comprueba que trabaja en UTC, porque el adaptador de Prisma desplazaría las fechas con otra zona. 200 `{ status: 'ok', db: 'ok' }` o 503 `{ status: 'error', db: 'error' }`, sin detalles del error. Lo llama el ping cada 3 días para que Supabase (plan gratuito) no pause el proyecto tras 7 días sin actividad.
+- `GET /health/ready`: además consulta la base por Prisma (máx. 5 s) y comprueba que trabaja en UTC, porque el adaptador de Prisma desplazaría las fechas con otra zona. 200 `{ status: 'ok', db: 'ok' }` o 503 `{ status: 'error', db: 'error' }`, sin detalles del error. Lo llama el ping diario para que Supabase (plan gratuito) no pause el proyecto tras 7 días sin actividad.
 
 ## Estructura de carpetas en `apps/api/`
 ```
