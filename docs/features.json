@@ -625,7 +625,7 @@
       "id": "027",
       "nombre": "gym-semana-por-fecha",
       "spec": "docs/specs/027-gym-semana-por-fecha/spec.md",
-      "estado": "spec",
+      "estado": "plan",
       "criterios": [
         {
           "id": "C1",
