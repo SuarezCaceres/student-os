@@ -660,7 +660,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
       {!isGoogleSyncing && !isSyncingGymToGoogle && missingScheduledDays.length > 0 && (
         <GymScheduleMismatchBanner
           missingDays={missingScheduledDays}
-          selectedDay={shownDay}
+          selectedDay={selectedTab ?? todayDay}
           gymProfile={gymProfile}
           routines={routines}
           calendarBlocks={calendarBlocks}
@@ -940,7 +940,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
                   · {shownDay} ({formatShortSpanishDate(selectedDateIso)})
                 </span>
                 {isSessionInProgress && (
-                  <span className="t-badge t-badge-accent">
+                  <span className="t-badge t-badge-accent !whitespace-normal">
                     <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       Sesión en curso
