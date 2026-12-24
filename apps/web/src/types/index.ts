@@ -194,6 +194,15 @@ export type GymSessionStatus =
   | 'missed'
   | 'rescheduled';
 
+/** Series de un ejercicio hechas en una fecha (spec 027). */
+export interface GymSetMark {
+  exerciseId: string;
+  /** Nombre que tenía el ejercicio ese día. */
+  name: string;
+  /** Una por serie prevista ese día. */
+  done: boolean[];
+}
+
 export interface GymAttendanceLog {
   id: string;
   date: string; // Local wall-clock YYYY-MM-DD
@@ -215,6 +224,8 @@ export interface GymAttendanceLog {
   googleEventId?: string;
   reminderMinutes?: number[];
   streakProtected?: boolean;
+  /** Series de esa fecha. Ausente = registro de una versión anterior; `[]` = ninguna marcada. */
+  sets?: GymSetMark[];
 }
 
 export interface UserGymProfile {
