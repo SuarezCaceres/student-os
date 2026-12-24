@@ -1,8 +1,7 @@
 # Spec · 027 · Gym: cada semana empieza limpia y los cambios de una semana no se quedan
 
-> Estado: **borrador**, pendiente de que el humano la apruebe
+> Estado: **aprobada** por el humano el 2026-12-23, con las decisiones del final
 > Dice **qué** y **por qué**, no **cómo**. El cómo irá en `plan.md`, después de aprobar esta spec.
-> Los criterios están escritos suponiendo la opción recomendada de cada pregunta abierta. Si eliges otra, se corrigen antes del plan.
 
 ## Problema
 El plan de gym es semanal, pero la app guarda dentro de la rutina cosas que solo son de una semana. Eso causa dos fallos:
@@ -95,7 +94,7 @@ Cada criterio debe poder comprobarse con una prueba. Se copian a `docs/features.
 | «Correr semana» | Solo en parte. El primer cambio queda señalado; los demás no. Los ejercicios generados por la app llevan su día de origen en el identificador, pero los añadidos a mano no |
 | Ejercicios que tenía el día de destino | No. Se sobrescribieron y no queda copia, salvo en una copia de seguridad que el usuario haya descargado |
 
-Por eso C15 cubre solo «Mover solo esta semana». Para «Correr semana», ver la pregunta F.
+Por eso C15 cubre solo «Mover solo esta semana». Para «Correr semana», ver la decisión F.
 
 ## Condiciones que el plan debe respetar
 - **Zona protegida:** en principio no hace falta tocar `apps/web/src/sync/`, si las series viajan en un tipo de registro que ya existe. Un tipo nuevo sí obligaría, y necesitaría tu permiso. C16 debe cumplirse sin cambiar las reglas de fusión; si no se puede, se para y se pregunta.
@@ -104,27 +103,16 @@ Por eso C15 cubre solo «Mover solo esta semana». Para «Correr semana», ver l
 - **Límite de 64 KB por registro:** con seis ejercicios de cuatro series, un día ocupa unos 316 bytes. Todas las fechas en un solo registro llegarían al límite en unas 41 semanas a cinco días por semana, y ese registro dejaría de sincronizarse. Solo las rutinas tienen recorte automático, y solo de su historial de pesos.
 - **Versión anterior en otro dispositivo:** mientras no se actualice, puede borrar las series de una fecha si edita la asistencia de ese mismo día, y su «Mover solo esta semana» sigue vaciando rutinas. No se puede evitar desde la versión nueva; se resuelve al recargar.
 
-## Preguntas abiertas
-Ninguna está aprobada. La recomendación es la que suponen los criterios.
+## Decisiones del humano (2026-12-23)
+Aprobó las siete recomendaciones del borrador.
 
-- **A. ¿Las series cuentan solo para la fecha en que se entrena?**
-  - **Recomendado: sí.** Cada semana empieza limpia y la anterior se puede consultar.
-  - *Alternativa:* borrarlas cada lunes. Es más simple, pero se pierde lo hecho, y un dispositivo que lleve días sin abrirse podría devolver las series viejas o borrar las nuevas. Quitaría C2 y cambiaría C6.
-- **B. ¿«Mover solo esta semana» y «Correr semana» valen solo esa semana?**
-  - **Recomendado: sí, las dos.** Después vuelve el horario habitual.
-  - *Alternativa:* que «Correr semana» fije el nuevo orden. Cambiaría C9 y habría que renombrar el botón, porque ahora parece temporal.
-- **C. ¿Qué pasa con las series marcadas al publicar esta versión?**
-  - **Recomendado:** conservar las de los días de esta semana ya iniciados o terminados y desmarcar el resto. Como las marcas antiguas no tienen fecha, hay dos fallos posibles: si marcaste series esta semana sin iniciar la sesión, se desmarcan; y si iniciaste un día que ya tenía marcas viejas, esas se quedan.
-  - *Alternativa:* desmarcar todo. Es más predecible, pero quien actualice a mitad de semana pierde lo marcado. Cambiaría C13.
-- **D. ¿Hasta cuándo sigue abierta una sesión que cruza la medianoche?** Hoy, una sesión en curso con series sin marcar sale como falta en cuanto cambia el día.
-  - **Recomendado:** seis horas desde que empezó. Después, si no se terminó, se pregunta como cualquier día pendiente.
-  - *Alternativa:* sin límite, hasta que se termine. Una sesión olvidada no saldría nunca como falta.
-- **E. ¿Cuánto historial se puede consultar?**
-  - **Recomendado:** solo la semana anterior, sin editar. Las más antiguas se guardan, pero no se muestran todavía.
-  - *Alternativas:* poder ir a cualquier semana guardada, o poder corregir la semana anterior.
-- **F. ¿Cómo se recuperan las rutinas que ya se vaciaron?**
-  - **Recomendado:** ofrecerlo con confirmación, solo para «Mover solo esta semana». Para «Correr semana», avisar de qué día quedó vacío y dejar que el usuario lo arregle.
-  - *Alternativas:* devolverlas sin preguntar, con el riesgo de deshacer un orden que ya le gusta a alguien, o no recuperar nada. Lo segundo quitaría C15.
-- **G. Al correr la semana, ¿se mueven también en Google Calendar todas las sesiones desplazadas?** Hoy solo se publica la primera.
-  - **Recomendado: sí,** para que el calendario coincida con la app.
-  - *Alternativa:* publicar solo la primera y avisar de que el resto se cambia a mano. Reduce el trabajo y cambiaría C12.
+- **A. Series por fecha:** cuentan solo para la fecha en que se entrena. Se descartó borrarlas cada lunes, porque se perdería lo hecho.
+- **B. Cambios de una semana:** «Mover solo esta semana» y «Correr semana» valen solo esa semana. Después vuelve el horario habitual.
+- **C. Series marcadas al publicar esta versión:** se conservan las de los días de esta semana ya iniciados o terminados y se desmarca el resto. Como las marcas antiguas no tienen fecha, quedan dos fallos posibles: si se marcaron series esta semana sin iniciar la sesión, se desmarcan; y si se inició un día que ya tenía marcas viejas, esas se quedan.
+- **D. Sesión que cruza la medianoche:** sigue abierta seis horas desde que empezó. Después, si no se terminó, se pregunta como cualquier día pendiente.
+- **E. Historial:** solo se consulta la semana anterior, sin editar. Las más antiguas se guardan, pero no se muestran todavía.
+- **F. Rutinas ya vaciadas:** se ofrece recuperarlas con confirmación, solo para «Mover solo esta semana». Para «Correr semana», se avisa de qué día quedó vacío y el usuario lo arregla.
+- **G. Google Calendar al correr la semana:** se mueven todas las sesiones desplazadas, para que el calendario coincida con la app.
+
+## Preguntas abiertas
+- Ninguna.
