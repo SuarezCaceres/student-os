@@ -46,6 +46,8 @@ import {
   isOvernightTimeRange,
   parseTimeToMinutes,
 } from '../../utils/workSchedule';
+import { getDayOfWeekForDate } from '../../utils/chores';
+import { useToday } from '../../hooks/useToday';
 
 export interface WeeklyCalendarProps {
   blocks: CalendarBlock[];
@@ -73,16 +75,6 @@ const DAYS_OF_WEEK: DayOfWeek[] = [
   'Domingo',
 ];
 
-const DAYS_INDEX_MAP: DayOfWeek[] = [
-  'Domingo',
-  'Lunes',
-  'Martes',
-  'Miércoles',
-  'Jueves',
-  'Viernes',
-  'Sábado',
-];
-
 function checkBlockCollision(a: CalendarBlock, b: CalendarBlock): boolean {
   return doCalendarBlocksCollide(a, b);
 }
@@ -102,9 +94,15 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   isSavingWorkShift = false,
   onSaveWorkShift,
 }) => {
-  const [todayDay] = useState<DayOfWeek>(() => DAYS_INDEX_MAP[new Date().getDay()]);
+  const todayDay = getDayOfWeekForDate(useToday());
   const [viewMode, setViewMode] = useState<'grid' | 'columns'>('grid');
-  const [mobileDay, setMobileDay] = useState<DayOfWeek>(() => DAYS_INDEX_MAP[new Date().getDay()]);
+  const [mobileDay, setMobileDay] = useState<DayOfWeek>(todayDay);
+  // Al cambiar el día, quien miraba «hoy» sigue en «hoy» (spec 027).
+  const [shownToday, setShownToday] = useState(todayDay);
+  if (shownToday !== todayDay) {
+    setShownToday(todayDay);
+    if (mobileDay === shownToday) setMobileDay(todayDay);
+  }
   const [isFallbackSyncOpen, setIsFallbackSyncOpen] = useState(false);
   const [isWorkShiftModalOpen, setIsWorkShiftModalOpen] = useState(false);
   const resolvedWorkShift = workShift ?? { ...DEFAULT_NIGHT_WORK_SHIFT, enabled: false };
@@ -121,7 +119,7 @@ export const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
   // Add Block Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formTitle, setFormTitle] = useState('');
-  const [formDay, setFormDay] = useState<DayOfWeek>(() => DAYS_INDEX_MAP[new Date().getDay()]);
+  const [formDay, setFormDay] = useState<DayOfWeek>(todayDay);
   const [formStart, setFormStart] = useState('09:00');
   const [formEnd, setFormEnd] = useState('11:00');
   const [formLocation, setFormLocation] = useState('');

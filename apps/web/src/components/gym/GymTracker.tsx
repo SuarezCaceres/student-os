@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { EmptyHint } from '../common/EmptyHint';
 import {
   CalendarCheck2,
@@ -36,10 +36,8 @@ import {
   findPendingMissedDays,
   formatElapsedSeconds,
   formatShortSpanishDate,
-  getCurrentWeekDateMap,
-  getLocalIsoDate,
   getRescheduleOptions,
-  getTodayDayOfWeek,
+  getWeekDateMapFor,
   type RescheduleMode,
 } from '../../utils/gymAttendance';
 import { getGymDisplayName, getRecommendedRestSeconds } from '../../utils/routineGenerator';
@@ -60,6 +58,8 @@ import { GymMissedSummaryCard } from './GymMissedSummaryCard';
 import { GymActiveScheduleBanner } from './GymActiveScheduleBanner';
 import { GymScheduleModal } from './schedule/GymScheduleModal';
 import type { useGymSchedule } from '../../hooks/useGymSchedule';
+import { useToday } from '../../hooks/useToday';
+import { getDayOfWeekForDate } from '../../utils/chores';
 import { GymDayTabs } from './week/GymDayTabs';
 import { GymWeekHeader } from './week/GymWeekHeader';
 
@@ -196,11 +196,10 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     if (!isSyncingGymToGoogle) setIsScheduleOpen(true);
   };
 
-  // Purity-safe lazy state initialization for today's day, local week dates & onboarding
-  const [todayDay] = useState<DayOfWeek>(() => getTodayDayOfWeek());
-  const [todayIso] = useState<string>(() => getLocalIsoDate());
-  const [weekDates] = useState<Record<DayOfWeek, string>>(() => getCurrentWeekDateMap());
-  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(() => getTodayDayOfWeek());
+  const todayIso = useToday();
+  const todayDay = getDayOfWeekForDate(todayIso);
+  const weekDates = useMemo(() => getWeekDateMapFor(todayIso), [todayIso]);
+  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(todayDay);
   const [onboardingInitialStep, setOnboardingInitialStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [internalOnboardingOpen, setInternalOnboardingOpen] = useState<boolean>(
     () => autoOpenOnboarding ?? !gymProfile
@@ -227,6 +226,15 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     initialStage: 'reason' | 'encouragement_reschedule';
     existingReason?: MissReasonId;
   } | null>(null);
+
+  // Al cambiar el día, quien miraba «hoy» sigue en «hoy»; quien miraba otro día se queda en él (spec 027).
+  const [shownToday, setShownToday] = useState(todayIso);
+  if (shownToday !== todayIso) {
+    setShownToday(todayIso);
+    if (selectedDay === getDayOfWeekForDate(shownToday)) setSelectedDay(todayDay);
+    // Una falta de la semana anterior ya no se puede reprogramar en esta.
+    if (getWeekDateMapFor(shownToday).Lunes !== weekDates.Lunes) setPinnedMissDay(null);
+  }
 
   const selectDay = (day: DayOfWeek) => {
     setPinnedMissDay(null);

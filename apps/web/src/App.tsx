@@ -8,6 +8,7 @@ import { useHasSynced } from './hooks/useHasSynced';
 import { useChores } from './hooks/useChores';
 import { useStartTab } from './hooks/useStartTab';
 import { useSemesterWeek } from './hooks/useSemesterWeek';
+import { useToday } from './hooks/useToday';
 import { localIsoToday, weekFromStart } from './utils/semesterWeek';
 import { whenIdle } from './utils/whenIdle';
 import { isSyncConfigured } from './services/supabase';
@@ -72,6 +73,7 @@ import {
   applyRoutineReschedule,
   getCurrentWeekDateMap,
   getLocalIsoDate,
+  getWeekDateMapFor,
   type RescheduleMode,
 } from './utils/gymAttendance';
 import {
@@ -138,7 +140,10 @@ export const App: React.FC = () => {
   const [isGoogleConnected, setIsGoogleConnected] = useState<boolean>(() =>
     Boolean(getStoredGoogleMeta().connected && getStoredAccessToken())
   );
-  const [weekDates] = useState<Record<DayOfWeek, string>>(() => getCurrentWeekDateMap());
+  const today = useToday();
+  const weekStart = getWeekDateMapFor(today).Lunes;
+  // Solo cambia al empezar otra semana: no se vuelve a consultar Google cada medianoche.
+  const weekDates = useMemo(() => getWeekDateMapFor(weekStart), [weekStart]);
   const googleBusyCount = useMemo(
     () => Object.values(googleBusyByDate).reduce((sum, list) => sum + list.length, 0),
     [googleBusyByDate]
@@ -150,6 +155,17 @@ export const App: React.FC = () => {
   const [hasGoogleWeekReady, setHasGoogleWeekReady] = useState(false);
   const [deletedGymDatesThisSession, setDeletedGymDatesThisSession] = useState<string[]>([]);
   const deletedGymMasterByDateRef = useRef<Record<string, string>>({});
+  // Al empezar otra semana se descarta lo leído de Google de la anterior: con las fechas nuevas parecería que faltan
+  // todas las sesiones (spec 027). El efecto de carga inicial vuelve a consultar en cuanto cambia `weekDates`.
+  const [googleWeekStart, setGoogleWeekStart] = useState(weekStart);
+  if (googleWeekStart !== weekStart) {
+    setGoogleWeekStart(weekStart);
+    setGoogleEvents([]);
+    setGoogleBusyByDate({});
+    setHasGoogleWeekReady(false);
+    setGoogleImpactReport(null);
+    setIsGoogleImpactModalOpen(false);
+  }
   const [googleActionBanner, setGoogleActionBanner] = useState<{
     tone: 'warn' | 'error' | 'ok';
     text: string;
@@ -173,7 +189,13 @@ export const App: React.FC = () => {
   const googleEventsRef = useRef<GoogleCalendarEvent[]>(googleEvents);
   const googleBusyByDateRef = useRef<Record<string, BusyInterval[]>>(googleBusyByDate);
   const lastGoogleSyncAtRef = useRef<number>(0);
-  const googleSyncInFlightRef = useRef<boolean>(false);
+  /** Semana que se está consultando en Google, si hay una consulta en marcha. */
+  const googleSyncInFlightRef = useRef<string | null>(null);
+  const weekStartRef = useRef(weekStart);
+
+  useEffect(() => {
+    weekStartRef.current = weekStart;
+  }, [weekStart]);
 
   useEffect(() => {
     calendarBlocksRef.current = state.calendarBlocks;
@@ -248,17 +270,20 @@ export const App: React.FC = () => {
               source: options?.source ?? ('internal_mutation' as const),
             };
 
-      if (normalized.source === 'auto_poll' && googleSyncInFlightRef.current) {
+      if (normalized.source === 'auto_poll' && googleSyncInFlightRef.current === weekDates.Lunes) {
         return;
       }
 
       const token = normalized.explicitToken || (await trySilentGoogleReconnect());
-      if (!token) return;
+      // Si la semana cambió mientras tanto, ya hay otra consulta con las fechas nuevas: esta sobra.
+      const isStale = () => weekStartRef.current !== weekDates.Lunes;
+      if (!token || isStale()) return;
 
-      googleSyncInFlightRef.current = true;
+      googleSyncInFlightRef.current = weekDates.Lunes;
       setIsGoogleSyncing(true);
       try {
         const { events, busyByDate } = await fetchGoogleEventsAndBusyForWeek(token, weekDates);
+        if (isStale()) return;
         lastGoogleSyncAtRef.current = Date.now();
         googleEventsRef.current = events;
         googleBusyByDateRef.current = busyByDate;
@@ -308,8 +333,10 @@ export const App: React.FC = () => {
           setIsGoogleConnected(false);
         }
       } finally {
-        googleSyncInFlightRef.current = false;
-        setIsGoogleSyncing(false);
+        if (googleSyncInFlightRef.current === weekDates.Lunes) {
+          googleSyncInFlightRef.current = null;
+          setIsGoogleSyncing(false);
+        }
       }
     },
     [weekDates, setState, pruneMirroredLocalGymBlocks]
@@ -2271,7 +2298,7 @@ export const App: React.FC = () => {
           hasGoogleWeekReady,
           isGoogleSyncing,
           weekDates,
-          todayIso: getLocalIsoDate(),
+          todayIso: today,
           dismissedDates: state.dismissedGymScheduleAlerts,
           deletedDatesThisSession: deletedGymDatesThisSession,
         }),
@@ -2285,6 +2312,7 @@ export const App: React.FC = () => {
       hasGoogleWeekReady,
       isGoogleSyncing,
       weekDates,
+      today,
       state.dismissedGymScheduleAlerts,
       deletedGymDatesThisSession,
     ]
@@ -2418,7 +2446,7 @@ export const App: React.FC = () => {
                     state={visibleState}
                     googleEvents={visibleGoogleEvents}
                     gymEnabled={isGymEnabled}
-                    todayDateIso={getLocalIsoDate()}
+                    todayDateIso={today}
                     missingGymScheduleCount={missingScheduledGymDays.length}
                     onOpenQuickAddWithTab={(tab) => handleOpenQuickAdd(tab)}
                     onNavigateTab={selectTab}
@@ -2429,7 +2457,7 @@ export const App: React.FC = () => {
                 gymEnabled={isGymEnabled}
                 onEnableGym={handleEnableGym}
                 onDisableGym={handleDisableGym}
-                todayDateIso={getLocalIsoDate()}
+                todayDateIso={today}
                 attendanceLogs={state.gymAttendanceLogs}
                 missingScheduledGymDays={missingScheduledGymDays}
                 onNavigateTab={selectTab}
