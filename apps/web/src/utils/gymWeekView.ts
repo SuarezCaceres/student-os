@@ -1,6 +1,7 @@
 import type { DayOfWeek, GymAttendanceLog, GymRoutine, GymSetMark, UserGymProfile } from '../types';
 import { getLocalIsoDateFromTimestamp, habitualDayCounts, MISS_REASON_OPTIONS } from './gymAttendance';
 import { formatSpanishDay, resolveGymWeek } from './gymPlan';
+import { isDayDone } from './gymSets';
 import { ORDERED_DAYS } from './routineGenerator';
 
 /**
@@ -54,10 +55,14 @@ const LOG_STATUS: Record<Exclude<GymAttendanceLog['status'], 'idle'>, PastDaySta
 
 const hasDoneSet = (log: GymAttendanceLog): boolean => Boolean(log.sets?.some((mark) => mark.done.some(Boolean)));
 
-/** Estado que cuenta el registro. `idle` son series marcadas sin iniciar la sesión: sin ninguna hecha, no dice nada. */
+/**
+ * Estado que cuenta el registro. `idle` son series marcadas sin iniciar la sesión: sin ninguna hecha, no dice nada; con
+ * todas hechas, el día cuenta como entrenado, igual que para las faltas.
+ */
 function statusOf(log: GymAttendanceLog | undefined): PastDayStatus | undefined {
   if (!log) return undefined;
   if (log.status !== 'idle') return LOG_STATUS[log.status];
+  if (isDayDone(undefined, log)) return 'completed';
   return hasDoneSet(log) ? 'unfinished' : undefined;
 }
 

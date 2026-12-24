@@ -94,6 +94,14 @@ import {
 } from './services/googleCalendar';
 import { GOOGLE_REAUTH_MESSAGES } from './services/googleReauthMessages';
 import { useGymLogs } from './hooks/useGymLogs';
+import {
+  dismissRecovery,
+  findEmptiedTrainingDays,
+  findRecoverableRoutines,
+  isEmptiedRoutine,
+  restoreRoutine,
+  type RecoverableRoutine,
+} from './utils/gymRecovery';
 import { useGymSchedule } from './hooks/useGymSchedule';
 import {
   dayOfWeekOf,
@@ -622,6 +630,8 @@ export const App: React.FC = () => {
       const updatedRoutines = [...prev.gymRoutines];
       updatedRoutines[routineIndex] = {
         ...updatedRoutines[routineIndex],
+        // Un día vaciado por una reprogramación antigua se llamaba «Sesión reprogramada al…» (spec 027, C15).
+        ...(isEmptiedRoutine(updatedRoutines[routineIndex]) ? { name: `Rutina de ${day}` } : {}),
         exercises: [...updatedRoutines[routineIndex].exercises, exercise],
       };
 
@@ -631,6 +641,20 @@ export const App: React.FC = () => {
       };
     });
   }, [setState]);
+
+  const gymRecovery = useMemo(
+    () => ({
+      offer: findRecoverableRoutines(state, today)[0],
+      emptiedDay: findEmptiedTrainingDays(state, today)[0],
+      onRestore: (offer: RecoverableRoutine) => {
+        const canRestore = restoreRoutine(state, offer, today) !== state;
+        if (canRestore) setState((prev) => restoreRoutine(prev, offer, today));
+        return canRestore;
+      },
+      onDismiss: (key: string) => setState((prev) => dismissRecovery(prev, key)),
+    }),
+    [state, today, setState]
+  );
 
   const handleDeleteGymExercise = useCallback((visibleRoutineId: string, exerciseId: string) => {
     const { routineId } = parseRoutineRef(visibleRoutineId);
@@ -2463,6 +2487,7 @@ export const App: React.FC = () => {
               onUpdateExercise={handleUpdateGymExercise}
               missingScheduledDays={missingScheduledGymDays}
               onDisableGym={handleDisableGym}
+              recovery={gymRecovery}
               onDismissMissingGymDay={handleDismissMissingGymDay}
               onSwapFixedGymDay={handleSwapFixedGymDay}
               onRemoveFixedGymDay={handleRemoveFixedGymDay}

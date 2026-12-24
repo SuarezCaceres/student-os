@@ -54,8 +54,10 @@ describe('buildPastGymWeek (spec 027, C2)', () => {
     expect(dayOf('Domingo', [log('Domingo', { status: 'in_progress', sets: SETS })])).toMatchObject({ status: 'unfinished', sets: SETS });
   });
 
-  it('series marcadas sin iniciar la sesión: sin terminar; si se desmarcaron todas, como sin registro', () => {
+  it('series marcadas sin iniciar la sesión: sin terminar; completada si están todas y sin registro si no queda ninguna', () => {
     expect(dayOf('Martes', [log('Martes', { status: 'idle', sets: SETS })]).status).toBe('unfinished');
+    const all = [{ ...SETS[0], done: [true, true] }];
+    expect(dayOf('Martes', [log('Martes', { status: 'idle', sets: all })]).status).toBe('completed');
     const none = [{ ...SETS[0], done: [false, false] }];
     expect(dayOf('Lunes', [log('Lunes', { status: 'idle', sets: none })])).toMatchObject({ status: 'no_record', sessionName: undefined });
     expect(dayOf('Martes', [log('Martes', { status: 'idle' })]).status).toBe('rest');

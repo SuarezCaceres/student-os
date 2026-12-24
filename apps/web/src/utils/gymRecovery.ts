@@ -47,6 +47,10 @@ const MOVED_TAG_SUFFIX = /\s*·\s*Reprogramado$/;
 const movedToByName = (routine: GymRoutine | undefined): DayOfWeek | undefined =>
   routine?.name.match(PLACEHOLDER_NAME)?.[1] as DayOfWeek | undefined;
 
+/** Rutina que una reprogramación antigua dejó sin ejercicios. */
+export const isEmptiedRoutine = (routine: GymRoutine): boolean =>
+  routine.exercises.length === 0 && movedToByName(routine) !== undefined;
+
 const routineOn = (routines: GymRoutine[], day: DayOfWeek): GymRoutine | undefined =>
   routines.find((r) => r.dayOfWeek === day);
 
