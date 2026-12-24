@@ -188,6 +188,18 @@ describe('App abierta desde el domingo (spec 027, C7)', { timeout: 20_000 }, () 
     expect(dayTab(/^Lunes, hoy/)).toBeTruthy();
   });
 
+  it('en «Resumen», la rutina de hoy cambia al momento y sus series se guardan en el lunes (C3, C7)', async () => {
+    openOnSunday('Resumen');
+    expect(screen.getAllByText(/Entrenamiento \(Dom\)/).length).toBeGreaterThan(0);
+
+    await comeBackOnMonday();
+
+    expect(screen.queryByText(/Entrenamiento \(Dom\)/)).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: /^S1 · / })[0]);
+    const logs = (JSON.parse(localStorage.getItem(APP_STATE_STORAGE_KEY)!) as AppState).gymAttendanceLogs;
+    expect(logs?.find((log) => log.date === '2026-11-23')?.sets).toMatchObject([{ exerciseId: 'ex-Lunes', done: [true, false] }]);
+  });
+
   it('en «Horario», el día señalado también cambia solo', async () => {
     google.fetchWeek.mockImplementation(async (_token, weekDates) => weekResponse(weekDates));
     openOnSunday('Horario');

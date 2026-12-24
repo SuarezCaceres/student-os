@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { EmptyHint } from '../common/EmptyHint';
 import {
   CalendarCheck2,
@@ -242,9 +242,15 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   const openSession = useOpenGymSession(effectiveLogs, todayIso);
   const overnightSession = openSession && openSession.date < todayIso ? openSession : undefined;
   const [leftSessionDate, setLeftSessionDate] = useState<string | null>(null);
-  /** Día pasado sin asistencia en el que se eligió «Sí entrené» (spec 027, C5). */
+  /** Día pasado sin entrenar, o con la falta registrada, en el que se eligió «Sí entrené» (spec 027, C5). */
   const [markingDate, setMarkingDate] = useState<string | null>(null);
   const [isPastWeekOpen, setIsPastWeekOpen] = useState(false);
+  // El botón pulsado desaparece al mostrar la rutina: el foco pasa a su título en vez de perderse.
+  const routineHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [routineFocusRequest, setRoutineFocusRequest] = useState(0);
+  useEffect(() => {
+    if (routineFocusRequest > 0) routineHeadingRef.current?.focus();
+  }, [routineFocusRequest]);
   const [statusAnnouncement, setStatusAnnouncement] = useState<string>('');
   const [pinnedMissDay, setPinnedMissDay] = useState<{
     dayOfWeek: DayOfWeek;
@@ -291,9 +297,10 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             routines: habitualRoutines,
             logs: effectiveLogs,
             weekDates: getWeekDateMapFor(addIsoDays(todayIso, -7)),
+            openDate: openSession?.date,
           })
         : null,
-    [isPastWeekOpen, habitualProfile, habitualRoutines, effectiveLogs, todayIso]
+    [isPastWeekOpen, habitualProfile, habitualRoutines, effectiveLogs, openSession?.date, todayIso]
   );
 
   // Rest Timer state
@@ -837,6 +844,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             // Al terminarla se vuelve a hoy, no al día que se estaba mirando.
             setIsPastWeekOpen(false);
             setSelectedDay(todayDay);
+            setRoutineFocusRequest((n) => n + 1);
           }}
         />
       )}
@@ -867,11 +875,17 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           weekDates={weekDates}
           todayIso={todayIso}
           onCancel={() => setPinnedMissDay(null)}
-          onMarkSets={() => {
-            selectDay(activeMissFlow.dayOfWeek);
-            setMarkingDate(activeMissFlow.dateIso);
-            setStatusAnnouncement(`Marca las series que hiciste el ${activeMissFlow.dayOfWeek}.`);
-          }}
+          // Una sesión ya movida se marca en su día nuevo.
+          onMarkSets={
+            effectiveLogs.find((log) => log.date === activeMissFlow.dateIso)?.status === 'rescheduled'
+              ? undefined
+              : () => {
+                  selectDay(activeMissFlow.dayOfWeek);
+                  setMarkingDate(activeMissFlow.dateIso);
+                  setStatusAnnouncement(`Marca las series que hiciste el ${activeMissFlow.dayOfWeek.toLowerCase()}.`);
+                  setRoutineFocusRequest((n) => n + 1);
+                }
+          }
           onSubmitMissReason={(payload) => {
             setStatusAnnouncement(
               `Inasistencia del ${payload.dayOfWeek} registrada. Elige cómo reprogramar tu semana.`
@@ -918,7 +932,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           }}
           onFinishWithoutReschedule={() => setPinnedMissDay(null)}
         />
-      ) : selectedDayLog?.status === 'missed' || selectedDayLog?.status === 'rescheduled' ? (
+      ) : (selectedDayLog?.status === 'missed' && markingDate !== selectedDateIso) || selectedDayLog?.status === 'rescheduled' ? (
         <GymMissedSummaryCard
           log={selectedDayLog}
           isToday={isShowingToday}
@@ -997,7 +1011,11 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
                   <span className="t-badge">Próxima sesión · ~2h</span>
                 )}
               </div>
-              <h3 className="text-xl sm:text-2xl font-medium tracking-[-0.025em] text-[var(--ink)] leading-snug text-balance">
+              <h3
+                ref={routineHeadingRef}
+                tabIndex={-1}
+                className="text-xl sm:text-2xl font-medium tracking-[-0.025em] text-[var(--ink)] leading-snug text-balance outline-none"
+              >
                 {currentRoutine.name}
               </h3>
             </div>

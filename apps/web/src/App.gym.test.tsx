@@ -134,6 +134,57 @@ describe('Gym por fecha', () => {
     expect(saved().gymAttendanceLogs).toMatchObject([{ date: MONDAY, status: 'idle', sets: [{ done: [false, true] }] }]);
   });
 
+  it('«Sí entrené» corrige una falta ya registrada: deja de serlo al marcar la primera serie (C5)', async () => {
+    await open(seed(), at('2026-11-18'));
+    await openGym();
+    fireEvent.click(await screen.findByRole('button', { name: /Registrar motivo y continuar/ }));
+    expect(saved().gymAttendanceLogs).toMatchObject([{ date: MONDAY, status: 'missed' }]);
+    fireEvent.click(screen.getByRole('button', { name: /Cambiar motivo/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí entrené: marcar mis series' }));
+
+    // El botón ya no está: el foco pasa al título de la rutina.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Rutina Lunes' }));
+    expect(saved().gymAttendanceLogs).toMatchObject([{ status: 'missed' }]);
+    fireEvent.click(setButtons()[0]);
+    expect(pressed()).toEqual(['true', 'false']);
+    const [log] = saved().gymAttendanceLogs!;
+    expect(log).toMatchObject({ date: MONDAY, status: 'idle', sets: [{ done: [true, false] }] });
+    expect(log.missReason).toBeUndefined();
+  });
+
+  it('restaurar una copia antigua conserva las series que ya había por fecha (C14)', async () => {
+    await open(seed({ logs: [done(MONDAY, 'Lunes')] }), at('2026-11-18'));
+    const old = seed({ logs: [done(MONDAY, 'Lunes', false), done('2026-11-09', 'Lunes', false)], marked: true });
+    fireEvent.click(screen.getByRole('button', { name: /Respaldo JSON/ }));
+    const input = await waitFor(() => {
+      const found = document.querySelector<HTMLInputElement>('input[type="file"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    fireEvent.change(input, { target: { files: [new File([JSON.stringify(old)], 'copia.json', { type: 'application/json' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: /^(Confirmar|Restaurar|Sí)/ }));
+    await waitFor(() => expect(saved().gymAttendanceLogs).toHaveLength(2));
+    const byDate = Object.fromEntries(saved().gymAttendanceLogs!.map((log) => [log.date, log.sets]));
+    expect(byDate[MONDAY]).toMatchObject([{ done: [true, true] }]);
+    expect(byDate['2026-11-09']).toBeUndefined();
+  });
+
+  it('llenar un día que vació «Correr semana» no lo convierte en una falta si ya pasó (C15)', async () => {
+    const state = seed({
+      logs: [{ id: 'x', date: '2026-11-09', dayOfWeek: 'Lunes', routineId: 'gym-Lunes', routineName: 'Rutina Lunes', status: 'rescheduled', rescheduledToDay: 'Viernes', rescheduledToDate: '2026-11-13' }],
+    });
+    state.gymRoutines[0] = { ...state.gymRoutines[0], name: 'Sesión reprogramada al Viernes', tag: 'Reprogramado', exercises: [] };
+    await open(state, at('2026-11-18'));
+    await openGym();
+    fireEvent.click(await screen.findByRole('button', { name: /Agregar ejercicios al lunes/ }));
+    fireEvent.change(screen.getByLabelText('Nombre del ejercicio'), { target: { value: 'Banca' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar ejercicio' }));
+
+    expect(saved().gymRoutines[0]).toMatchObject({ name: 'Rutina de Lunes', tag: 'Entrenamiento', exercises: [{ name: 'Banca' }] });
+    expect(saved().gymProfile?.dayStartDates).toEqual({ Lunes: '2026-11-18' });
+    expect(screen.queryByRole('button', { name: /Registrar motivo y continuar/ })).toBeNull();
+  });
+
   it('las marcas antiguas de una sesión terminada esta semana se ven, y se guardan tras sincronizar (C13)', async () => {
     await open(seed({ marked: true, logs: [done(MONDAY, 'Lunes', false)] }), at('2026-11-18'));
     expect(saved().gymAttendanceLogs?.[0].sets).toBeUndefined();
@@ -159,7 +210,11 @@ describe('la sesión del domingo por la noche (C6)', () => {
 
     // Mirar otro día no la pierde.
     fireEvent.click(screen.getByRole('tab', { name: /^Martes/ }));
+    // En la semana anterior figura en curso, no sin terminar.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver semana anterior' }));
+    expect(screen.getByRole('tab', { name: 'Domingo 22 de noviembre: en curso' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Volver a la sesión' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Rutina Domingo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Terminar rutina del domingo' }));
     expect(saved().gymAttendanceLogs).toMatchObject([{ date: SUNDAY, status: 'completed', durationMinutes: 40, sets: [{ done: [true, false] }] }]);
     expect(saved().streak).toBe(emptyAppState.streak + 1);

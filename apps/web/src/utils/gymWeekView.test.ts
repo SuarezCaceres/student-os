@@ -54,6 +54,14 @@ describe('buildPastGymWeek (spec 027, C2)', () => {
     expect(dayOf('Domingo', [log('Domingo', { status: 'in_progress', sets: SETS })])).toMatchObject({ status: 'unfinished', sets: SETS });
   });
 
+  it('la sesión que sigue abierta figura en curso; con todas las series y sin terminar, completada', () => {
+    const running = log('Domingo', { status: 'in_progress', sets: [{ ...SETS[0], done: [true, true] }] });
+    const statusWith = (openDate?: string) =>
+      buildPastGymWeek({ profile: PROFILE, routines: ROUTINES, logs: [running], weekDates: WEEK, openDate }).days[6].status;
+    expect(statusWith(running.date)).toBe('open');
+    expect(statusWith()).toBe('completed');
+  });
+
   it('series marcadas sin iniciar la sesión: sin terminar; completada si están todas y sin registro si no queda ninguna', () => {
     expect(dayOf('Martes', [log('Martes', { status: 'idle', sets: SETS })]).status).toBe('unfinished');
     const all = [{ ...SETS[0], done: [true, true] }];

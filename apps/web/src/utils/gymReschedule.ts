@@ -1,7 +1,7 @@
 import type { AppState, CalendarBlock, DayOfWeek, GymAttendanceLog, GymScheduleOverride, GymScheduleSlot } from '../types';
 import { buildGymCalendarBlockPayload } from './calendarSlotFinder';
 import { dayOfWeekOf, isWeekChange, resolveGymWeek } from './gymPlan';
-import { saveDayLog } from './gymSessions';
+import { saveDayLog, toIdle, withoutDestination } from './gymSessions';
 import type { MoveResult } from './gymWeekChange';
 import { getGymDisplayName } from './routineGenerator';
 
@@ -14,27 +14,6 @@ type GymState = Pick<
 
 const withoutDates = (alerts: string[] | undefined, dates: string[]): string[] =>
   (alerts ?? []).filter((date) => !dates.includes(date));
-
-/** Quita de la asistencia el destino que tenía. El evento suelto de Google se olvida cuando ya no existe. */
-function withoutDestination(log: GymAttendanceLog): GymAttendanceLog {
-  const next = { ...log };
-  delete next.rescheduledToDay;
-  delete next.rescheduledToDate;
-  delete next.rescheduledSlotStart;
-  delete next.rescheduledSlotEnd;
-  delete next.rescheduledCalendarBlockId;
-  return next;
-}
-
-/** Deja de ser una falta: ese día recibe otra sesión, o la suya vuelve a su sitio. */
-function toIdle(log: GymAttendanceLog): GymAttendanceLog {
-  const next = { ...withoutDestination(log), status: 'idle' as const };
-  delete next.missReason;
-  delete next.missNote;
-  delete next.encouragementMessage;
-  delete next.streakProtected;
-  return next;
-}
 
 /** Aplica «Mover solo esta semana» o «Correr semana»: horario de la semana, asistencia, bloques y avisos. */
 export function applyWeekChange<T extends GymState>(

@@ -1,4 +1,4 @@
-import type { AppState, DayOfWeek, GymAttendanceLog, GymRoutine } from '../types';
+import type { AppState, DayOfWeek, GymAttendanceLog, GymExercise, GymRoutine, UserGymProfile } from '../types';
 import { dayOfWeekOf } from './gymPlan';
 import { addIsoDays } from './gymScheduleSync';
 import { ORDERED_DAYS } from './routineGenerator';
@@ -48,7 +48,7 @@ const movedToByName = (routine: GymRoutine | undefined): DayOfWeek | undefined =
   routine?.name.match(PLACEHOLDER_NAME)?.[1] as DayOfWeek | undefined;
 
 /** Rutina que una reprogramación antigua dejó sin ejercicios. */
-export const isEmptiedRoutine = (routine: GymRoutine): boolean =>
+const isEmptiedRoutine = (routine: GymRoutine): boolean =>
   routine.exercises.length === 0 && movedToByName(routine) !== undefined;
 
 const routineOn = (routines: GymRoutine[], day: DayOfWeek): GymRoutine | undefined =>
@@ -177,6 +177,36 @@ export function findEmptiedTrainingDays(state: GymRecoveryState, todayIso: strin
   });
 }
 
+/** Si el día de esta semana ya pasó, estaba vacío y no se pudo entrenar: que no salga como falta al llenarlo. */
+function countFromToday(profile: UserGymProfile | undefined, day: DayOfWeek, todayIso: string): UserGymProfile | undefined {
+  const dateIso = addIsoDays(mondayOf(todayIso), ORDERED_DAYS.indexOf(day));
+  return profile && dateIso < todayIso
+    ? { ...profile, dayStartDates: { ...profile.dayStartDates, [day]: todayIso } }
+    : profile;
+}
+
+/** Añade un ejercicio a la rutina guardada de un día. Si una reprogramación la había vaciado, deja de llamarse así. */
+export function addExerciseTo<S extends GymRecoveryState>(
+  state: S,
+  day: DayOfWeek,
+  exercise: GymExercise,
+  todayIso: string,
+): S {
+  const routine = routineOn(state.gymRoutines, day);
+  const isEmptied = routine !== undefined && isEmptiedRoutine(routine);
+  const fresh = { name: `Rutina de ${day}`, tag: 'Entrenamiento' };
+  const next: GymRoutine = {
+    ...(routine ?? { id: `gym-${day}`, dayOfWeek: day, ...fresh }),
+    ...(isEmptied ? fresh : {}),
+    exercises: [...(routine?.exercises ?? []), exercise],
+  };
+  return {
+    ...state,
+    ...(isEmptied ? { gymProfile: countFromToday(state.gymProfile, day, todayIso) } : {}),
+    gymRoutines: routine ? state.gymRoutines.map((r) => (r === routine ? next : r)) : [...state.gymRoutines, next],
+  };
+}
+
 /**
  * Devuelve la rutina a su día. Vuelve a detectar con el estado actual: si la oferta ya no se cumple, devuelve el mismo
  * objeto `state`, sin cambios.
@@ -198,19 +228,9 @@ export function restoreRoutine<S extends GymRecoveryState>(state: S, offer: Reco
     .slice(1, -1)
     .filter((day) => !state.gymProfile?.selectedDays.includes(day))
     .map((day) => routineOn(state.gymRoutines, day));
-  // Si el día de esta semana ya pasó, estaba vacío y no se pudo entrenar: que no salga como falta al recuperarlo.
-  const originDate = addIsoDays(mondayOf(todayIso), ORDERED_DAYS.indexOf(offer.originDay));
-  const isOriginPast = originDate < todayIso;
   return {
     ...state,
-    ...(isOriginPast && state.gymProfile
-      ? {
-          gymProfile: {
-            ...state.gymProfile,
-            dayStartDates: { ...state.gymProfile.dayStartDates, [offer.originDay]: todayIso },
-          },
-        }
-      : {}),
+    gymProfile: countFromToday(state.gymProfile, offer.originDay, todayIso),
     gymRoutines: state.gymRoutines.map((routine) => {
       if (routine === current.before.origin) return current.after.origin;
       if (routine === current.before.holder) return current.after.holder;

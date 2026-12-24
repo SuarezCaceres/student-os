@@ -11,6 +11,7 @@ export interface GymPastDayPanelProps {
 
 const STATUS_BADGE: Record<PastDayStatus, string> = {
   completed: 't-badge-ok',
+  open: 't-badge-accent',
   unfinished: 't-badge-warn',
   missed: 't-badge-warn',
   rescheduled: '',
@@ -31,6 +32,8 @@ function describeWithoutSets(day: PastGymDay): string | null {
       return 'Era día de descanso.';
     case 'no_record':
       return 'Tocaba entrenar, pero no quedó nada registrado.';
+    case 'open':
+      return 'Todavía no has marcado ninguna serie.';
     case 'completed':
     case 'unfinished':
       return 'No marcaste ninguna serie.';

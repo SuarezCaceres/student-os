@@ -94,10 +94,10 @@ import { GOOGLE_REAUTH_MESSAGES } from './services/googleReauthMessages';
 import { useGymLogs } from './hooks/useGymLogs';
 import { useGymReschedule } from './hooks/useGymReschedule';
 import {
+  addExerciseTo,
   dismissRecovery,
   findEmptiedTrainingDays,
   findRecoverableRoutines,
-  isEmptiedRoutine,
   restoreRoutine,
   type RecoverableRoutine,
 } from './utils/gymRecovery';
@@ -637,37 +637,10 @@ export const App: React.FC = () => {
   }, [setState]);
 
   // Gym Handlers
-  const handleAddGymExercise = useCallback((day: DayOfWeek, exercise: GymExercise) => {
-    setState((prev) => {
-      const routineIndex = prev.gymRoutines.findIndex((r) => r.dayOfWeek === day);
-      if (routineIndex === -1) {
-        const newRoutine = {
-          id: `gym-${day}`,
-          name: `Rutina de ${day}`,
-          dayOfWeek: day,
-          tag: 'Entrenamiento',
-          exercises: [exercise],
-        };
-        return {
-          ...prev,
-          gymRoutines: [...prev.gymRoutines, newRoutine],
-        };
-      }
-
-      const updatedRoutines = [...prev.gymRoutines];
-      updatedRoutines[routineIndex] = {
-        ...updatedRoutines[routineIndex],
-        // Un día vaciado por una reprogramación antigua se llamaba «Sesión reprogramada al…» (spec 027, C15).
-        ...(isEmptiedRoutine(updatedRoutines[routineIndex]) ? { name: `Rutina de ${day}` } : {}),
-        exercises: [...updatedRoutines[routineIndex].exercises, exercise],
-      };
-
-      return {
-        ...prev,
-        gymRoutines: updatedRoutines,
-      };
-    });
-  }, [setState]);
+  const handleAddGymExercise = useCallback(
+    (day: DayOfWeek, exercise: GymExercise) => setState((prev) => addExerciseTo(prev, day, exercise, today)),
+    [setState, today]
+  );
 
   const gymRecovery = useMemo(
     () => ({

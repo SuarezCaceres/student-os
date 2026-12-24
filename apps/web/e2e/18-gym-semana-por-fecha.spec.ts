@@ -135,7 +135,6 @@ async function signInWithGoogle(browser: Browser, now: Date) {
 const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-/** Marca que se pierde si la página se recarga. */
 /** Gym a 360 px de ancho, en claro o en oscuro. */
 async function bootNarrow(browser: Browser, session: TestSession, theme: 'dark' | 'light', now: Date) {
   const device = await bootDevice(browser, session, { kind: 'desktop', colorScheme: theme, now });
@@ -171,6 +170,7 @@ async function checkAccessible(page: Page, name: string, scope: Locator): Promis
   expect(small, `${name}: controles de menos de 44 px`).toEqual([]);
 }
 
+/** Marca que se pierde si la página se recarga. */
 const markPage = (page: Page) => page.evaluate(() => void Object.assign(window, { __e2eSinRecargar: true }));
 const isSamePage = (page: Page) => page.evaluate(() => '__e2eSinRecargar' in window);
 
@@ -619,7 +619,7 @@ test.describe('18. gym: semana anterior y rutinas por recuperar', () => {
 
       const notice = page.getByRole('region', { name: 'Rutina por recuperar' });
       await checkAccessible(page, 'aviso', notice);
-      await notice.getByRole('button', { name: 'Ver cómo quedaría' }).focus();
+      await tabTo(page, notice.getByRole('button', { name: 'Ver cómo quedaría' }));
       await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();

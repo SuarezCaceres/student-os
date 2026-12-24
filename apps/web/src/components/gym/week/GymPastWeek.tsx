@@ -21,6 +21,7 @@ export interface GymPastWeekProps {
 const ICON_CLASS = 'w-3.5 h-3.5 shrink-0';
 const STATUS_ICON: Record<PastDayStatus, React.ReactNode> = {
   completed: <Check className={`${ICON_CLASS} text-[var(--ok)]`} aria-hidden="true" />,
+  open: <Clock className={`${ICON_CLASS} text-[var(--action)]`} aria-hidden="true" />,
   unfinished: <Clock className={`${ICON_CLASS} text-[var(--warn)]`} aria-hidden="true" />,
   missed: <AlertCircle className={`${ICON_CLASS} text-[var(--warn)]`} aria-hidden="true" />,
   rescheduled: <CalendarClock className={`${ICON_CLASS} text-[var(--muted)]`} aria-hidden="true" />,

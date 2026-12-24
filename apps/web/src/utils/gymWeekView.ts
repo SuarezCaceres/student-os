@@ -9,7 +9,7 @@ import { ORDERED_DAYS } from './routineGenerator';
  * tocaba entrenar en los días sin registro, así que cambiar una rutina después no altera lo que se hizo.
  */
 
-export type PastDayStatus = 'completed' | 'unfinished' | 'missed' | 'rescheduled' | 'no_record' | 'rest';
+export type PastDayStatus = 'completed' | 'open' | 'unfinished' | 'missed' | 'rescheduled' | 'no_record' | 'rest';
 
 export interface PastGymDay {
   day: DayOfWeek;
@@ -39,6 +39,7 @@ export interface PastGymWeek {
 
 export const PAST_DAY_STATUS_LABEL: Record<PastDayStatus, string> = {
   completed: 'Completada',
+  open: 'En curso',
   unfinished: 'Sin terminar',
   missed: 'Falta registrada',
   rescheduled: 'Reprogramada',
@@ -46,24 +47,18 @@ export const PAST_DAY_STATUS_LABEL: Record<PastDayStatus, string> = {
   rest: 'Descanso',
 };
 
-const LOG_STATUS: Record<Exclude<GymAttendanceLog['status'], 'idle'>, PastDayStatus> = {
-  completed: 'completed',
-  in_progress: 'unfinished',
-  missed: 'missed',
-  rescheduled: 'rescheduled',
-};
-
 const hasDoneSet = (log: GymAttendanceLog): boolean => Boolean(log.sets?.some((mark) => mark.done.some(Boolean)));
 
 /**
- * Estado que cuenta el registro. `idle` son series marcadas sin iniciar la sesión: sin ninguna hecha, no dice nada; con
- * todas hechas, el día cuenta como entrenado, igual que para las faltas.
+ * Estado que cuenta el registro. Con todas las series hechas el día cuenta como entrenado aunque no se terminara la sesión,
+ * igual que para las faltas. `idle` son series marcadas sin iniciarla: sin ninguna hecha, no dice nada.
  */
-function statusOf(log: GymAttendanceLog | undefined): PastDayStatus | undefined {
+function statusOf(log: GymAttendanceLog | undefined, openDate: string | undefined): PastDayStatus | undefined {
   if (!log) return undefined;
-  if (log.status !== 'idle') return LOG_STATUS[log.status];
+  if (log.status === 'in_progress' && log.date === openDate) return 'open';
+  if (log.status !== 'idle' && log.status !== 'in_progress') return log.status;
   if (isDayDone(undefined, log)) return 'completed';
-  return hasDoneSet(log) ? 'unfinished' : undefined;
+  return log.status === 'in_progress' || hasDoneSet(log) ? 'unfinished' : undefined;
 }
 
 export interface PastGymWeekInput {
@@ -72,19 +67,21 @@ export interface PastGymWeekInput {
   routines: GymRoutine[];
   logs: GymAttendanceLog[];
   weekDates: Record<DayOfWeek, string>;
+  /** Fecha de la sesión que sigue abierta: la de anoche puede ser de la semana anterior. */
+  openDate?: string;
 }
 
-export function buildPastGymWeek({ profile, routines, logs, weekDates }: PastGymWeekInput): PastGymWeek {
+export function buildPastGymWeek({ profile, routines, logs, weekDates, openDate }: PastGymWeekInput): PastGymWeek {
   const plan = resolveGymWeek(profile, routines, weekDates, logs);
   const planStart = getLocalIsoDateFromTimestamp(profile?.configuredAt);
 
   const days = ORDERED_DAYS.map((day): PastGymDay => {
     const dateIso = weekDates[day];
     const log = logs.find((l) => l.date === dateIso);
-    const status = statusOf(log);
+    const status = statusOf(log, openDate);
 
     if (log && status) {
-      const wasTrained = status === 'completed' || status === 'unfinished';
+      const wasTrained = status === 'completed' || status === 'open' || status === 'unfinished';
       return {
         day,
         dateIso,

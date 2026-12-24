@@ -81,6 +81,27 @@ export function saveDayLog(
   return [...(data.gymAttendanceLogs ?? []).filter((log) => log.date !== dateIso), next];
 }
 
+/** Quita de la asistencia el destino que tenía. El evento suelto de Google se olvida cuando ya no existe. */
+export function withoutDestination(log: GymAttendanceLog): GymAttendanceLog {
+  const next = { ...log };
+  delete next.rescheduledToDay;
+  delete next.rescheduledToDate;
+  delete next.rescheduledSlotStart;
+  delete next.rescheduledSlotEnd;
+  delete next.rescheduledCalendarBlockId;
+  return next;
+}
+
+/** Deja de ser una falta: ese día sí se entrenó, recibe otra sesión o la suya vuelve a su sitio. */
+export function toIdle(log: GymAttendanceLog): GymAttendanceLog {
+  const next = { ...withoutDestination(log), status: 'idle' as const };
+  delete next.missReason;
+  delete next.missNote;
+  delete next.encouragementMessage;
+  delete next.streakProtected;
+  return next;
+}
+
 /** Rutina que toca en una fecha, de cualquier semana, con sus series marcadas. */
 export function routineOn(data: GymData, dateIso: string, todayIso: string): GymRoutine | undefined {
   const day = dayOfWeekOf(dateIso);
@@ -92,7 +113,7 @@ export function routineOn(data: GymData, dateIso: string, todayIso: string): Gym
   ).routines.find((r) => r.dayOfWeek === day);
 }
 
-/** Marca o desmarca una serie en su fecha. Sin asistencia ese día, crea una sin iniciar. */
+/** Marca o desmarca una serie en su fecha. Sin asistencia ese día, crea una sin iniciar; si era una falta, deja de serlo. */
 export function toggleSetOn(
   data: GymData,
   dateIso: string,
@@ -103,7 +124,7 @@ export function toggleSetOn(
   const routine = routineOn(data, dateIso, todayIso);
   if (!routine?.exercises.some((ex) => ex.id === exerciseId)) return data.gymAttendanceLogs ?? [];
   return saveDayLog(data, dateIso, todayIso, (previous) => ({
-    ...(previous ?? {
+    ...((previous?.status === 'missed' ? toIdle(previous) : previous) ?? {
       dayOfWeek: dayOfWeekOf(dateIso),
       routineId: routine.id,
       routineName: routine.name,
