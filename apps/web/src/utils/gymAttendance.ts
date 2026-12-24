@@ -7,6 +7,7 @@ import type {
   MissReasonId,
   UserGymProfile,
 } from '../types';
+import { isDayDone } from './gymSets';
 import { getGymDisplayName, ORDERED_DAYS } from './routineGenerator';
 
 const JS_DAYS_MAP: DayOfWeek[] = [
@@ -161,6 +162,12 @@ export function getCurrentWeekDateMap(referenceDate = new Date()): Record<DayOfW
   return map;
 }
 
+/** Fechas de lunes a domingo de la semana que contiene `dateIso` (`AAAA-MM-DD`). */
+export function getWeekDateMapFor(dateIso: string): Record<DayOfWeek, string> {
+  const [year, month, day] = dateIso.split('-').map(Number);
+  return getCurrentWeekDateMap(new Date(year, month - 1, day));
+}
+
 /**
  * Formats an integer YYYY-MM-DD into a concise Spanish readable date like "Lun 12 nov".
  */
@@ -269,16 +276,43 @@ export function getEncouragementFeedback(
   };
 }
 
+/** Una sesión que cruza la medianoche sigue abierta seis horas desde que empezó (spec 027, decisión D). */
+export const OPEN_SESSION_MS = 6 * 60 * 60 * 1000;
+
+/** ¿Sigue en curso? El límite de seis horas solo cuenta cuando ya cambió el día: la de hoy vale todo el día. */
+export function isSessionOpen(log: GymAttendanceLog, todayIso: string, nowMs: number): boolean {
+  if (log.status !== 'in_progress' || log.date > todayIso) return false;
+  if (log.date === todayIso) return true;
+  const startedMs = log.startedAt ? Date.parse(log.startedAt) : Number.NaN;
+  return nowMs - startedMs < OPEN_SESSION_MS;
+}
+
+/** La sesión en curso. Si hay dos abiertas, manda la que empezó más tarde. */
+export function findOpenSession(
+  logs: GymAttendanceLog[] | undefined,
+  todayIso: string,
+  nowMs: number
+): GymAttendanceLog | undefined {
+  return logs
+    ?.filter((log) => isSessionOpen(log, todayIso, nowMs))
+    .reduce<GymAttendanceLog | undefined>(
+      (last, log) => (!last || (log.startedAt ?? '') > (last.startedAt ?? '') ? log : last),
+      undefined
+    );
+}
+
 /**
  * Finds earlier scheduled days in the current week that were never started,
  * completed, or logged as missed/rescheduled (excluding days before gymProfile.configuredAt).
+ * `routines` lleva las series de cada fecha; una sesión de anoche que sigue abierta no es una falta.
  */
 export function findPendingMissedDays(
   gymProfile: UserGymProfile | undefined,
   routines: GymRoutine[],
   logs: GymAttendanceLog[] = [],
   weekDates: Record<DayOfWeek, string>,
-  todayIso: string
+  todayIso: string,
+  nowMs: number = Date.now()
 ): PendingMissedDay[] {
   if (!gymProfile || gymProfile.selectedDays.length === 0) return [];
 
@@ -303,15 +337,13 @@ export function findPendingMissedDays(
       existingLog &&
       (existingLog.status === 'completed' ||
         existingLog.status === 'missed' ||
-        existingLog.status === 'rescheduled')
+        existingLog.status === 'rescheduled' ||
+        isSessionOpen(existingLog, todayIso, nowMs))
     ) {
       continue;
     }
 
-    const allSetsDone = routine.exercises.every(
-      (ex) => ex.completedSets.length > 0 && ex.completedSets.every(Boolean)
-    );
-    if (allSetsDone) continue;
+    if (isDayDone(routine, existingLog)) continue;
 
     pending.push({
       dayOfWeek: day,

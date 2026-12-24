@@ -11,11 +11,14 @@ import {
 } from 'lucide-react';
 import type { GymExercise, ExerciseHistoryEntry } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
+import { addHistoryEntry } from '../../utils/gymSets';
 import { ModalShell } from '../common/ModalShell';
 
 export interface ExerciseProgressModalProps {
   exercise: GymExercise | null;
   isOpen: boolean;
+  /** Fecha local de la sesión que se registra (`AAAA-MM-DD`). */
+  dateIso: string;
   onClose: () => void;
   onUpdateExercise?: (updated: GymExercise) => void;
 }
@@ -39,6 +42,7 @@ function calculateEpley1RM(weight: number, reps: number): number {
 export const ExerciseProgressModal: React.FC<ExerciseProgressModalProps> = ({
   exercise,
   isOpen,
+  dateIso,
   onClose,
   onUpdateExercise,
 }) => {
@@ -119,12 +123,12 @@ export const ExerciseProgressModal: React.FC<ExerciseProgressModalProps> = ({
 
     const weightValue = Number(newHistWeight);
     const newEntry: ExerciseHistoryEntry = {
-      date: new Date().toISOString().split('T')[0],
+      date: dateIso,
       weightKg: weightValue,
       reps: newHistReps.trim(),
     };
 
-    const updatedHistory = [...(exercise.history || historyEntries), newEntry];
+    const updatedHistory = addHistoryEntry(exercise.history || historyEntries, newEntry);
     const isNewPR = weightValue > currentPR;
 
     if (onUpdateExercise) {

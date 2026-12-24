@@ -15,7 +15,7 @@ import type {
 } from '../../types';
 import { triggerConfetti } from '../../utils/confetti';
 import { getAssignmentUrgency } from '../../utils/academicStats';
-import { getLocalIsoDate } from '../../utils/gymAttendance';
+import { useToday } from '../../hooks/useToday';
 import { SectionHeader } from '../common/SectionHeader';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { AssignmentDetailModal } from './AssignmentDetailModal';
@@ -48,7 +48,7 @@ export const UniversityView: React.FC<UniversityViewProps> = ({
   onAddAssignment,
   onUpdateAssignment,
 }) => {
-  const [todayIso] = useState<string>(() => getLocalIsoDate());
+  const todayIso = useToday();
   const [weekFilter, setWeekFilter] = useState<WeekScope>('upcoming');
   const [filterCourse, setFilterCourse] = useState<string>('todos');
   const [filterStatus, setFilterStatus] = useState<string>('todos');
