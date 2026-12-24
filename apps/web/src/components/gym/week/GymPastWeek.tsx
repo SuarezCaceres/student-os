@@ -45,11 +45,14 @@ export const GymPastWeek: React.FC<GymPastWeekProps> = ({ week, todayIso, initia
 
   useEffect(() => {
     titleRef.current?.focus();
-    // En un móvil no caben los siete días: que el abierto se vea sin mover la página.
+  }, []);
+
+  // En un móvil no caben los siete días: que el abierto se vea entero sin mover la página. Enfocarlo no basta si asoma.
+  useEffect(() => {
     const list = listRef.current;
     const tab = list?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (list && tab) list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
-  }, []);
+  }, [selectedIndex]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     const last = days.length - 1;
