@@ -7,7 +7,8 @@ export interface GymDayTabsProps {
   /** Fechas de la semana que se muestra. */
   weekDates: Record<DayOfWeek, string>;
   todayIso: string;
-  selectedDay: DayOfWeek;
+  /** Sin valor si se está viendo una sesión de otra semana. */
+  selectedDay?: DayOfWeek;
   routines: GymRoutine[];
   gymProfile?: UserGymProfile;
   attendanceLogs: GymAttendanceLog[];

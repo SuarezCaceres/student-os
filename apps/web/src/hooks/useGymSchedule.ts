@@ -2,6 +2,7 @@ import { useCallback, useMemo, type RefObject } from 'react';
 import type {
   CalendarBlock,
   DayOfWeek,
+  GymAttendanceLog,
   GymRoutine,
   GymScheduleOverride,
   GymScheduleOverrideDay,
@@ -54,6 +55,8 @@ export interface GymScheduleBanner {
 
 interface UseGymScheduleParams {
   state: AppState;
+  /** Asistencia con las series de cada fecha (`useGymLogs`). */
+  attendanceLogs: GymAttendanceLog[];
   setState: (update: (prev: AppState) => AppState) => void;
   weekDates: Record<DayOfWeek, string>;
   googleEvents: GoogleCalendarEvent[];
@@ -81,6 +84,7 @@ const eventDetails = (profile: UserGymProfile, routines: GymRoutine[]): GymEvent
  */
 export function useGymSchedule({
   state,
+  attendanceLogs: gymAttendanceLogs,
   setState,
   weekDates,
   googleEvents,
@@ -93,7 +97,7 @@ export function useGymSchedule({
   setIsSyncing,
   onScheduleChanged,
 }: UseGymScheduleParams) {
-  const { gymProfile, gymRoutines, gymAttendanceLogs, calendarBlocks } = state;
+  const { gymProfile, gymRoutines, calendarBlocks } = state;
   const todayIso = getLocalIsoDate();
 
   const week = useMemo(

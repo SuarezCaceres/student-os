@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarClock,
+  Check,
   CheckCircle2,
   HeartHandshake,
   ShieldCheck,
@@ -58,6 +59,8 @@ export interface GymMissFlowCardProps {
   onOpenGoogleSync?: () => void;
   weekDates?: Record<DayOfWeek, string>;
   onCancel?: () => void;
+  /** «Sí entrené»: abre la rutina de ese día para marcar sus series (spec 027, C5). */
+  onMarkSets?: () => void;
   onSubmitMissReason: (payload: {
     dayOfWeek: DayOfWeek;
     dateIso: string;
@@ -101,6 +104,7 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
   onOpenGoogleSync,
   weekDates,
   onCancel,
+  onMarkSets,
   onSubmitMissReason,
   onReschedule,
   onFinishWithoutReschedule,
@@ -298,6 +302,12 @@ export const GymMissFlowCard: React.FC<GymMissFlowCardProps> = ({
                   </>
                 )}
               </p>
+              {isRetroactive && onMarkSets && (
+                <button type="button" onClick={onMarkSets} className="t-btn t-btn-secondary min-h-[44px] mt-3">
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Sí entrené: marcar mis series</span>
+                </button>
+              )}
             </div>
 
             <fieldset className="border-0 p-0 m-0">

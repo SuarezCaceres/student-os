@@ -7,8 +7,9 @@ import type {
   GymSessionDurationMinutes,
   UserGymProfile,
 } from '../types';
-import { habitualDayCounts } from './gymAttendance';
+import { habitualDayCounts, isSessionOpen } from './gymAttendance';
 import { isStudentOsGymGoogleEvent } from './gymScheduleFilter';
+import { isDayDone } from './gymSets';
 import { ORDERED_DAYS } from './routineGenerator';
 
 export interface GymDaySlotSummary {
@@ -42,6 +43,7 @@ export interface FindMissingGymDaysParams {
   todayIso: string;
   dismissedDates?: string[];
   deletedDatesThisSession?: string[];
+  nowMs?: number;
 }
 
 function pad2(n: number): string {
@@ -102,6 +104,7 @@ export function findMissingScheduledGymDays(
     todayIso,
     dismissedDates = [],
     deletedDatesThisSession = [],
+    nowMs = Date.now(),
   } = params;
 
   if (!gymProfile || gymProfile.selectedDays.length === 0) return [];
@@ -161,18 +164,16 @@ export function findMissingScheduledGymDays(
     const log = attendanceLogs.find((item) => item.date === dateIso);
     if (
       log &&
-      (log.status === 'completed' || log.status === 'rescheduled' || log.status === 'missed')
+      (log.status === 'completed' ||
+        log.status === 'rescheduled' ||
+        log.status === 'missed' ||
+        isSessionOpen(log, todayIso, nowMs))
     ) {
       continue;
     }
 
     const routine = routines.find((r) => r.dayOfWeek === day);
-    const allSetsDone = Boolean(
-      routine &&
-        routine.exercises.length > 0 &&
-        routine.exercises.every((ex) => ex.completedSets.length > 0 && ex.completedSets.every(Boolean))
-    );
-    if (allSetsDone) continue;
+    if (isDayDone(routine, log)) continue;
 
     if (presentCalendarDates.has(dateIso) || presentCalendarDays.has(day)) {
       continue;
@@ -214,14 +215,7 @@ export function findMissingScheduledGymDays(
     }
 
     const targetRoutine = routines.find((r) => r.dayOfWeek === log.rescheduledToDay);
-    const allSetsDone = Boolean(
-      targetRoutine &&
-        targetRoutine.exercises.length > 0 &&
-        targetRoutine.exercises.every(
-          (ex) => ex.completedSets.length > 0 && ex.completedSets.every(Boolean)
-        )
-    );
-    if (allSetsDone) continue;
+    if (isDayDone(targetRoutine, targetLog)) continue;
 
     if (
       presentCalendarDates.has(log.rescheduledToDate) ||
