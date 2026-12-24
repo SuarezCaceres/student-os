@@ -277,9 +277,9 @@ export const App: React.FC = () => {
           }));
         }
 
-        const previousSnapshot = loadGoogleEventsSnapshot();
+        const previousSnapshot = loadGoogleEventsSnapshot(weekDates.Lunes);
         if (normalized.source === 'internal_mutation' || previousSnapshot === null) {
-          saveGoogleEventsSnapshot(events);
+          saveGoogleEventsSnapshot(events, weekDates.Lunes);
           return;
         }
 
@@ -291,7 +291,7 @@ export const App: React.FC = () => {
           weekDates,
         });
 
-        saveGoogleEventsSnapshot(events);
+        saveGoogleEventsSnapshot(events, weekDates.Lunes);
 
         if (hasChanges) {
           if (report.mirroredMovesCount > 0 || report.mirroredDeletesCount > 0) {
@@ -1189,7 +1189,7 @@ export const App: React.FC = () => {
       const nextEvents = googleEventsRef.current.filter((ev) => !matchesDeleted(ev));
       googleEventsRef.current = nextEvents;
       setGoogleEvents(nextEvents);
-      saveGoogleEventsSnapshot(nextEvents);
+      saveGoogleEventsSnapshot(nextEvents, weekDates.Lunes);
 
       googleBusyByDateRef.current = filteredBusyByDate;
       setGoogleBusyByDate(filteredBusyByDate);
@@ -1463,7 +1463,7 @@ export const App: React.FC = () => {
         );
         googleEventsRef.current = nextEvents;
         setGoogleEvents(nextEvents);
-        saveGoogleEventsSnapshot(nextEvents);
+        saveGoogleEventsSnapshot(nextEvents, weekDates.Lunes);
         await refreshGoogleCalendarWeek({
           explicitToken: activeToken,
           source: 'internal_mutation',
@@ -1514,7 +1514,7 @@ export const App: React.FC = () => {
         const nextEvents = googleEventsRef.current.filter((ev) => ev.id !== event.id);
         googleEventsRef.current = nextEvents;
         setGoogleEvents(nextEvents);
-        saveGoogleEventsSnapshot(nextEvents);
+        saveGoogleEventsSnapshot(nextEvents, weekDates.Lunes);
 
         const nextBlocks = calendarBlocksRef.current.filter((b) => b.googleEventId !== event.id);
         if (nextBlocks.length !== calendarBlocksRef.current.length || evDateIso) {
@@ -1961,7 +1961,7 @@ export const App: React.FC = () => {
         setGoogleBusyByDate(latestBusyByDate);
         setIsGoogleConnected(true);
 
-        const prevSnapshot = loadGoogleEventsSnapshot();
+        const prevSnapshot = loadGoogleEventsSnapshot(weekDates.Lunes);
         if (prevSnapshot) {
           const { mirroredBlocks, hasChanges, report } = applyMobileMirrorAndEvaluateImpact({
             previousEvents: prevSnapshot,
@@ -1970,7 +1970,7 @@ export const App: React.FC = () => {
             externalBusyByDate: latestBusyByDate,
             weekDates,
           });
-          saveGoogleEventsSnapshot(latestEvents);
+          saveGoogleEventsSnapshot(latestEvents, weekDates.Lunes);
           if (hasChanges && (report.mirroredMovesCount > 0 || report.mirroredDeletesCount > 0)) {
             calendarBlocksRef.current = mirroredBlocks;
             setState((prev) => ({
@@ -1985,7 +1985,7 @@ export const App: React.FC = () => {
           return;
         }
 
-        saveGoogleEventsSnapshot(latestEvents);
+        saveGoogleEventsSnapshot(latestEvents, weekDates.Lunes);
       }
 
       const freshConflicts = evaluateScheduleConflicts({
@@ -2064,7 +2064,7 @@ export const App: React.FC = () => {
           setGoogleEvents(synced.events);
           setGoogleBusyByDate(synced.busyByDate);
           setIsGoogleConnected(true);
-          saveGoogleEventsSnapshot(synced.events);
+          saveGoogleEventsSnapshot(synced.events, weekDates.Lunes);
 
           const remainingConflicts = evaluateScheduleConflicts({
             blocks: calendarBlocksRef.current,
@@ -2164,7 +2164,7 @@ export const App: React.FC = () => {
             setGoogleEvents(synced.events);
             setGoogleBusyByDate(synced.busyByDate);
             setIsGoogleConnected(true);
-            saveGoogleEventsSnapshot(synced.events);
+            saveGoogleEventsSnapshot(synced.events, weekDates.Lunes);
           } catch {
             // Keep local relocation intact if Google update fails temporarily
           }
@@ -2265,7 +2265,7 @@ export const App: React.FC = () => {
           attendanceLogs: state.gymAttendanceLogs,
           calendarBlocks: gymSchedule.visibleBlocks,
           googleEvents,
-          snapshotGoogleEvents: loadGoogleEventsSnapshot(),
+          snapshotGoogleEvents: loadGoogleEventsSnapshot(weekDates.Lunes),
           isGoogleConnected,
           isGoogleMetaConnected: getStoredGoogleMeta().connected,
           hasGoogleWeekReady,
@@ -2574,7 +2574,7 @@ export const App: React.FC = () => {
           setGoogleEvents(events);
           setGoogleBusyByDate(busyMap);
           setHasGoogleWeekReady(true);
-          saveGoogleEventsSnapshot(events);
+          saveGoogleEventsSnapshot(events, weekDates.Lunes);
           setGoogleActionBanner(null);
           setState((prev) => {
             const deduped = pruneMirroredLocalGymBlocks(prev.calendarBlocks, events);
