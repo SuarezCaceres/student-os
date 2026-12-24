@@ -71,6 +71,16 @@ function lastMoveFrom(day: DayOfWeek, logs: GymAttendanceLog[]): GymAttendanceLo
     .reduce<GymAttendanceLog | undefined>((last, log) => (last && last.date >= log.date ? last : log), undefined);
 }
 
+/** La misma semana se volvió a mover ya con la 027: el registro sigue hasta el último destino, y las rutinas no cambian. */
+const wasMovedAgain = (move: GymAttendanceLog, laterDays: DayOfWeek[], logs: GymAttendanceLog[]): boolean =>
+  logs.some(
+    (log) =>
+      log.status === 'rescheduled' &&
+      laterDays.includes(log.dayOfWeek) &&
+      mondayOf(log.date) === mondayOf(move.date) &&
+      log.rescheduledToDate === move.rescheduledToDate,
+  );
+
 const mondayOf = (dateIso: string): string => addIsoDays(dateIso, -ORDERED_DAYS.indexOf(dayOfWeekOf(dateIso)));
 
 /** Horario temporal o cambio de semana sin terminar. Uno que empieza mañana también cuenta: usa las rutinas guardadas. */
@@ -99,8 +109,9 @@ function findEmptiedDays(state: GymRecoveryState, todayIso: string): EmptiedDay[
     const moves = chain.slice(0, -1).flatMap((from, i) => {
       const move = lastMoveFrom(from, gymAttendanceLogs);
       // Al encadenar en la misma semana, la app reescribe el destino de los registros anteriores: puede saltarse días.
-      const matches = move?.rescheduledToDay && chain.indexOf(move.rescheduledToDay) > i;
-      return matches ? [move] : [];
+      const matches =
+        move?.rescheduledToDay && (chain.indexOf(move.rescheduledToDay) > i || wasMovedAgain(move, chain.slice(i + 1), gymAttendanceLogs));
+      return move && matches ? [move] : [];
     });
     if (moves.length < chain.length - 1 || moves.some((move) => move.date >= thisMonday)) return [];
     return [{ day, routine, chain, moves }];

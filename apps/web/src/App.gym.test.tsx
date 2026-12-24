@@ -114,7 +114,8 @@ describe('las mismas series en Gym, en el resumen y en la cabecera (C3)', () => 
 
 describe('Gym por fecha', () => {
   const done = (date: string, day: DayOfWeek, sets = true): GymAttendanceLog => ({
-    id: `att-${date}`, date, dayOfWeek: day, routineId: `gym-${day}`, routineName: `Rutina ${day}`, status: 'completed',
+    // La versión anterior añadía la rutina al id.
+    id: sets ? `att-${date}` : `att-${date}-gym-${day}`, date, dayOfWeek: day, routineId: `gym-${day}`, routineName: `Rutina ${day}`, status: 'completed',
     ...(sets ? { sets: [{ exerciseId: `ex-${day}`, name: `Press ${day}`, done: [true, true] }] } : {}),
   });
 

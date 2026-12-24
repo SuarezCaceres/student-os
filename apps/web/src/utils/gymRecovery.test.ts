@@ -175,6 +175,16 @@ describe('findRecoverableRoutines (spec 027, C15)', () => {
     ]);
   });
 
+  it('sigue ofreciéndola si esa misma semana se volvió a mover ya con la 027, que no cambia las rutinas', () => {
+    const old = move(HEALTHY, 'Lunes', 'Martes');
+    const target = { rescheduledToDay: 'Sábado' as const, rescheduledToDate: WEEK_BEFORE.Sábado };
+    const [monday] = old.gymAttendanceLogs!;
+    const tuesday = { ...monday, id: `att-${WEEK_BEFORE.Martes}`, date: WEEK_BEFORE.Martes, dayOfWeek: 'Martes' as const, ...target };
+    expect(offers({ ...old, gymAttendanceLogs: [{ ...monday, ...target }, tuesday] })).toEqual(['Lunes<Martes']);
+    // Sin ese segundo movimiento, el rastro no cuadra y no se ofrece nada.
+    expect(offers({ ...old, gymAttendanceLogs: [{ ...monday, ...target }] })).toEqual([]);
+  });
+
   describe('basta con que falte una condición', () => {
     const cases: Array<[string, GymRecoveryState]> = [
       ['el día de origen ya no es de entreno', withProfile(DAMAGED, { selectedDays: ['Miércoles', 'Viernes'] })],

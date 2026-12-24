@@ -82,6 +82,7 @@ import {
   fetchGoogleEventsAndBusyForWeek,
   getStoredAccessToken,
   getStoredGoogleMeta,
+  listGymSessionsBetween,
   refreshGoogleCloudConnection,
   trySilentGoogleReconnect,
   upsertGoogleCalendarEvent,
@@ -776,15 +777,24 @@ export const App: React.FC = () => {
       );
 
       for (const day of targetDays) {
-        const dateIso = weekDates[day];
+        let dateIso = weekDates[day];
         if (!dateIso) continue;
         const routine = state.gymRoutines.find((r) => r.dayOfWeek === day);
         if (!routine || routine.exercises.length === 0) continue;
 
+        // Esa sesión ya se movió a otro día (spec 027): su hueco no significa que falte la serie. Solo se crea, y desde la
+        // primera semana normal, si tampoco está ahí.
+        const isMovedAway = gymLogs.some((log) => log.date === dateIso && log.status === 'rescheduled');
+        if (isMovedAway) {
+          do dateIso = addIsoDays(dateIso, 7);
+          while (overrideOn(state.gymProfile, dateIso));
+          if ((await listGymSessionsBetween(token, dateIso, dateIso)).length > 0) continue;
+        }
+
         const existingLocal = workingBlocks.find((b) => b.day === day && b.category === 'gym');
-        const existingGoogle = existingGoogleGymEvents.find(
-          (ev) => ev.dateIso === dateIso || ev.day === day
-        );
+        const existingGoogle = isMovedAway
+          ? undefined
+          : existingGoogleGymEvents.find((ev) => ev.dateIso === dateIso || ev.day === day);
 
         let startTime = existingLocal?.startTime ?? existingGoogle?.startTime;
         let endTime = existingLocal?.endTime ?? existingGoogle?.endTime;
@@ -808,7 +818,7 @@ export const App: React.FC = () => {
           existingGoogle?.title ??
           (/^(gym|gimnasio)\b/i.test(routine.name) ? routine.name : `Gym: ${routine.name}`);
 
-        const targetExistingId = existingLocal?.googleEventId ?? existingGoogle?.id;
+        const targetExistingId = isMovedAway ? undefined : existingLocal?.googleEventId ?? existingGoogle?.id;
         await upsertGoogleGymEvent(token, {
           eventId: targetExistingId,
           title,

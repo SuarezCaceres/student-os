@@ -259,6 +259,12 @@ describe('opciones', () => {
     expect(targets(after, 'Miércoles', 'shift_schedule')).toContain('Jueves');
   });
 
+  it('una sesión sin ejercicios no se puede mover', () => {
+    const context = contextFor(['Lunes', 'Viernes'], 'Martes', { routines: [routine('Lunes', 0), routine('Viernes')] });
+    expect(getMoveOptions(context, 'Lunes')).toEqual([]);
+    expect(moveSessions(context, { fromDay: 'Lunes', toDay: 'Jueves', mode: 'move_to_rest', nowMs: NOW }).kind).toBe('unavailable');
+  });
+
   it('un día de entreno sin ejercicios cuenta como libre', () => {
     const context = contextFor(['Lunes', 'Jueves'], 'Lunes', { routines: [routine('Lunes'), routine('Jueves', 0)] });
     expect(targets(context, 'Lunes', 'move_to_rest')).toContain('Jueves');

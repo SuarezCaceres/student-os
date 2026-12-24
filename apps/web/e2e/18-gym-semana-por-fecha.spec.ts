@@ -51,7 +51,8 @@ async function seedGym(
     heightCm: 174, weightKg: 72, bmi: 23.8, bmiCategory: 'normal', defaultSessionMinutes: 60, configuredAt: '2026-11-02',
   };
   const date = isoDate(LAST_MONDAY);
-  const log = { id: `att-${date}`, date, dayOfWeek: 'Lunes', routineId: 'r-pecho', routineName: 'Pecho E2E', status: 'completed' };
+  // La versión anterior añadía la rutina al id del registro.
+  const log = { id: legacyMarks ? `att-${date}-r-pecho` : `att-${date}`, date, dayOfWeek: 'Lunes', routineId: 'r-pecho', routineName: 'Pecho E2E', status: 'completed' };
   const res = await apiFetch('/sync/push', session.accessToken, {
     method: 'POST',
     body: JSON.stringify({
@@ -84,7 +85,9 @@ const record = async (session: TestSession, id: string) =>
   ((await syncRecordsOf(session.userId, 'gym')).find((r) => r.id === id)?.data as GymRecord | undefined)?.value;
 /** Series guardadas en el servidor para una fecha: cada rutina de prueba tiene un solo ejercicio. */
 const savedSets = async (session: TestSession, date: string) =>
-  ((await record(session, `att-${date}`))?.sets as { done: boolean[] }[] | undefined)?.[0]?.done;
+  ((await syncRecordsOf(session.userId, 'gym'))
+    .map((r) => r.data as GymRecord | null)
+    .find((data) => data?.kind === 'attendanceLog' && data.value.date === date)?.value.sets as { done: boolean[] }[] | undefined)?.[0]?.done;
 const attendanceDates = async (session: TestSession) =>
   (await syncRecordsOf(session.userId, 'gym'))
     .map((r) => r.data as GymRecord | null)
