@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dismissedAlertRecordId } from '@student-os/shared';
 import { gymAdapter } from '../sync/adapters/gym';
 import type { AppState, DayOfWeek, GymAttendanceLog, GymRoutine, GymScheduleOverride, UserGymProfile } from '../types';
-import { applyRoutineReschedule, getCurrentWeekDateMap, type RescheduleMode } from './gymAttendance';
+import { applyRoutineReschedule, findPendingMissedDays, getCurrentWeekDateMap, type RescheduleMode } from './gymAttendance';
 import {
   dismissRecovery,
   findEmptiedTrainingDays,
@@ -267,8 +267,28 @@ describe('restoreRoutine', () => {
     const restored = accept(DAMAGED);
     expect(restored.gymRoutines).toEqual(HEALTHY.gymRoutines);
     expect(on(restored, 'Lunes').exercises).toBe(on(DAMAGED, 'Jueves').exercises);
-    expect(restored).toEqual({ ...DAMAGED, gymRoutines: restored.gymRoutines }); // nada más cambia
+    expect(restored.gymAttendanceLogs).toBe(DAMAGED.gymAttendanceLogs);
     expect(offers(restored)).toEqual([]);
+  });
+
+  it('si el día de esta semana ya pasó, no sale como falta; el de la siguiente sí cuenta', () => {
+    const state = withProfile(DAMAGED, { dayStartDates: { Viernes: '2026-11-20' } });
+    const restored = accept(state);
+    expect(restored.gymProfile).toEqual({ ...state.gymProfile, dayStartDates: { Viernes: '2026-11-20', Lunes: TODAY } });
+    const pending = (week: Record<DayOfWeek, string>, today: string) =>
+      findPendingMissedDays(restored.gymProfile, restored.gymRoutines, restored.gymAttendanceLogs, week, today).map((p) => p.dayOfWeek);
+    expect(pending(THIS_WEEK, TODAY)).toEqual([]);
+    expect(pending(getCurrentWeekDateMap(new Date(2026, 11, 1)), '2026-12-01')).toEqual(['Lunes']);
+  });
+
+  it.each(['2026-11-23', '2026-11-30'])('si es hoy (%s), cuenta desde ya y el perfil no cambia', (monday) => {
+    const restored = restoreRoutine(DAMAGED, findRecoverableRoutines(DAMAGED, monday)[0], monday);
+    expect(restored).toEqual({ ...DAMAGED, gymRoutines: HEALTHY.gymRoutines });
+  });
+
+  it('si aún no ha llegado, tampoco cambia el perfil', () => {
+    const friday = move(HEALTHY, 'Viernes', 'Sábado');
+    expect(accept(friday).gymProfile).toBe(friday.gymProfile);
   });
 
   it('conserva lo registrado al entrenar en el día de destino', () => {

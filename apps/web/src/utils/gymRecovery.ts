@@ -194,8 +194,19 @@ export function restoreRoutine<S extends GymRecoveryState>(state: S, offer: Reco
     .slice(1, -1)
     .filter((day) => !state.gymProfile?.selectedDays.includes(day))
     .map((day) => routineOn(state.gymRoutines, day));
+  // Si el día de esta semana ya pasó, estaba vacío y no se pudo entrenar: que no salga como falta al recuperarlo.
+  const originDate = addIsoDays(mondayOf(todayIso), ORDERED_DAYS.indexOf(offer.originDay));
+  const isOriginPast = originDate < todayIso;
   return {
     ...state,
+    ...(isOriginPast && state.gymProfile
+      ? {
+          gymProfile: {
+            ...state.gymProfile,
+            dayStartDates: { ...state.gymProfile.dayStartDates, [offer.originDay]: todayIso },
+          },
+        }
+      : {}),
     gymRoutines: state.gymRoutines.map((routine) => {
       if (routine === current.before.origin) return current.after.origin;
       if (routine === current.before.holder) return current.after.holder;
