@@ -179,5 +179,19 @@ La parte de la E2E 18 que cubre cada criterio entra en el PR de su fase.
 - **Misma fecha editada en un dispositivo desactualizado:** series y asistencia comparten registro, así que su versión gana entera. Está aceptado en la spec, pero hoy no pasa porque van separadas.
 - **Primera semana:** si se inicia una sesión en una pestaña antigua, pueden colarse marcas viejas. Es el fallo aceptado en la decisión C.
 - **Fallo de Google a medias:** alguna sesión de esa semana puede quedar sin publicar hasta reintentar.
+- **Reintento otro día:** si Google falla y se reintenta al día siguiente, puede sobrar o faltar en Google una sesión de un día ya pasado de esa semana. Las semanas siguientes salen bien.
+- **Semana del despliegue:** si un registro se creó con la versión anterior y se cambia después en un dispositivo actualizado, otro que se actualice más tarde puede sustituir sus series por las marcas antiguas.
 - **E2E con fechas simuladas y Google simulado:** el inicio de sesión calcula caducidades con la hora del navegador. Hay que probarlo al empezar la fase 2.
-- **Sin comprobar:** Google, Supabase y Render reales. Este plan sale de leer el código; todavía no se ha escrito nada de la 027.
+- **Sin comprobar:** Google, Supabase y Render reales. Todo se probó con servicios simulados.
+
+## Cambios respecto al plan
+- **E2E 04, caso 4d:** no estaba previsto. Al borrar un ejercicio, la asistencia de los días en que se entrenó conserva su nombre, así que la prueba comprueba que desaparece de las rutinas y no de todos los datos.
+- **«Primer hueco libre» (decisión 5):** es el primero que propone el buscador de huecos de la app, que ordena por conveniencia. No siempre es el más temprano.
+- **Hora propuesta para hoy:** si la hora habitual ya pasó, se aplica la siguiente regla de la decisión 5.
+- **Horario temporal que termina a mitad de semana:** se puede mover o correr desde el día siguiente a su final.
+- **Guardar otro horario encima de un cambio de semana:** «Siempre» respeta la semana cambiada y empieza el lunes. Un horario temporal la sustituye, y una sesión de un día pasado que se queda sin destino vuelve a ser una falta.
+- **Peso con la fecha del día siguiente:** el fallo de `ExerciseProgressModal` con la fecha UTC se arregló en la fase 3.
+- **Fallo de la 026 corregido en la fase 4:** al guardar otro horario temporal un día ya entrenado, quedaba como publicado en Google sin estarlo.
+- **Conversión de marcas anteriores:** solo se convierten registros con el id de la versión anterior, y no se guarda nada si no había marcas. Un dispositivo atrasado recibe los registros sin sus series; al actualizarse los tomaba por antiguos y borraba las de los demás. Lo encontró la revisión.
+- **«Sincronizar Gym con Google» tras mover un día pasado:** creaba otra serie semanal de ese día. Ahora comprueba antes la primera semana normal.
+- **Botones de 44 px:** se agrandaron tres de la pantalla de faltas. La E2E 18q recorre además mover y correr la semana con teclado, que C19 no exigía.
