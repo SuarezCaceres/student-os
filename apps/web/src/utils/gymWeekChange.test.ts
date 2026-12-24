@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CalendarBlock, DayOfWeek, GymAttendanceLog, GymRoutine, GymScheduleOverride, UserGymProfile } from '../types';
 import type { FreeTwoHourSlot } from './calendarSlotFinder';
 import { findPendingMissedDays, getCurrentWeekDateMap } from './gymAttendance';
-import { parseRoutineRef, resolveGymWeek } from './gymPlan';
+import { getKeptDays, isWeekChange, parseRoutineRef, resolveGymBlocks, resolveGymWeek } from './gymPlan';
 import {
   getMoveOptions,
-  isWeekChange,
+  getWeekChangeNeeds,
   moveSessions,
   type MoveRequest,
   type MoveResult,
@@ -76,8 +76,7 @@ const block = (day: DayOfWeek, startTime: string, endTime: string, category: Cal
 
 /** Mueve y exige que se pueda. El modo se deduce de lo que se ofrece, como en la pantalla. */
 function move(context: WeekMoveContext, fromDay: DayOfWeek, toDay: DayOfWeek, patch: Partial<MoveRequest> = {}): WeekChange {
-  const offered = getMoveOptions(context, fromDay);
-  const option = offered.kind === 'week-change' ? offered.options.find((o) => o.targetDay === toDay) : undefined;
+  const option = getMoveOptions(context, fromDay).find((o) => o.targetDay === toDay);
   if (!option) throw new Error(`No se ofrece ${fromDay} → ${toDay}`);
   const result = moveSessions(context, { fromDay, toDay, mode: option.mode, nowMs: NOW, ...patch });
   if (result.kind !== 'week-change') throw new Error(`No se aplica ${fromDay} → ${toDay}`);
@@ -102,8 +101,14 @@ function applyResult(context: WeekMoveContext, result: WeekChange): WeekMoveCont
 const daysOf = (result: WeekChange) => result.change.days.map((d) => [d.day, d.sourceDay]);
 const timesOf = (result: WeekChange) => Object.fromEntries(result.change.days.map((d) => [d.day, `${d.startTime}-${d.endTime}`]));
 const targets = (context: WeekMoveContext, fromDay: DayOfWeek, mode?: string): DayOfWeek[] => {
-  const offered = getMoveOptions(context, fromDay);
-  return offered.kind === 'week-change' ? offered.options.filter((o) => !mode || o.mode === mode).map((o) => o.targetDay) : [];
+  return getMoveOptions(context, fromDay).filter((o) => !mode || o.mode === mode).map((o) => o.targetDay);
+};
+
+/** Días que siguen como en el habitual, según lo que queda guardado. */
+const keptBy = (context: WeekMoveContext, result: WeekChange) => getKeptDays(context.profile, result.change);
+const needsAfter = (context: WeekMoveContext, result: WeekChange) => {
+  const after = applyResult(context, result);
+  return getWeekChangeNeeds(after.profile!, result.change, after.logs);
 };
 
 /** Qué rutina se entrena cada día según la app; las reprogramadas ya no cuentan en su día de origen. */
@@ -236,8 +241,8 @@ describe('C10: el día libre conserva sus ejercicios guardados', () => {
 
 describe('opciones', () => {
   it('primero los días libres y después correr, con los cambios que se aplicarán', () => {
-    const offered = getMoveOptions(contextFor(['Lunes', 'Miércoles', 'Viernes'], 'Martes'), 'Lunes');
-    expect(offered.kind === 'week-change' && offered.options.map((o) => [o.title, o.badge, o.shiftSummary])).toEqual([
+    const options = getMoveOptions(contextFor(['Lunes', 'Miércoles', 'Viernes'], 'Martes'), 'Lunes');
+    expect(options.map((o) => [o.title, o.badge, o.shiftSummary])).toEqual([
       ['Hoy (Martes)', 'Día libre', undefined],
       ['Jueves', 'Día libre', undefined],
       ['Sábado', 'Día libre', undefined],
@@ -290,7 +295,8 @@ describe('cambios encadenados', () => {
     const thursday = { ...moved, todayIso: WEEK.Jueves };
     const result = move(thursday, 'Miércoles', 'Sábado', { nowMs: NOW + 1 });
     const after = applyResult(thursday, result);
-    expect(result.pastOrigin).toEqual({ day: 'Miércoles', date: WEEK.Miércoles });
+    // El lunes y el miércoles ya pasaron: ninguno debe seguir en Google.
+    expect(needsAfter(thursday, result).leftDates.sort()).toEqual([WEEK.Lunes, WEEK.Miércoles]);
     expect(trainedWeek(after)).toEqual([['Viernes', 'Viernes'], ['Sábado', 'Lunes']]);
     expect(targets(after, 'Miércoles')).toEqual([]);
     expect(targets(after, 'Lunes')).toEqual([]);
@@ -318,7 +324,7 @@ describe('cambios encadenados', () => {
     const start = contextFor(['Lunes', 'Miércoles'], 'Lunes');
     const moved = applyResult(start, move(start, 'Lunes', 'Jueves'));
     const back = move(moved, 'Jueves', 'Lunes', { nowMs: NOW + 1 });
-    expect(back.keepDays).toEqual(['Lunes', 'Miércoles']);
+    expect(keptBy(moved, back)).toEqual(['Lunes', 'Miércoles']);
     expect(back.attendance).toContainEqual({ status: 'idle', day: 'Lunes', date: WEEK.Lunes });
     expect(trainedWeek(applyResult(moved, back))).toEqual([['Lunes', 'Lunes'], ['Miércoles', 'Miércoles']]);
   });
@@ -327,12 +333,14 @@ describe('cambios encadenados', () => {
     // La versión anterior vaciaba el origen y dejaba la rutina en el destino.
     const context = contextFor(['Lunes', 'Viernes'], 'Miércoles', {
       routines: [routine('Lunes', 0), routine('Jueves'), routine('Viernes')],
-      logs: [log('Lunes', 'rescheduled', { rescheduledToDay: 'Jueves', rescheduledToDate: WEEK.Jueves, rescheduledSlotStart: '15:00', rescheduledSlotEnd: '16:00' })],
+      logs: [log('Lunes', 'rescheduled', { rescheduledToDay: 'Jueves', rescheduledToDate: WEEK.Jueves, rescheduledSlotStart: '15:00', rescheduledSlotEnd: '16:00', googleEventId: 'suelto' })],
     });
     expect(targets(context, 'Viernes', 'move_to_rest')).not.toContain('Jueves');
     const result = move(context, 'Viernes', 'Sábado');
     expect(result.change.days[0]).toEqual({ day: 'Jueves', startTime: '15:00', endTime: '16:00', sourceDay: 'Jueves' });
-    expect(result.keepDays).toEqual(['Jueves']);
+    // No es una sesión habitual: el cambio publica la suya y quita el evento suelto que creó la versión anterior.
+    expect(keptBy(context, result)).toEqual([]);
+    expect(needsAfter(context, result)).toMatchObject({ leftDates: [WEEK.Lunes, WEEK.Viernes], looseEventIds: ['suelto'] });
   });
 });
 
@@ -341,12 +349,11 @@ describe('desde cuándo rige', () => {
     const context = contextFor(['Lunes', 'Miércoles', 'Viernes'], 'Miércoles', { logs: [log('Lunes', 'missed')] });
     const result = move(context, 'Lunes', 'Jueves');
     expect(result.change.startDate).toBe(WEEK.Miércoles);
-    expect(result.pastOrigin).toEqual({ day: 'Lunes', date: WEEK.Lunes });
+    expect(needsAfter(context, result).leftDates).toEqual([WEEK.Lunes]);
     expect(result.attendance).toEqual([
       { status: 'rescheduled', day: 'Lunes', date: WEEK.Lunes, toDay: 'Jueves', toDate: WEEK.Jueves, startTime: '07:00', endTime: '08:00' },
     ]);
-    expect(result.keepDays).toEqual(['Miércoles', 'Viernes']);
-    expect(move(context, 'Viernes', 'Sábado').pastOrigin).toBeUndefined();
+    expect(keptBy(context, result)).toEqual(['Miércoles', 'Viernes']);
   });
 
   it.each(['in_progress', 'completed'] as const)('con la sesión de hoy %s empieza mañana y hoy no se toca', (status) => {
@@ -414,12 +421,15 @@ describe('hora de las sesiones desplazadas (decisión 5)', () => {
     const chosen = { startTime: '20:00', endTime: '21:30' };
     const result = move(contextFor(['Lunes', 'Miércoles'], 'Lunes'), 'Lunes', 'Miércoles', { slot: chosen });
     expect(timesOf(result)).toEqual({ Miércoles: '20:00-21:30', Jueves: '09:00-10:30' });
-    expect(result.keepDays).toEqual([]);
+    expect(keptBy(contextFor(['Lunes', 'Miércoles'], 'Lunes'), result)).toEqual([]);
   });
 
   it('sin ningún hueco conserva su hora y avisa del cruce', () => {
     const context = contextFor(['Lunes'], 'Lunes', { occupancy: { calendarBlocks: [block('Jueves', '06:00', '22:00')] } });
     expect(move(context, 'Lunes', 'Jueves').moves[0]).toMatchObject({ startTime: '07:00', endTime: '08:00', hasClash: true });
+    expect(getMoveOptions(context, 'Lunes').find((o) => o.targetDay === 'Jueves')).toMatchObject({
+      slot: { startTime: '07:00', endTime: '08:00' }, clashDays: ['Jueves'],
+    });
   });
 
   it('un perfil sin horas guardadas recibe un hueco con su duración preferida', () => {
@@ -437,21 +447,78 @@ describe('con un horario temporal de la spec 026', () => {
   const withOverride = (override: GymScheduleOverride, today: DayOfWeek, logs: GymAttendanceLog[] = []) =>
     contextFor(['Lunes', 'Viernes'], today, { profile: profileFor(['Lunes', 'Viernes'], [override]), logs });
 
-  it('activo: no hay cambio de semana ni se ofrece correr', () => {
+  it('activo: no hay cambio de semana ni se ofrece correr, solo sus días libres', () => {
     const context = withOverride(temporary(), 'Martes');
-    expect(getMoveOptions(context, 'Martes')).toEqual({ kind: 'temporary' });
+    expect(getMoveOptions(context, 'Martes').map((o) => [o.targetDay, o.mode])).toEqual([
+      ['Miércoles', 'move_to_rest'], ['Jueves', 'move_to_rest'], ['Sábado', 'move_to_rest'], ['Domingo', 'move_to_rest'],
+    ]);
     expect(moveSessions(context, { fromDay: 'Martes', toDay: 'Jueves', mode: 'move_to_rest', nowMs: NOW })).toEqual({ kind: 'temporary' });
   });
 
   it('también si empieza mañana porque hoy ya se entrenó', () => {
     const context = withOverride(temporary({ startDate: WEEK.Miércoles }), 'Martes', [log('Martes', 'completed')]);
-    expect(getMoveOptions(context, 'Lunes')).toEqual({ kind: 'temporary' });
+    expect(targets(context, 'Lunes', 'shift_schedule')).toEqual([]);
+    expect(moveSessions(context, { fromDay: 'Lunes', toDay: 'Jueves', mode: 'move_to_rest', nowMs: NOW })).toEqual({ kind: 'temporary' });
+  });
+
+  it('un día que ya recibió una sesión del temporal no se ofrece como libre', () => {
+    const logs = [log('Martes', 'rescheduled', { rescheduledToDay: 'Jueves', rescheduledToDate: WEEK.Jueves })];
+    const context = withOverride(temporary(), 'Martes', logs);
+    expect(targets(context, 'Viernes')).toEqual(['Miércoles', 'Sábado', 'Domingo']);
+    expect(targets(context, 'Martes')).toEqual([]);
+  });
+
+  describe('que termina a mitad de semana (decisión 1)', () => {
+    const ending = () => temporary({ endDate: WEEK.Miércoles });
+
+    it('entre dos días posteriores, el cambio empieza al terminar y no toca el temporal', () => {
+      const context = withOverride(ending(), 'Martes');
+      const result = move(context, 'Viernes', 'Sábado');
+      expect(result.scheduleOverrides[0]).toEqual(ending());
+      expect(result.change).toMatchObject({ startDate: WEEK.Jueves, endDate: WEEK.Domingo });
+      expect(trainedWeek(applyResult(context, result))).toEqual([['Martes', 'Lunes'], ['Sábado', 'Viernes']]);
+    });
+
+    it('si el origen cae dentro, solo sus días libres; si el destino cae dentro, no se corre', () => {
+      const context = withOverride(ending(), 'Martes');
+      expect(targets(context, 'Martes')).toEqual(['Miércoles']);
+      expect(targets(context, 'Viernes', 'shift_schedule')).toEqual([]);
+      expect(targets(context, 'Viernes')).toEqual(['Miércoles', 'Jueves', 'Sábado', 'Domingo']);
+      expect(moveSessions(context, { fromDay: 'Viernes', toDay: 'Miércoles', mode: 'move_to_rest', nowMs: NOW })).toEqual({ kind: 'temporary' });
+    });
+
+    it('una falta anterior al temporal se puede mover a después', () => {
+      const context = withOverride(temporary({ startDate: WEEK.Martes, endDate: WEEK.Miércoles }), 'Martes');
+      const result = move(context, 'Lunes', 'Jueves');
+      expect(result.change.startDate).toBe(WEEK.Jueves);
+      expect(needsAfter(context, result).leftDates).toEqual([WEEK.Lunes]);
+    });
   });
 
   it('terminado o anulado: se puede mover una sesión habitual', () => {
     for (const patch of [{ endDate: WEEK.Martes }, { startDate: WEEK.Jueves, endDate: WEEK.Miércoles }]) {
       expect(targets(withOverride(temporary(patch), 'Jueves'), 'Viernes', 'move_to_rest')).toEqual(['Jueves', 'Sábado', 'Domingo']);
     }
+  });
+});
+
+describe('bloques de la app', () => {
+  it('los días que siguen como siempre conservan su bloque; los demás muestran el del cambio y el origen queda libre', () => {
+    const context = contextFor(['Lunes', 'Miércoles', 'Viernes'], 'Miércoles', { logs: [log('Lunes', 'missed')] });
+    const after = applyResult(context, move(context, 'Viernes', 'Jueves'));
+    const saved = [block('Lunes', '07:00', '08:00', 'gym'), block('Miércoles', '09:00', '10:30', 'gym'), block('Viernes', '17:00', '18:00', 'gym')];
+    const week = resolveGymWeek(after.profile, after.routines, WEEK, after.logs);
+    expect(resolveGymBlocks(saved, week, after.logs).map((b) => [b.id, b.title])).toEqual([
+      ['b-Lunes-07:00', 'Clase'], ['b-Miércoles-09:00', 'Clase'], ['cal-gym-temporal-jueves', 'Gym: Rutina Viernes'],
+    ]);
+  });
+
+  it('una sesión ya movida que se vuelve a mover otro día no deja bloque en el día que pasó', () => {
+    const start = contextFor(['Lunes', 'Viernes'], 'Lunes');
+    const moved = { ...applyResult(start, move(start, 'Lunes', 'Martes')), todayIso: WEEK.Miércoles };
+    const after = applyResult(moved, move(moved, 'Martes', 'Jueves', { nowMs: NOW + 1 }));
+    const week = resolveGymWeek(after.profile, after.routines, WEEK, after.logs);
+    expect(resolveGymBlocks([], week, after.logs).map((b) => b.day)).toEqual(['Jueves']);
   });
 });
 

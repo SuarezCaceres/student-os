@@ -1,7 +1,7 @@
 import React from 'react';
 import { CalendarCheck2 } from 'lucide-react';
 import type { DayOfWeek, GymScheduleOverride } from '../../../types';
-import { formatLongSpanishDate, type GymScheduleScope } from '../../../utils/gymPlan';
+import { formatLongSpanishDate, isWeekChange, type GymScheduleScope } from '../../../utils/gymPlan';
 import { addIsoDays } from '../../../utils/gymScheduleSync';
 
 export interface ScheduleSummaryProps {
@@ -54,7 +54,7 @@ export const ScheduleSummary: React.FC<ScheduleSummaryProps> = ({
       endDate
         ? `El ${write(addIsoDays(endDate, 1))} vuelve solo tu horario habitual (${list(habitualDays)})`
         : activeOverride
-          ? `Tu horario temporal sigue hasta el ${write(activeOverride.endDate)}; este empieza al terminar`
+          ? `${isWeekChange(activeOverride) ? 'Los cambios de esta semana siguen' : 'Tu horario temporal sigue'} hasta el ${write(activeOverride.endDate)}; este empieza al terminar`
           : 'Este será tu horario habitual',
     ],
   ];

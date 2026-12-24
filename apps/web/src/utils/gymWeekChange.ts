@@ -16,16 +16,20 @@ import {
   type FreeTwoHourSlot,
   type SlotFinderOptions,
 } from './calendarSlotFinder';
-import { habitualDayCounts, type RescheduleMode, type RescheduleOption } from './gymAttendance';
+import { getWeekDateMapFor, habitualDayCounts, type RescheduleMode, type RescheduleOption } from './gymAttendance';
 import {
+  WEEK_CHANGE_PREFIX,
   endOverridesBefore,
+  getKeptDays,
   getScheduleStart,
+  isWeekChange,
   overrideOn,
   parseRoutineRef,
   pruneOverrides,
   resolveGymWeek,
 } from './gymPlan';
 import { stripMatchingGymSources } from './gymScheduleFilter';
+import { addIsoDays } from './gymScheduleSync';
 import { normalizeGymDurationMinutes, validateGymSlotAgainstCalendar } from './gymSchedulePlanner';
 import { ORDERED_DAYS } from './routineGenerator';
 
@@ -33,16 +37,13 @@ import { ORDERED_DAYS } from './routineGenerator';
  * «Mover solo esta semana» y «Correr semana» (spec 027). El cambio se guarda como un horario temporal que termina el
  * domingo, con todas las sesiones que quedan. Las rutinas guardadas no se tocan, así que el lunes vuelve el horario
  * habitual sin ejecutar nada.
+ *
+ * Con un horario temporal de la spec 026 de por medio (el origen o el destino caen en él) se sigue su funcionamiento:
+ * solo se anota la asistencia. Si termina a mitad de semana, el cambio empieza al día siguiente y no lo toca.
  */
-
-const WEEK_CHANGE_PREFIX = 'cambio-semana-';
 
 /** Último recurso cuando no se conoce la hora de la sesión y el día está lleno. */
 const FALLBACK_START = '18:00';
-
-/** ¿Este horario temporal es un cambio de semana y no uno que la persona configuró (spec 026)? */
-export const isWeekChange = (override: Pick<GymScheduleOverride, 'id'>): boolean =>
-  override.id.startsWith(WEEK_CHANGE_PREFIX);
 
 type SessionTime = Pick<GymScheduleSlot, 'startTime' | 'endTime'>;
 
@@ -102,7 +103,7 @@ export type AttendanceChange =
   | { status: 'idle'; day: DayOfWeek; date: string };
 
 export type MoveResult =
-  /** Rige un horario temporal de la spec 026: se sigue su funcionamiento, sin cambio de semana ni correr. */
+  /** El origen o el destino caen en un horario temporal: se sigue la spec 026, sin cambio de semana ni correr. */
   | { kind: 'temporary' }
   /** No se puede: no hay sesión que mover, el destino ya pasó o se entrenó, o no cabe antes del domingo. */
   | { kind: 'unavailable' }
@@ -116,10 +117,6 @@ export type MoveResult =
       /** «Lunes → Miércoles», uno por sesión. */
       summary: string[];
       attendance: AttendanceChange[];
-      /** Días que quedan como en el horario habitual: su sesión de Google no se toca. */
-      keepDays: DayOfWeek[];
-      /** La sesión sale de un día ya pasado, que el cambio no cubre: hay que quitar su evento de Google aparte. */
-      pastOrigin?: { day: DayOfWeek; date: string };
     };
 
 interface WeekSession {
@@ -129,22 +126,28 @@ interface WeekSession {
 
 const UNAVAILABLE: MoveResult = { kind: 'unavailable' };
 
-const isSameTime = (a: SessionTime, b: SessionTime): boolean =>
-  a.startTime === b.startTime && a.endTime === b.endTime;
-
 function habitualTime(context: WeekMoveContext, day: DayOfWeek): SessionTime | undefined {
   const { profile, habitualSlots } = context;
   if (!profile?.selectedDays.includes(day)) return undefined;
   return [...(habitualSlots ?? []), ...(profile.habitualSlots ?? [])].find((slot) => slot.day === day);
 }
 
-function followsTemporarySchedule(context: WeekMoveContext, fromDay: DayOfWeek, start: string): boolean {
-  const origin = overrideOn(context.profile, context.weekDates[fromDay]);
-  if (origin && !isWeekChange(origin)) return true;
-  return Boolean(
-    context.profile?.scheduleOverrides?.some(
-      (o) => !isWeekChange(o) && o.startDate <= o.endDate && o.endDate >= start,
-    ),
+/** Horarios temporales de la spec 026 que tocan esta semana. */
+const temporarySchedules = ({ profile, weekDates }: WeekMoveContext): GymScheduleOverride[] =>
+  (profile?.scheduleOverrides ?? []).filter(
+    (o) =>
+      !isWeekChange(o) && o.startDate <= o.endDate && o.startDate <= weekDates.Domingo && o.endDate >= weekDates.Lunes,
+  );
+
+const isTemporaryDate = (context: WeekMoveContext, date: string): boolean =>
+  temporarySchedules(context).some((o) => o.startDate <= date && date <= o.endDate);
+
+/** Primer día que puede cubrir el cambio: hoy, mañana si hoy ya se entrenó, o al terminar el horario temporal. */
+function getChangeStart(context: WeekMoveContext): string {
+  const start = getScheduleStart(context.todayIso, context.logs);
+  return temporarySchedules(context).reduce(
+    (latest, o) => (o.endDate >= latest ? addIsoDays(o.endDate, 1) : latest),
+    start,
   );
 }
 
@@ -182,18 +185,23 @@ function readWeek(context: WeekMoveContext, profile: UserGymProfile, start: stri
 }
 
 /**
- * Hora de una sesión en un día que no es el suyo (decisión 5 del plan): la habitual de ese día; si no se entrena, la que
- * tenía la sesión; y si está ocupada, el primer hueco que proponga el buscador.
+ * Hora de una sesión en un día que no es el suyo (decisión 5 del plan): la habitual de ese día; si no se entrena o ya
+ * pasó, la que tenía la sesión; y si está ocupada, el primer hueco que proponga el buscador.
  */
 function timeOnDay(
   context: WeekMoveContext,
   session: WeekSession,
   day: DayOfWeek,
 ): SessionTime & { hasClash: boolean } {
-  const habitual = habitualTime(context, day);
-  if (habitual) return { startTime: habitual.startTime, endTime: habitual.endTime, hasClash: false };
-
   const { occupancy, weekDates, profile, findFreeSlots = findFreeTwoHourSlots } = context;
+  /** Hoy, una hora que ya pasó no sirve. */
+  const isTooEarly = (time: SessionTime): boolean =>
+    timeStringToMinutes(time.startTime) < (occupancy.minStartMinutesByDay?.[day] ?? 0);
+  const habitual = habitualTime(context, day);
+  if (habitual && !isTooEarly(habitual)) {
+    return { startTime: habitual.startTime, endTime: habitual.endTime, hasClash: false };
+  }
+
   const own = session.time;
   const ownMinutes = own ? timeStringToMinutes(own.endTime) - timeStringToMinutes(own.startTime) : 0;
   const durationMinutes = ownMinutes > 0 ? ownMinutes : normalizeGymDurationMinutes(profile?.defaultSessionMinutes);
@@ -207,7 +215,6 @@ function timeOnDay(
   }).filteredBusyByDate;
 
   if (own) {
-    const isTooEarly = timeStringToMinutes(own.startTime) < (occupancy.minStartMinutesByDay?.[day] ?? 0);
     const { hasConflict } = validateGymSlotAgainstCalendar({
       day,
       dateIso: weekDates[day],
@@ -216,7 +223,7 @@ function timeOnDay(
       calendarBlocks,
       externalBusyByDate,
     });
-    if (!isTooEarly && !hasConflict) return { startTime: own.startTime, endTime: own.endTime, hasClash: false };
+    if (!isTooEarly(own) && !hasConflict) return { startTime: own.startTime, endTime: own.endTime, hasClash: false };
   }
 
   const [free] = findFreeSlots({
@@ -279,8 +286,8 @@ export function moveSessions(context: WeekMoveContext, request: MoveRequest): Mo
   const { fromDay, toDay } = request;
   if (!profile) return UNAVAILABLE;
 
-  const start = getScheduleStart(todayIso, logs);
-  if (followsTemporarySchedule(context, fromDay, start)) return { kind: 'temporary' };
+  if (isTemporaryDate(context, weekDates[fromDay]) || isTemporaryDate(context, weekDates[toDay])) return { kind: 'temporary' };
+  const start = getChangeStart(context);
 
   const isDone = (day: DayOfWeek): boolean => {
     const date = weekDates[day];
@@ -340,13 +347,6 @@ export function moveSessions(context: WeekMoveContext, request: MoveRequest): Mo
     days,
     ...(request.hasGoogleLink ? { google: { synced: false, events: [], exceptions: [] } } : {}),
   };
-  const keepDays = days
-    .filter((session) => {
-      if (session.sourceDay !== session.day) return false;
-      const habitual = habitualTime(context, session.day);
-      return habitual ? isSameTime(habitual, session) : !moves.some((move) => move.toDay === session.day);
-    })
-    .map((session) => session.day);
 
   return {
     kind: 'week-change',
@@ -355,28 +355,64 @@ export function moveSessions(context: WeekMoveContext, request: MoveRequest): Mo
     moves,
     summary: moves.map((move) => `${move.fromDay} → ${move.toDay}`),
     attendance: attendanceAfter(moves, logs, new Set(days.map((session) => weekDates[session.day]))),
-    keepDays,
-    ...(weekDates[fromDay] < start ? { pastOrigin: { day: fromDay, date: weekDates[fromDay] } } : {}),
   };
 }
 
 /**
- * Días a los que se puede mover la sesión de `fromDay`, primero los libres. Cada opción sale de `moveSessions`, así que
- * lo que se ofrece es lo que se aplica. `temporary` avisa de que rige un horario temporal y toca seguir la spec 026.
+ * Con un horario temporal de por medio (spec 026): los días libres que cubre, porque la semana no se puede «correr» y una
+ * sesión suya no sale de sus fechas. `routines` y `gymProfile` son los de la semana que se ve.
  */
-export function getMoveOptions(
-  context: WeekMoveContext,
+export function getRescheduleOptions(
   fromDay: DayOfWeek,
-): { kind: 'temporary' } | { kind: 'week-change'; options: RescheduleOption[] } {
-  const { routines, weekDates, todayIso } = context;
-  if (followsTemporarySchedule(context, fromDay, getScheduleStart(todayIso, context.logs))) return { kind: 'temporary' };
+  routines: GymRoutine[],
+  gymProfile: UserGymProfile | undefined,
+  weekDates: Record<DayOfWeek, string>,
+  todayIso: string,
+): RescheduleOption[] {
+  const fromRoutine = routines.find((r) => r.dayOfWeek === fromDay);
+  if (!fromRoutine?.exercises.length) return [];
 
-  const options = (['move_to_rest', 'shift_schedule'] as const).flatMap((mode) =>
+  return ORDERED_DAYS.filter((day) => {
+    const date = weekDates[day];
+    return (
+      day !== fromDay &&
+      date >= todayIso &&
+      gymProfile?.scheduleOverrides?.some((o) => !isWeekChange(o) && o.startDate <= date && date <= o.endDate) &&
+      // Uno que ya recibió otra sesión tiene ejercicios aunque no sea día de entreno.
+      !routines.some((r) => r.dayOfWeek === day && r.exercises.length > 0)
+    );
+  }).map((day) => ({
+    targetDay: day,
+    targetDate: weekDates[day],
+    mode: 'move_to_rest',
+    badge: 'Día libre',
+    title: weekDates[day] === todayIso ? `Hoy (${day})` : day,
+    subtitle: `Mover "${fromRoutine.name}" a este día de descanso sin doblar carga.`,
+    recommended: true,
+  }));
+}
+
+/**
+ * Días a los que se puede mover la sesión de `fromDay`, primero los libres. Cada opción sale de `moveSessions`, así que
+ * lo que se ofrece es lo que se aplica; en los días de un horario temporal, de la spec 026.
+ */
+export function getMoveOptions(context: WeekMoveContext, fromDay: DayOfWeek): RescheduleOption[] {
+  const { profile, routines, logs, weekDates, todayIso } = context;
+  const status = logs?.find((log) => log.date === weekDates[fromDay])?.status;
+  const week = resolveGymWeek(profile, routines, weekDates, logs);
+  const temporary =
+    status === 'rescheduled' || status === 'completed'
+      ? []
+      : getRescheduleOptions(fromDay, week.routines, week.profile, weekDates, todayIso);
+
+  const moves = (['move_to_rest', 'shift_schedule'] as const).flatMap((mode) =>
     ORDERED_DAYS.flatMap((toDay): RescheduleOption[] => {
       const result = moveSessions(context, { fromDay, toDay, mode, nowMs: 0 });
       if (result.kind !== 'week-change') return [];
-      const name = routines.find((r) => r.dayOfWeek === result.moves[0].sourceDay)?.name ?? `Entrenamiento del ${fromDay}`;
+      const [first] = result.moves;
+      const name = routines.find((r) => r.dayOfWeek === first.sourceDay)?.name ?? `Entrenamiento del ${fromDay}`;
       const isFree = mode === 'move_to_rest';
+      const clashDays = result.moves.filter((move) => move.hasClash).map((move) => move.toDay);
       return [
         {
           targetDay: toDay,
@@ -389,9 +425,48 @@ export function getMoveOptions(
             : `Tomar "${name}" el ${toDay} y correr solo las sesiones que chocan.`,
           recommended: isFree,
           ...(isFree ? {} : { shiftSummary: result.summary }),
+          slot: { startTime: first.startTime, endTime: first.endTime },
+          ...(clashDays.length > 0 ? { clashDays } : {}),
         },
       ];
     }),
   );
-  return { kind: 'week-change', options };
+  return [...temporary, ...moves].sort((a, b) =>
+    a.recommended === b.recommended ? a.targetDate.localeCompare(b.targetDate) : a.recommended ? -1 : 1,
+  );
+}
+
+// --- Lo que se deduce de lo guardado ---------------------------------------------------------------
+
+/** Lo que un cambio de semana necesita saber para publicarse en Google. Sale de lo guardado: reintentar da lo mismo. */
+export interface WeekChangeNeeds {
+  /** Días que siguen como en el habitual: su sesión de Google no se toca. */
+  keepDays: DayOfWeek[];
+  /** Fechas de las que salió una sesión. En las que ya pasaron, su evento original sobra. */
+  leftDates: string[];
+  /** Eventos sueltos de reprogramaciones anteriores a la spec 027: el cambio los sustituye por los suyos. */
+  looseEventIds: string[];
+  /** Avisos elegidos al mover, por día de destino. */
+  remindersByDay: Partial<Record<DayOfWeek, number[]>>;
+}
+
+export function getWeekChangeNeeds(
+  profile: UserGymProfile,
+  change: GymScheduleOverride,
+  logs: GymAttendanceLog[] = [],
+): WeekChangeNeeds {
+  const weekDates = getWeekDateMapFor(change.startDate);
+  const ofWeek = logs.filter((log) => log.date >= weekDates.Lunes && log.date <= weekDates.Domingo);
+  const isInChange = (date: string | undefined): boolean => date !== undefined && date >= change.startDate;
+  const moved = ofWeek.filter((log) => log.status === 'rescheduled' && isInChange(log.rescheduledToDate));
+  return {
+    keepDays: getKeptDays(profile, change),
+    leftDates: moved.map((log) => log.date),
+    looseEventIds: ofWeek.flatMap((log) =>
+      log.googleEventId && isInChange(log.rescheduledToDate ?? log.date) ? [log.googleEventId] : [],
+    ),
+    remindersByDay: Object.fromEntries(
+      moved.flatMap((log) => (log.rescheduledToDay && log.reminderMinutes ? [[log.rescheduledToDay, log.reminderMinutes]] : [])),
+    ),
+  };
 }
