@@ -1,6 +1,6 @@
 # Ping de mantenimiento de producción (plan 007, paso A3; criterio C4).
 #
-# Supabase (plan gratuito) pausa el proyecto tras 7 días sin actividad. Este workflow llama cada 3 días a
+# Supabase (plan gratuito) pausa el proyecto tras 7 días sin actividad. Este workflow llama cada día a
 # GET /health/ready, que ejecuta `SELECT 1` en la base a través de la API, así que también despierta Render.
 #
 # Inactivo hasta que exista la variable de repositorio PROD_API_URL (Settings → Secrets and variables → Actions →
@@ -10,8 +10,8 @@ name: Ping Supabase (producción)
 
 on:
   schedule:
-    # Cada 3 días a las 09:17 UTC. Con */3 el salto entre meses es de 1 a 3 días: siempre por debajo de 7.
-    - cron: '17 9 */3 * *'
+    # Cada día a las 09:17 UTC. Si un ping falla o GitHub se lo salta, quedan varios intentos antes de los 7 días.
+    - cron: '17 9 * * *'
   workflow_dispatch:
 
 permissions: {}
