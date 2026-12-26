@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LandingPage } from './LandingPage';
 import { LANDING_THEME_CLASS } from './landingTheme';
+import { belowFold } from './useBelowFold';
 import { stubIntersectionObserver, stubMatchMedia } from './test/landingTestUtils';
 
+// Lo de debajo del Hero llega en otro archivo (`useBelowFold.test.tsx`): aquí ya está descargado.
+beforeAll(() => belowFold.load());
 beforeEach(() => {
   stubMatchMedia();
   stubIntersectionObserver();
