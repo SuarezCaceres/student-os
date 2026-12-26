@@ -6,7 +6,7 @@ import { emptyAppState } from './data/emptyState';
 import { APP_STATE_STORAGE_KEY } from './hooks/useSyncedAppState';
 import { syncStore } from './sync/syncStore';
 import { OFF_STATUS } from './sync/types';
-import type { AppState } from './types';
+import type { AppState, CalendarBlock, GymRoutine, UserGymProfile } from './types';
 
 // Cuenta con la nube configurada y sesión iniciada, sin red: sin cliente de API no arranca el motor de sync, y la primera
 // sincronización se simula publicando en `syncStore`, que es lo que hace el motor al terminar.
@@ -27,6 +27,8 @@ vi.mock('./services/api', async (orig) => ({
 }));
 // `App` pinta la landing hasta adoptar la sesión: un fotograma que aquí no interesa.
 vi.mock('./components/landing/LandingPage', () => ({ LandingPage: () => null }));
+// jsdom no tiene canvas.
+vi.mock('./utils/confetti', () => ({ triggerConfetti: () => {} }));
 vi.mock('./services/googleCalendar', async (orig) => ({
   ...(await orig<typeof import('./services/googleCalendar')>()),
   refreshGoogleCloudConnection: async () => null,
@@ -82,5 +84,58 @@ describe('App: pestañas bajo demanda', () => {
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: APP_STATE_STORAGE_KEY, newValue })));
     expect(selectedTab()).toBe('Resumen');
     expect(screen.queryByRole('tab', { name: 'Gym' })).toBeNull();
+  });
+});
+
+describe('App: respaldo JSON', () => {
+  const routine: GymRoutine = {
+    id: 'gym-lunes', name: 'Pecho', dayOfWeek: 'Lunes', tag: 'Fuerza',
+    exercises: [{ id: 'press', name: 'Press', sets: 2, reps: '8', weightKg: 50, completedSets: [false, false] }],
+  };
+  const gymBlock: CalendarBlock = {
+    id: 'bloque-gym', day: 'Lunes', startTime: '18:00', endTime: '19:00', title: 'Gym', category: 'gym',
+  };
+  // Horario temporal vigente sea cual sea el día en que corra la prueba: descanso todos los días.
+  const gymProfile: UserGymProfile = {
+    gymType: 'casa', trainingDaysCount: 1, selectedDays: ['Lunes'], goal: 'salud', experience: 'principiante',
+    heightCm: 170, weightKg: 70, bmi: 24.2, bmiCategory: 'normal', configuredAt: '2026-01-01',
+    scheduleOverrides: [{ id: 'descanso', scope: 'month', startDate: '2000-01-01', endDate: '2999-12-31', days: [] }],
+  };
+
+  /** Descarga el respaldo desde Resumen y devuelve su contenido. */
+  const downloadBackup = async (saved: Partial<AppState>): Promise<AppState> => {
+    localStorage.setItem(APP_STATE_STORAGE_KEY, JSON.stringify({ ...emptyAppState, ...saved }));
+    let file: Blob | undefined;
+    URL.createObjectURL = (blob) => {
+      file = blob as Blob;
+      return 'blob:respaldo';
+    };
+    URL.revokeObjectURL = () => undefined;
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Respaldo JSON/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Descargar respaldo/ }));
+    expect(file).toBeDefined();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(JSON.parse(String(reader.result)));
+      reader.readAsText(file!);
+    });
+  };
+
+  const { createObjectURL, revokeObjectURL } = URL;
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+  });
+
+  it('con un horario temporal guarda las rutinas habituales, no las que se ven esos días', async () => {
+    const backup = await downloadBackup({ gymProfile, gymRoutines: [routine] });
+    expect(backup.gymRoutines).toEqual([routine]);
+  });
+
+  it('con el gym desactivado conserva sus bloques de calendario, aunque no se muestren', async () => {
+    const backup = await downloadBackup({ gymDisabled: true, calendarBlocks: [gymBlock] });
+    expect(backup.calendarBlocks).toEqual([gymBlock]);
   });
 });
