@@ -2425,6 +2425,7 @@ export const App: React.FC = () => {
                   />
                 }
                 state={visibleState}
+                savedState={state}
                 googleEvents={visibleGoogleEvents}
                 gymEnabled={isGymEnabled}
                 onEnableGym={handleEnableGym}

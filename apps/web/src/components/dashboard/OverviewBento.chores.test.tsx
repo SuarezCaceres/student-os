@@ -12,6 +12,7 @@ function renderOverview() {
   return render(
     <OverviewBento
       state={initialData}
+      savedState={initialData}
       todayDateIso="2026-11-17"
       onNavigateTab={noop}
       onToggleGymSet={noop}
