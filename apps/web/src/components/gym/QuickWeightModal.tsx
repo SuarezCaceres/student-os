@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useId } from 'react';
 import {
   TrendingUp,
   Dumbbell,
@@ -31,15 +31,20 @@ export const QuickWeightModal: React.FC<QuickWeightModalProps> = ({
   const currentPR = exercise?.personalRecordKg ?? currentWeight;
 
   const [weight, setWeight] = useState<number>(currentWeight);
-  const [reps, setReps] = useState<string>(exercise?.reps ?? '8-10 reps');
+  const [reps, setReps] = useState<string>(exercise?.reps || '8-10 reps');
+  const [prevExercise, setPrevExercise] = useState<GymExercise | null>(exercise);
+  const [prevIsOpen, setPrevIsOpen] = useState<boolean>(isOpen);
 
-  // Sync state whenever modal opens or exercise changes
-  useEffect(() => {
+  // Al abrir, cerrar o cambiar de ejercicio se parte de sus valores. Se ajusta durante el render (no en un efecto)
+  // para no pintar antes un fotograma con los valores anteriores.
+  if (prevExercise !== exercise || prevIsOpen !== isOpen) {
+    setPrevExercise(exercise);
+    setPrevIsOpen(isOpen);
     if (exercise) {
       setWeight(exercise.weightKg ?? 60);
       setReps(exercise.reps || '8-10 reps');
     }
-  }, [exercise, isOpen]);
+  }
 
   if (!isOpen || !exercise) return null;
 

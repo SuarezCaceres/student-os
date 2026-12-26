@@ -5,13 +5,22 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PrismaClient } from '@prisma/client';
 import type { Browser, BrowserContext, Locator, Page, Request, Response } from '@playwright/test';
+import { PrismaClient } from '../../../api/src/generated/prisma/client';
+import { createPgAdapter } from '../../../api/src/prisma/pg-adapter';
 import { DATABASE_URL, PORTS } from '../../../api/test/e2e-harness/config.mjs';
+import { assertPageDate, installClock } from './clock';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..', '..', '..', '..');
-export const EVIDENCE_DIR = join(REPO_ROOT, 'docs', 'qa', 'evidence');
+/**
+ * Carpeta de las capturas de `evidence()`. Por defecto, una ignorada por git (Playwright la vacia al empezar cada
+ * ejecucion); con `E2E_EVIDENCIA=1`, las imagenes versionadas de docs/qa/evidence.
+ */
+export const EVIDENCE_DIR =
+  process.env.E2E_EVIDENCIA === '1'
+    ? join(REPO_ROOT, 'docs', 'qa', 'evidence')
+    : join(REPO_ROOT, 'apps', 'web', 'e2e', '.results', 'evidencia');
 
 // Una sola fuente de verdad para los puertos: la comparte el arnes (stack.mjs). Ya incluyen E2E_PORT_OFFSET
 // (ver apps/api/test/ports.cjs), asi que varias sesiones pueden correr la suite a la vez con desplazamientos distintos.
@@ -173,7 +182,7 @@ export function relevantConsoleErrors(tap: PageTap, ignore: RegExp[] = []): stri
 // Evidencia y utilidades de UI
 // ---------------------------------------------------------------------------------------------
 
-/** Captura ligera (JPEG) en docs/qa/evidence/<nombre>.jpg. */
+/** Captura ligera (JPEG) en EVIDENCE_DIR/<nombre>.jpg. */
 export async function evidence(page: Page, name: string): Promise<string> {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
   const path = join(EVIDENCE_DIR, `${name}.jpg`);
@@ -221,11 +230,12 @@ export interface Device {
 /**
  * Abre un "dispositivo" (contexto nuevo con la sesion inyectada) y lo deja sincronizado y listo para usar.
  * `upload` ya no hace nada (se mantiene por compatibilidad): sin importador, el primer dispositivo sube su estado solo.
+ * `now` fija la hora del navegador (ver `clock.ts`) y comprueba que la página la ve antes de seguir.
  */
 export async function bootDevice(
   browser: Browser,
   session: TestSession,
-  options: { kind: 'desktop' | 'mobile'; upload?: boolean; colorScheme?: 'light' | 'dark' },
+  options: { kind: 'desktop' | 'mobile'; upload?: boolean; colorScheme?: 'light' | 'dark'; now?: Date },
 ): Promise<Device> {
   const mobile = options.kind === 'mobile';
   const context = await newContext(browser, {
@@ -234,9 +244,11 @@ export async function bootDevice(
     isMobile: mobile,
     colorScheme: options.colorScheme,
   });
+  if (options.now) await installClock(context, options.now);
   const page = await context.newPage();
   const tap = new PageTap(page);
   await gotoApp(page);
+  if (options.now) await assertPageDate(page, options.now);
   await page.getByRole('navigation', { name: mobile ? 'Navegación móvil' : 'Navegación principal' }).waitFor({ state: 'visible', timeout: 30_000 });
   await waitSynced(page, 40_000);
   return { context, page, tap };
@@ -282,7 +294,7 @@ export async function openTab(page: Page, name: TabName): Promise<void> {
 
 let prisma: PrismaClient | null = null;
 export function db(): PrismaClient {
-  prisma ??= new PrismaClient({ datasourceUrl: DATABASE_URL, log: [] });
+  prisma ??= new PrismaClient({ adapter: createPgAdapter(DATABASE_URL), log: [] });
   return prisma;
 }
 

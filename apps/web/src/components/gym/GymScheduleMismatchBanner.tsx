@@ -14,7 +14,6 @@ import type { GoogleCalendarEvent } from '../../services/googleCalendar';
 import type {
   CalendarBlock,
   DayOfWeek,
-  GymRoutine,
   GymSessionDurationMinutes,
   UserGymProfile,
 } from '../../types';
@@ -26,9 +25,10 @@ import {
 } from '../../utils/calendarSlotFinder';
 import {
   formatShortSpanishDate,
-  getRescheduleOptions,
   type RescheduleMode,
+  type RescheduleOption,
 } from '../../utils/gymAttendance';
+import { getMoveSlots } from '../../utils/gymMoveSlots';
 import {
   getDayFreeSuggestions,
   getManualStartOptionsForDuration,
@@ -41,6 +41,7 @@ import {
 } from '../../utils/gymScheduleSync';
 import { getGymDisplayName } from '../../utils/routineGenerator';
 import { SmartSlotReschedulePicker } from './SmartSlotReschedulePicker';
+import { GymWeekMoveNote } from './week/GymWeekMoveNote';
 
 type RecoveryMode = 'this_week' | 'swap_fixed';
 
@@ -48,7 +49,8 @@ export interface GymScheduleMismatchBannerProps {
   missingDays: MissingScheduledGymDay[];
   selectedDay: DayOfWeek;
   gymProfile?: UserGymProfile;
-  routines: GymRoutine[];
+  /** Días de esta semana a los que se puede pasar la sesión de un día. */
+  getMoveOptions?: (fromDay: DayOfWeek) => RescheduleOption[];
   calendarBlocks?: CalendarBlock[];
   externalBusyByDate?: Record<string, BusyInterval[]>;
   googleEvents?: GoogleCalendarEvent[];
@@ -85,6 +87,8 @@ export interface GymScheduleMismatchBannerProps {
     dateIso: string;
   }) => Promise<void> | void;
   onDismissDay: (dateIso: string, dayOfWeek: DayOfWeek) => void;
+  /** Días que rige un horario temporal o un cambio de semana: el plan fijo no se cambia desde aquí (spec 026 y 027). */
+  temporaryDays?: DayOfWeek[];
 }
 
 /**
@@ -95,7 +99,7 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
   missingDays,
   selectedDay,
   gymProfile,
-  routines,
+  getMoveOptions,
   calendarBlocks = [],
   externalBusyByDate,
   googleEvents,
@@ -110,6 +114,7 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
   onSwapFixedDay,
   onRemoveFixedDay,
   onDismissDay,
+  temporaryDays = [],
 }) => {
   const [focusedMissingDay, setFocusedMissingDay] = useState<DayOfWeek | null>(null);
   const [activeMode, setActiveMode] = useState<RecoveryMode | null>(null);
@@ -119,9 +124,7 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
   const [chosenFixedTargetDay, setChosenFixedTargetDay] = useState<DayOfWeek | null>(null);
   const [selectedSlotId, setSelectedSlotId] = useState<string>('');
   const [manualStartTime, setManualStartTime] = useState<string>('');
-  const [durationMinutes, setDurationMinutes] = useState<GymSessionDurationMinutes>(() =>
-    normalizeGymDurationMinutes(gymProfile?.defaultSessionMinutes)
-  );
+  const [chosenDuration, setChosenDuration] = useState<GymSessionDurationMinutes | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const activeMissing =
@@ -129,16 +132,10 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
     missingDays.find((m) => m.dayOfWeek === selectedDay) ||
     missingDays[0];
 
-  const thisWeekOptions = useMemo(() => {
-    if (!activeMissing) return [];
-    return getRescheduleOptions(
-      activeMissing.dayOfWeek,
-      routines,
-      gymProfile,
-      weekDates,
-      todayIso
-    );
-  }, [activeMissing, routines, gymProfile, weekDates, todayIso]);
+  const thisWeekOptions = useMemo(
+    () => (activeMissing && getMoveOptions?.(activeMissing.dayOfWeek)) ?? [],
+    [activeMissing, getMoveOptions]
+  );
 
   const fixedDayCandidates = useMemo(() => {
     if (!activeMissing || activeMissing.isRescheduledInstance) return [];
@@ -171,8 +168,16 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
         ? weekDates[resolvedTargetDay]
         : '';
 
-  const smartSlots = useMemo<FreeTwoHourSlot[]>(() => {
-    if (!activeMode || !resolvedTargetDay || !resolvedTargetDate) return [];
+  const defaultMinutes = normalizeGymDurationMinutes(
+    activeMissing?.preferredSlot?.durationMinutes ?? gymProfile?.defaultSessionMinutes
+  );
+  const { durationMinutes, slots: smartSlots } = useMemo<{
+    durationMinutes: GymSessionDurationMinutes;
+    slots: FreeTwoHourSlot[];
+  }>(() => {
+    if (!activeMode || !resolvedTargetDay || !resolvedTargetDate) {
+      return { durationMinutes: chosenDuration ?? defaultMinutes, slots: [] };
+    }
     const sampleGymEvent = (googleEvents ?? []).find(
       (ev) => ev.isStudentOsGym || ev.studentOsCategory === 'gym'
     );
@@ -187,22 +192,36 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
             ? 'tarde'
             : 'noche'
         : 'manana';
-    return getDayFreeSuggestions({
-      day: resolvedTargetDay,
-      dateIso: resolvedTargetDate,
-      preferredPeriod: inferredPeriod,
-      durationMinutes,
-      calendarBlocks,
-      externalBusyByDate,
-      googleEvents,
+    const agenda = { calendarBlocks, externalBusyByDate, googleEvents };
+    const findSlots = (minutes: GymSessionDurationMinutes, from: typeof agenda) =>
+      getDayFreeSuggestions({
+        day: resolvedTargetDay,
+        dateIso: resolvedTargetDate,
+        preferredPeriod: inferredPeriod,
+        durationMinutes: minutes,
+        ...from,
+        weekDates,
+        limit: 4,
+      });
+    if (activeMode === 'swap_fixed') {
+      const minutes = chosenDuration ?? defaultMinutes;
+      return { durationMinutes: minutes, slots: findSlots(minutes, agenda) };
+    }
+    return getMoveSlots({
+      option: activeThisWeekOption,
+      agenda,
       weekDates,
-      limit: 4,
+      chosenMinutes: chosenDuration,
+      defaultMinutes,
+      findSlots: (minutes, from) => findSlots(minutes, { ...agenda, ...from }),
     });
   }, [
     activeMode,
+    activeThisWeekOption,
     resolvedTargetDay,
     resolvedTargetDate,
-    durationMinutes,
+    chosenDuration,
+    defaultMinutes,
     calendarBlocks,
     externalBusyByDate,
     googleEvents,
@@ -247,9 +266,11 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
   if (!activeMissing) return null;
 
   const canMoveThisWeek = thisWeekOptions.length > 0;
-  const canSwapFixed = !activeMissing.isRescheduledInstance && fixedDayCandidates.length > 0;
+  const isTemporaryDay = temporaryDays.includes(activeMissing.dayOfWeek);
+  const canSwapFixed =
+    !activeMissing.isRescheduledInstance && !isTemporaryDay && fixedDayCandidates.length > 0;
   const canRemoveFixed =
-    !activeMissing.isRescheduledInstance && (gymProfile?.selectedDays.length ?? 0) > 1;
+    !activeMissing.isRescheduledInstance && !isTemporaryDay && (gymProfile?.selectedDays.length ?? 0) > 1;
   const resolvedGymLocation = gymProfile
     ? getGymDisplayName(gymProfile.gymType, gymProfile.customGymName)
     : undefined;
@@ -269,11 +290,7 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
       setActiveMode(null);
       return;
     }
-    setDurationMinutes(
-      normalizeGymDurationMinutes(
-        activeMissing.preferredSlot?.durationMinutes ?? gymProfile?.defaultSessionMinutes
-      )
-    );
+    setChosenDuration(null);
     setSelectedSlotId('');
     setManualStartTime('');
     setActiveMode(mode);
@@ -574,7 +591,7 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
             </h3>
             <p className="text-[13px] text-[var(--muted)]">
               {activeMode === 'this_week'
-                ? 'Tu horario fijo de próximas semanas no cambiará y se conservarán todos tus ejercicios, pesos y récords (PR).'
+                ? 'Tus rutinas no cambian: se conservan todos tus ejercicios, pesos y récords (PR).'
                 : `Se trasladará "${activeMissing.routineName}" con todos tus pesos/PRs al nuevo día y se actualizará tu serie recurrente (RRULE + UNTIL) en Google Calendar.`}
             </p>
           </div>
@@ -614,6 +631,9 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
                         <span className="t-badge text-[12px]">{opt.badge}</span>
                       </div>
                       <p className="text-[12px] text-[var(--muted)] mt-1">{opt.subtitle}</p>
+                      {opt.shiftSummary && (
+                        <p className="text-[13px] text-[var(--ink)] mt-1">Cambios: {opt.shiftSummary.join(' · ')}</p>
+                      )}
                     </button>
                   );
                 })}
@@ -672,7 +692,7 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
                 onSelectSlot={(slot) => setSelectedSlotId(slot.id)}
                 durationMinutes={durationMinutes}
                 onChangeDurationMinutes={(mins) => {
-                  setDurationMinutes(mins);
+                  setChosenDuration(mins);
                   setSelectedSlotId('');
                 }}
                 routineName={activeMissing.routineName}
@@ -714,6 +734,15 @@ export const GymScheduleMismatchBanner: React.FC<GymScheduleMismatchBannerProps>
                 </div>
               )}
             </div>
+          )}
+
+          {activeMode === 'this_week' && activeThisWeekOption && (
+            <GymWeekMoveNote
+              option={activeThisWeekOption}
+              weekDates={weekDates}
+              todayIso={todayIso}
+              hasChosenSlot={activeSlot !== undefined || manualSlotSelection !== null}
+            />
           )}
 
           {localError && (

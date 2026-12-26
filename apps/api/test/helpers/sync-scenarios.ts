@@ -280,6 +280,53 @@ export function defineSyncScenarios(label: string, setup: () => Promise<Scenario
         expect(a.cursor).toBe('3');
       });
 
+      it('un horario temporal de gym (spec 026) llega completo a otro dispositivo, sin perder ningun campo', async () => {
+        const value = {
+          gymType: 'smart_fit', trainingDaysCount: 1, selectedDays: ['Lunes'], goal: 'fuerza', experience: 'intermedio',
+          heightCm: 175, weightKg: 70, bmi: 22.9, bmiCategory: 'normal', configuredAt: '2026-11-01',
+          habitualSlots: [{ day: 'Lunes', startTime: '18:00', endTime: '19:00' }],
+          scheduleOverrides: [
+            {
+              id: 'ovr-1', scope: 'month', startDate: '2026-11-13', endDate: '2026-12-10',
+              days: [{ day: 'Sábado', startTime: '09:00', endTime: '10:00', sourceDay: 'Lunes' }],
+              completedByDate: { '2026-11-14': { 'ex-1': [true, false] } },
+              google: { synced: true, events: [{ day: 'Sábado', eventId: 'ev1' }], exceptions: [{ seriesId: 's1', keys: ['20261116T180000'] }] },
+            },
+          ],
+        };
+        await push(A, { id: 'gym-profile', collection: 'gym', data: { kind: 'profile', value }, updatedAt: at(-5), deletedAt: null, rev: 0 });
+        const { records } = await pullAll(ctx.service, A, undefined, 'gym');
+        expect(records[0].data).toEqual({ kind: 'profile', value });
+      });
+
+      it('las series de un año de entrenos (spec 027) llegan enteras a otro dispositivo y caben de sobra en cada registro', async () => {
+        const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        const logs = Array.from({ length: 52 * 7 }, (_, i) => i)
+          .filter((i) => i % 7 < days.length)
+          .map((i): SyncRecord => {
+            const date = new Date(Date.UTC(2025, 10, 17 + i)).toISOString().slice(0, 10);
+            const value = {
+              id: `att-${date}`, date, dayOfWeek: days[i % 7], routineId: `gym-${days[i % 7].toLowerCase()}`,
+              routineName: 'Tren superior: empuje y hombros', status: 'completed',
+              sets: Array.from({ length: 8 }, (_unused, ex) => ({
+                exerciseId: `ex-${days[i % 7].toLowerCase()}-ejercicio-${ex}`,
+                name: `Press inclinado con mancuernas, variante ${ex}`,
+                done: [true, true, (i + ex) % 2 === 0, true, false],
+              })),
+            };
+            return { id: value.id, collection: 'gym', data: { kind: 'attendanceLog', value }, updatedAt: at(-5), deletedAt: null, rev: 0 };
+          });
+        expect(logs).toHaveLength(312);
+        const largest = Math.max(...logs.map((r) => Buffer.byteLength(JSON.stringify(r.data))));
+        expect(largest).toBeLessThan(MAX_RECORD_DATA_BYTES / 10);
+
+        expect((await push(A, ...logs)).applied).toHaveLength(312);
+        const { records } = await pullAll(ctx.service, A, undefined, 'gym');
+        const byId = new Map(records.map((r) => [r.id, r.data]));
+        expect(byId.size).toBe(312);
+        for (const log of logs) expect(byId.get(log.id)).toEqual(log.data);
+      });
+
       it('la preferencia de gym desactivado (spec 011) la ve solo su dueño y el servidor la valida', async () => {
         const gymPreference = (disabled: unknown): SyncRecord => ({
           id: GYM_PREFERENCE_RECORD_ID,

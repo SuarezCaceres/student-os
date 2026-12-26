@@ -66,7 +66,8 @@ Siempre desde la raíz. Detalle por área en `docs/stack/`.
 | Acción                      | Comando                     |
 |-----------------------------|-----------------------------|
 | Preparar el entorno         | `./init.sh`                 |
-| Verificación rápida (sin E2E)| `./scripts/check.sh --rapido` |
+| Antes de commitear (lint y tipos)| `./scripts/check.sh --commit` (lo lanza el hook) |
+| Todo menos E2E (opcional)   | `./scripts/check.sh --rapido` |
 | Verificación completa (opcional)| `./scripts/check.sh`     |
 | Frontend en desarrollo      | `npm run dev:web`           |
 | Backend en desarrollo       | `npm run dev:api`           |
@@ -88,7 +89,7 @@ Toda funcionalidad nueva sigue la skill `spec-plan-code`:
 Los cambios pequeños (un bugfix o una errata) pueden saltarse la spec y el plan, pero **no** las pruebas.
 
 ## Definición de terminado
-- `./scripts/check.sh --rapido` pasa en local (lint, tipos, unitarias e integración) y el CI del PR está en verde en GitHub (en la promoción a `main` incluye las E2E). La completa en local es opcional, para depurar E2E. Si la rama añade o modifica pruebas E2E, ejecuta esos archivos en local (`E2E_PORT_OFFSET=2000 npx playwright test e2e/NN-*.spec.ts` desde `apps/web`): en los PR a `develop` GitHub no corre E2E.
+- `./scripts/check.sh --commit` pasa en local (lint y tipos) y el CI del PR está en verde en GitHub: ahí corren unitarias e integración y, en la promoción a `main`, las E2E. En local ejecuta solo las pruebas del código que tocas. Si la rama añade o modifica pruebas E2E, ejecuta solo esos archivos en local (`npx playwright test e2e/NN-*.spec.ts` desde `apps/web`). No lances las E2E completas a mano en ramas de trabajo: corren en la promoción a `main` y cada noche.
 - Cada criterio de aceptación de la spec tiene al menos una prueba que pasa.
 - `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md` están actualizados.
 - Nunca declares algo terminado sin haber ejecutado la verificación. Si no pudiste ejecutarla, dilo explícitamente.

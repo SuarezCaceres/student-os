@@ -4,7 +4,7 @@ API NestJS de StudentOS. Autentica con **Supabase Auth** (JWT verificado por JWK
 
 - Sin prefijo `/api`: las rutas son `/health`, `/auth/me`, `/sync/...`, etc.
 - Toda ruta es **protegida por defecto** (guard global). Usa `@Public()` para excluir una.
-- Plan maestro: [`PLAN_BACKEND.md`](../../PLAN_BACKEND.md). Notas de diseno: [`docs/agent-notes/API-CORE.md`](../../docs/agent-notes/API-CORE.md).
+- Plan maestro: [`PLAN_BACKEND.md`](../../docs/references/historial/PLAN_BACKEND.md) (historial). Notas de diseno: [`docs/agent-notes/API-CORE.md`](../../docs/agent-notes/API-CORE.md).
 
 ## Estructura
 
@@ -39,6 +39,7 @@ Copia `.env.example` a `.env` (no se versiona). El arranque falla con un mensaje
 | `PORT` | no (`3000`) | Render la inyecta sola |
 | `DATABASE_URL` | si | Pooler de Supabase (puerto 6543, `?pgbouncer=true`) |
 | `DIRECT_URL` | si | Conexion directa (puerto 5432), para migraciones y `db push` |
+| `DATABASE_CA_CERT` | con Supabase | Certificado publico de la base (PEM), en varias lineas o en una con `\n`. Supabase: panel > Database > SSL Configuration. Sin el, la conexion se rechaza |
 | `SUPABASE_URL` | si | `https://<ref>.supabase.co` (el emisor esperado es `<SUPABASE_URL>/auth/v1`) |
 | `SUPABASE_JWT_AUDIENCE` | no (`authenticated`) | `aud` esperado |
 | `WEB_ORIGINS` | en produccion | Origenes CORS separados por comas, sin ruta ni `/` final |
@@ -50,8 +51,8 @@ Supabase ofrece dos formas de conectar (panel del proyecto > **Connect**):
 
 | | Variable | Puerto | Uso |
 | :--- | :--- | :--- | :--- |
-| Pooler (Supavisor, transaction mode) | `DATABASE_URL` | **6543** | La app en ejecucion. Debe terminar en `?pgbouncer=true` (desactiva prepared statements, que el pooler no soporta). |
-| Conexion directa (o pooler session mode) | `DIRECT_URL` | **5432** | Migraciones, `prisma db push`, `prisma studio`. Prisma la usa como `directUrl`. |
+| Pooler (Supavisor, transaction mode) | `DATABASE_URL` | **6543** | La app en ejecucion. Debe terminar en `?pgbouncer=true`: avisa a la API de que hay un pooler. |
+| Conexion directa (o pooler session mode) | `DIRECT_URL` | **5432** | Migraciones, `prisma db push`, `prisma studio`. La lee `prisma.config.ts`. |
 
 ```
 DATABASE_URL=postgresql://postgres.<ref>:<PASSWORD>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true
@@ -59,6 +60,8 @@ DIRECT_URL=postgresql://postgres.<ref>:<PASSWORD>@aws-0-<region>.pooler.supabase
 ```
 
 Si la contrasena tiene caracteres especiales, codificala en URL (`@` -> `%40`, etc.). El host directo `db.<ref>.supabase.co` es solo IPv6 en el plan gratis de Supabase y puede no ser alcanzable desde Render o desde tu red: prefiere los hosts del pooler (`*.pooler.supabase.com`, compatibles con IPv4) tambien para `DIRECT_URL` (puerto 5432, session mode).
+
+Fuera de la propia maquina, la API se conecta siempre cifrada y valida el certificado, diga lo que diga `sslmode` (solo lo evita `sslmode=disable`). La base debe trabajar en **UTC** (`SHOW timezone`; Supabase lo trae asi): con otra zona las fechas se desplazarian y `GET /health/ready` responde 503.
 
 ### Requisito en Supabase: claves de firma asimetricas
 
@@ -76,12 +79,7 @@ npm run start:dev                  # watch mode
 
 Scripts: `build`, `start` (usa `dist/`), `start:dev`, `lint` (oxlint), `typecheck`, `test` (unitarios + e2e), `test:e2e`, `prisma:validate`, `prisma:generate`.
 
-`prisma validate` y `prisma generate` funcionan sin base de datos viva; con URLs dummy basta:
-
-```powershell
-$env:DATABASE_URL="postgresql://u:p@localhost:6543/db?pgbouncer=true"; $env:DIRECT_URL="postgresql://u:p@localhost:5432/db"
-npm run prisma:validate; npm run prisma:generate
-```
+`prisma validate` y `prisma generate` funcionan sin base de datos ni variables. El cliente se genera en `src/generated/prisma` (no se versiona).
 
 Tras clonar o cambiar cualquier `.prisma`, ejecuta `npm run prisma:generate` para actualizar el cliente tipado.
 
@@ -109,7 +107,8 @@ Nunca compartas el schema `public` de `student-os-dev` entre agentes en paralelo
 
 ```powershell
 # .env (solo local)
-DATABASE_URL="postgresql://postgres.<ref>:<PASSWORD>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true&schema=dev_gym"
+# Las dos por el puerto 5432: la API rechaza un esquema privado a traves del pooler de transacciones (6543)
+DATABASE_URL="postgresql://postgres.<ref>:<PASSWORD>@aws-0-<region>.pooler.supabase.com:5432/postgres?schema=dev_gym"
 DIRECT_URL="postgresql://postgres.<ref>:<PASSWORD>@aws-0-<region>.pooler.supabase.com:5432/postgres?schema=dev_gym"
 
 npx prisma db push          # crea el schema dev_gym (si no existe) y las tablas; NO crea migraciones
@@ -146,8 +145,8 @@ Politica de la app: **RLS activada y sin politicas para `anon`/`authenticated` =
 ## Tests
 
 ```powershell
-npm test          # unitarios (src/**/*.spec.ts) + e2e (test/**/*.e2e-spec.ts)
-npm run test:e2e  # solo e2e
+npm test          # unitarios (src/**/*.spec.ts)
+npm run test:e2e  # integración (test/**/*.e2e-spec.ts)
 ```
 
 - **Guard**: token valido, expirado, `aud` incorrecto, `iss` incorrecto/ausente, firmado por otra clave, `kid` desconocido, algoritmo HS256, cabeceras mal formadas y rutas `@Public()`. Un servidor HTTP local (`test/helpers/jwks-server.ts`) sirve un JWKS generado con `jose`, asi se prueba `createRemoteJWKSet` real sin red externa.

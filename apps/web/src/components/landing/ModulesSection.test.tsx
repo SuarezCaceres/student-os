@@ -163,7 +163,8 @@ describe('ModulesSection: popup (spec 017, C2, C3, C4 y C6)', () => {
     fireEvent.click(trigger);
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.activeElement).toBe(trigger);
+    // El foco vuelve al limpiarse el efecto, que puede ir un paso por detrás de la salida de la ventana.
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it('C4: Tab no sale del diálogo (del último pasa al primero y Mayús+Tab del primero al último) y el fondo no se desplaza', async () => {
@@ -201,6 +202,21 @@ describe('ModulesSection: popup (spec 017, C2, C3, C4 y C6)', () => {
     const phoneImage = dialog().querySelector('svg img') as HTMLImageElement | null;
     expect(phoneImage?.getAttribute('src')).toBe('/landing/modules/gym-1-mobile-dark.jpg');
     expect(container.querySelector('article img')?.getAttribute('src')).toBe('/landing/modules/resumen-1-desktop-dark.jpg');
+  });
+
+  it('cada portada ofrece la versión de 720 px para pantallas pequeñas y conserva la de 1440 px', () => {
+    const { container } = render(<ModulesSection />);
+    const covers = Array.from(container.querySelectorAll('article img'));
+    expect(covers).toHaveLength(4);
+    covers.forEach((img, i) => {
+      const base = `/landing/modules/${SHOWCASE_MODULES[i].id}-1-desktop-dark`;
+      expect(img.getAttribute('src')).toBe(`${base}.jpg`);
+      expect(img.getAttribute('srcset')).toBe(`${base}-720.jpg 720w, ${base}.jpg 1440w`);
+      expect(img.getAttribute('sizes')).toContain('calc(100vw - 40px)');
+      const phoneSource = img.parentElement?.querySelector('source');
+      expect(phoneSource?.getAttribute('media')).toBe('(max-width: 479px)');
+      expect(phoneSource?.getAttribute('srcset')).toBe(`${base}-720.jpg`);
+    });
   });
 
   it('C6: las portadas se cargan de forma diferida y las capturas del popup solo existen con el popup abierto', () => {

@@ -8,7 +8,7 @@ import {
   type SyncRecord,
 } from '@student-os/shared';
 import { describe, expect, it } from 'vitest';
-import { initialData } from '../../../data/initialData';
+import { initialData } from '../../../test/fixtures/initialData';
 import type { AppState, CalendarBlock, Chore, ChoreDay, ChoreSettings, DailyHabits, WorkShiftConfig } from '../../../types';
 import { stableStringify } from '../../hash';
 import { calendarAdapter, isSyncableCalendarBlock } from '../calendar';

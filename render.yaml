@@ -23,7 +23,7 @@ services:
     autoDeploy: false
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24"
       - key: NODE_ENV
         value: production
       # PORT lo inyecta Render (10000 por defecto); no lo declares.
@@ -33,6 +33,8 @@ services:
       - key: DATABASE_URL # pooler Supabase, puerto 6543, ...?pgbouncer=true
         sync: false
       - key: DIRECT_URL # conexion directa, puerto 5432
+        sync: false
+      - key: DATABASE_CA_CERT # certificado publico de Supabase (PEM): sin el, la API no se conecta
         sync: false
       - key: SUPABASE_URL # https://<ref>.supabase.co
         sync: false

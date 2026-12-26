@@ -197,4 +197,19 @@ test.describe('2. login con sesion en la nube', () => {
     expect(tap.calls.length, 'tras cerrar sesion y recargar no debe haber llamadas a la API').toBe(callsBefore);
     await context.close();
   });
+
+  test('2f. con la landing abierta en dos pestañas, al entrar en una la otra también entra', async ({ browser }) => {
+    const s = await sessionFor(userKey('s2f'));
+    const context = await newContext(browser);
+    const waiting = await context.newPage();
+    await waiting.goto(WEB, { waitUntil: 'networkidle' });
+    await expect(waiting.getByRole('heading', { level: 1 })).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto(WEB, { waitUntil: 'networkidle' });
+    await other.evaluate(([key, value]) => localStorage.setItem(key, value), [s.storageKey, JSON.stringify(s.session)] as const);
+
+    await expect(waiting.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible({ timeout: 30_000 });
+    await context.close();
+  });
 });

@@ -45,7 +45,8 @@ import {
   type TodayAgendaEntry,
 } from '../../utils/academicStats';
 import { triggerConfetti } from '../../utils/confetti';
-import { getLocalIsoDate, getTodayDayOfWeek } from '../../utils/gymAttendance';
+import { getDayOfWeekForDate } from '../../utils/chores';
+import { getLocalIsoDate } from '../../utils/gymAttendance';
 import type { MissingScheduledGymDay } from '../../utils/gymScheduleSync';
 import { getNextDayOfWeek, isOvernightTimeRange } from '../../utils/workSchedule';
 import { InstagramIcon } from '../common/InstagramIcon';
@@ -59,6 +60,8 @@ import { DailyHabitsCard } from './DailyHabitsCard';
 
 export interface OverviewBentoProps {
   state: AppState;
+  /** Estado guardado, sin los filtros de pantalla de `state`: es el que se descarga en el respaldo. */
+  savedState: AppState;
   googleEvents?: GoogleCalendarEvent[];
   todayDateIso?: string;
   attendanceLogs?: GymAttendanceLog[];
@@ -68,7 +71,8 @@ export interface OverviewBentoProps {
   onEnableGym?: () => void;
   onDisableGym?: () => void;
   onNavigateTab: (tab: NavTab) => void;
-  onToggleGymSet: (routineId: string, exerciseId: string, setIndex: number) => void;
+  /** Marca una serie en su fecha (spec 027). */
+  onToggleGymSet: (dateIso: string, exerciseId: string, setIndex: number) => void;
   onUpdateUniStatus: (id: string, status: AssignmentStatus) => void;
   onUpdateAssignment?: (updated: UniversityAssignment) => void;
   onUpdateKanbanStatus: (id: string, status: KanbanStatus) => void;
@@ -115,6 +119,7 @@ const MOOD_LABELS: Record<ReflectionMood, string> = {
 
 export const OverviewBento: React.FC<OverviewBentoProps> = ({
   state,
+  savedState,
   googleEvents = [],
   todayDateIso,
   attendanceLogs,
@@ -157,8 +162,9 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
   const [draftLearnings, setDraftLearnings] = useState('');
   const [draftMood, setDraftMood] = useState<ReflectionMood>('productivo');
 
-  const todayDay = getTodayDayOfWeek(now);
   const resolvedTodayIso = todayDateIso ?? getLocalIsoDate(now);
+  // Sale de la fecha y no de `now`, que tarda hasta un minuto en refrescarse al volver otro día.
+  const todayDay = getDayOfWeekForDate(resolvedTodayIso);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   // 1. Agenda data & live classification
@@ -847,7 +853,7 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
                             type="button"
                             onClick={() => {
                               if (!isDone) triggerConfetti();
-                              onToggleGymSet(todayRoutine.id, ex.id, sIdx);
+                              onToggleGymSet(resolvedTodayIso, ex.id, sIdx);
                             }}
                             aria-pressed={isDone}
                             aria-label={`S${sIdx + 1} · ${ex.name}, serie ${sIdx + 1}`}
@@ -1457,7 +1463,7 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
       <BackupModal
         isOpen={isBackupOpen}
         onClose={() => setIsBackupOpen(false)}
-        currentState={state}
+        currentState={savedState}
         onRestoreState={onRestoreState}
       />
       </div>

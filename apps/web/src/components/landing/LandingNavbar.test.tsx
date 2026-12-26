@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LANDING_SECTIONS, LandingNavbar } from './LandingNavbar';
+import { LandingNavbar } from './LandingNavbar';
+import { LANDING_SECTIONS } from './sections/landingSections';
 import { stubMatchMedia } from './test/landingTestUtils';
 
 beforeEach(() => stubMatchMedia({ desktop: false }));

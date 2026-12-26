@@ -63,8 +63,17 @@ const routines = () => [
   ] },
 ];
 
+/** Las series marcadas de hoy: viven en la asistencia de su fecha, no en la rutina (spec 027). */
+const todaySets = () => {
+  const today = routines()[0];
+  return {
+    id: `att-${isoDay(0)}`, date: isoDay(0), dayOfWeek: today.dayOfWeek, routineId: today.id, routineName: today.name, status: 'idle',
+    sets: today.exercises.map((ex) => ({ exerciseId: ex.id, name: ex.name, done: ex.completedSets })),
+  };
+};
+
 const attendance = () =>
-  [-1, -2, -3, -5, -6, -8, -9, -12].map((off, i) => ({
+  [todaySets(), ...[-1, -2, -3, -5, -6, -8, -9, -12].map((off, i) => ({
     id: `att-${i}`,
     date: isoDay(off),
     dayOfWeek: dayName(off),
@@ -72,7 +81,7 @@ const attendance = () =>
     routineName: routines()[i % 4].name,
     status: i === 3 ? 'missed' : 'completed',
     ...(i === 3 ? { missReason: 'estudios_examenes' } : { durationMinutes: 62 + i * 3 }),
-  }));
+  }))];
 
 const weights = () => [
   { date: isoDay(-56), weightKg: 74.5 }, { date: isoDay(-42), weightKg: 73.8 },

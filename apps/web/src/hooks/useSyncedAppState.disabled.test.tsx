@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthModal } from '../components/auth/AuthModal';
 import { useAuthState } from '../components/auth/useAuthState';
 import { SyncStatusBadge } from '../components/sync/SyncStatusBadge';
-import { initialData } from '../data/initialData';
+import { initialData } from '../test/fixtures/initialData';
 import { getApiClient } from '../services/api';
 import { __resetSupabaseForTests, getSupabase, isSyncConfigured } from '../services/supabase';
 import { syncStore } from '../sync/syncStore';

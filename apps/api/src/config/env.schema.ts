@@ -30,6 +30,21 @@ const envObjectSchema = z.object({
   DATABASE_URL: postgresUrl,
   /** Conexion directa (5432) para migraciones / `prisma db push`. */
   DIRECT_URL: postgresUrl,
+  /**
+   * Certificado publico (PEM) de la autoridad que firma el de la base. Supabase usa la suya propia. Admite varias
+   * lineas o una sola con `\n` escritos.
+   */
+  DATABASE_CA_CERT: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .transform((value) => value.replace(/\\n/g, '\n').trim())
+      .refine(
+        (value) => value.startsWith('-----BEGIN CERTIFICATE-----') && value.endsWith('-----END CERTIFICATE-----'),
+        'debe ser un certificado PEM completo',
+      )
+      .optional(),
+  ),
 
   /** URL del proyecto Supabase, p. ej. https://abcd1234.supabase.co (sin barra final). */
   SUPABASE_URL: z

@@ -54,6 +54,12 @@ const recurrenceLine = z
   .max(500)
   .regex(/^(RRULE|EXRULE|RDATE|EXDATE)[:;]/i, 'debe ser una linea RFC 5545 (RRULE:, EXDATE:...)');
 
+/**
+ * Lineas por evento: una regla y hasta 24 `EXDATE` (600 fechas) de los horarios de gym temporales (spec 026).
+ * Si baja, baja tambien `MAX_EXDATE_LINES` en `apps/web/src/services/googleCalendar.ts`.
+ */
+const MAX_RECURRENCE_LINES = 25;
+
 const privateProps = z
   .record(z.string().max(64), z.string().max(1024))
   .refine((record) => Object.keys(record).length <= 20, 'maximo 20 propiedades');
@@ -78,7 +84,7 @@ export const eventBodySchema = z.object({
   location: z.string().max(1024).optional(),
   start: eventTime.optional(),
   end: eventTime.optional(),
-  recurrence: z.array(recurrenceLine).max(5).optional(),
+  recurrence: z.array(recurrenceLine).max(MAX_RECURRENCE_LINES).optional(),
   extendedProperties: z.object({ private: privateProps.optional() }).optional(),
   reminders: reminders.optional(),
   transparency: z.enum(['opaque', 'transparent']).optional(),

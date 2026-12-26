@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sensor principal del harness: lint + tipos + pruebas.
 # Uso:  ./scripts/check.sh            → verificación completa
-#       ./scripts/check.sh --rapido   → sin E2E (lo usa el hook pre-commit)
+#       ./scripts/check.sh --commit   → solo lint y tipos (lo usa el hook pre-commit)
+#       ./scripts/check.sh --rapido   → todo menos las E2E (opcional: GitHub lo repite en cada PR)
 # Sale con código distinto de 0 si algo falla.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -16,8 +17,11 @@ TEST_INT_CMD="npm run test:e2e -w @student-os/api"      # API contra Postgres em
 TEST_E2E_CMD="npm run test:e2e -w @student-os/web"      # Playwright contra Supabase/Google simulados (~2 min)
 # ──────────────────────────────────────────────────────────────────────────
 
-RAPIDO=false
-[ "${1:-}" = "--rapido" ] && RAPIDO=true
+MODO="${1:-}"
+case "$MODO" in
+  ""|--rapido|--commit) ;;
+  *) echo "Uso: ./scripts/check.sh [--commit|--rapido]"; exit 2 ;;
+esac
 
 fallos=0
 sin_configurar=0
@@ -40,9 +44,11 @@ run() {
 
 run "Lint"        "$LINT_CMD"
 run "Tipos"       "$TYPECHECK_CMD"
-run "Unitarias"   "$TEST_UNIT_CMD"
-run "Integración" "$TEST_INT_CMD"
-if [ "$RAPIDO" = false ]; then
+if [ "$MODO" != "--commit" ]; then
+  run "Unitarias"   "$TEST_UNIT_CMD"
+  run "Integración" "$TEST_INT_CMD"
+fi
+if [ -z "$MODO" ]; then
   run "E2E" "$TEST_E2E_CMD"
 fi
 
@@ -54,5 +60,5 @@ fi
 if [ "$sin_configurar" -gt 0 ]; then
   echo "⚠ Pasa, pero hay $sin_configurar verificación(es) sin configurar."
 else
-  echo "✔ Todo pasa."
+  [ "$MODO" = "--commit" ] && echo "✔ Lint y tipos pasan (las pruebas corren en GitHub, en el PR)." || echo "✔ Todo pasa."
 fi

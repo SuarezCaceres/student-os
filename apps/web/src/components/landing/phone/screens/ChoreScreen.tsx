@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Check, Flame } from 'lucide-react';
 import { L, alpha } from '../../landingTheme';
-import { useAfter } from '../PhoneFrame';
+import { useAfter } from '../useAfter';
 import type { ScreenProps } from './screenTypes';
 
 /** Quehaceres: se marca «Lavar la ropa» y la racha sube a 4 días. */

@@ -156,7 +156,7 @@
       "id": "011",
       "nombre": "gym-opcional",
       "spec": "docs/specs/011-gym-opcional/spec.md",
-      "estado": "en_curso",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Sin perfil de gym, el asistente de primera vez muestra un boton 'No voy al gimnasio' que funciona sin rellenar ningun campo", "pasa": true },
         { "id": "C2", "descripcion": "Sin perfil de gym, la pestana Gym y la tarjeta de gym del resumen tambien ofrecen 'No voy al gimnasio'", "pasa": true },
@@ -174,7 +174,7 @@
       "id": "012",
       "nombre": "quehaceres-diarios",
       "spec": "docs/specs/012-quehaceres-diarios/spec.md",
-      "estado": "spec",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Un usuario nuevo ve la tarjeta Quehaceres con los cinco quehaceres de la lista base (tender la cama, pasear al perro, ducharme, limpiar mi cuarto, avanzar en proyectos de IA) sin marcar", "pasa": true },
         { "id": "C2", "descripcion": "Anadir, renombrar y eliminar quehaceres se refleja y se conserva al recargar", "pasa": true },
@@ -415,14 +415,14 @@
       "id": "023",
       "nombre": "pruebas-ci-y-calidad",
       "spec": "docs/specs/023-pruebas-ci-y-calidad/spec.md",
-      "estado": "en_curso",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "PR a develop: compilación, lint, unitarias, integración del API y control de migraciones en GitHub, en unos 10 min o menos.", "pasa": true },
         { "id": "C2", "descripcion": "Promoción develop → main: además las 116 E2E completas, sin excluir ninguna, con informe y trazas como artefacto si fallan.", "pasa": true },
         { "id": "C3", "descripcion": "E2E completas cada noche sobre develop; si fallan se abre o actualiza un issue, que se cierra solo cuando vuelven a pasar.", "pasa": true },
         { "id": "C4", "descripcion": "La protección de ramas impide fusionar en develop con C1 en rojo y en main con C1, C2, C9 o C10 en rojo.", "pasa": true },
         { "id": "C5", "descripcion": "Carga con k6 lanzada a mano contra el stack simulado en GitHub: escalones de 10, 25 y 50 usuarios con informe p50/p95/p99 y errores; nunca contra producción.", "pasa": true },
-        { "id": "C6", "descripcion": "Humo tras cada despliegue de producción (y a mano): web y legales 200, /health y /health/ready 200 y ruta protegida sin token 401; solo lecturas y sin secretos.", "pasa": false },
+        { "id": "C6", "descripcion": "Humo tras cada despliegue de producción (y a mano): web y legales 200, /health y /health/ready 200 y ruta protegida sin token 401; solo lecturas y sin secretos.", "pasa": true },
         { "id": "C7", "descripcion": "Dependabot abre PR semanales agrupados hacia develop (npm y Actions) y el CI falla con vulnerabilidades altas o críticas en dependencias de producción.", "pasa": true },
         { "id": "C8", "descripcion": "CodeQL analiza el código en cada PR a main y cada semana, con hallazgos en la pestaña Security.", "pasa": true },
         { "id": "C9", "descripcion": "Lighthouse móvil en la landing: accesibilidad ≥ 95, buenas prácticas ≥ 90, SEO ≥ 90 y rendimiento ≥ umbral del plan.", "pasa": true },
@@ -430,6 +430,298 @@
         { "id": "C11", "descripcion": "El control de migraciones falla si el esquema de Prisma y las migraciones no coinciden.", "pasa": true },
         { "id": "C12", "descripcion": "docs/rules/testing.md y docs/stack explican qué corre en cada momento y cómo lanzar y leer la carga.", "pasa": true },
         { "id": "C13", "descripcion": "Ningún workflow hace push a main ni a develop, ninguno usa secretos de producción y ni la carga ni el humo escriben en producción.", "pasa": true }
+      ]
+    },
+    {
+      "id": "024",
+      "nombre": "nestjs-12-typescript-6",
+      "spec": "docs/specs/024-nestjs-12-typescript-6/spec.md",
+      "estado": "en_curso",
+      "criterios": [
+        {
+          "id": "C1",
+          "descripcion": "Dado el package-lock.json nuevo, cuando se listan los @nestjs/*, entonces common, core, platform-express, testing, config, cli y schematics están en la 12, no queda ninguna copia de la 11 y npm ci termina sin --force ni --legacy-peer-deps.",
+          "pasa": true
+        },
+        {
+          "id": "C2",
+          "descripcion": "Dada la API, cuando se ejecutan la compilación y los tipos, entonces pasan con TypeScript 6, sin ignoreDeprecations, y la web y shared conservan su versión.",
+          "pasa": true
+        },
+        {
+          "id": "C3",
+          "descripcion": "Dado el repositorio, cuando se comparan .nvmrc, render.yaml, engines y el CI, entonces todos piden Node 24 y una prueba falla si dejan de coincidir.",
+          "pasa": true
+        },
+        {
+          "id": "C4",
+          "descripcion": "Dadas las pruebas unitarias y de integración de la API, cuando corren en el CI con Node 24, entonces pasan todas, sin borrar ni desactivar ninguna.",
+          "pasa": true
+        },
+        {
+          "id": "C5",
+          "descripcion": "Dada la API compilada, cuando arranca con npm run start (como en Render), entonces GET /health y GET /health/ready responden 200 y una ruta protegida sin token responde 401.",
+          "pasa": true
+        },
+        {
+          "id": "C6",
+          "descripcion": "Dada una petición con JSON mal formado, otra de más de 1 MB y otra que supera el límite de uso, entonces responden 400, 413 y 429 con el mismo formato que hoy y Retry-After en la última.",
+          "pasa": true
+        },
+        {
+          "id": "C7",
+          "descripcion": "Dada una petición con cabecera Authorization y con ?code= en la URL, cuando se registra, entonces el log no contiene el token ni el código.",
+          "pasa": true
+        },
+        {
+          "id": "C8",
+          "descripcion": "Dado un usuario con Google vinculado, cuando borra su cuenta, entonces se ejecuta el borrado de Google antes que el de sus datos, como hoy.",
+          "pasa": true
+        },
+        {
+          "id": "C9",
+          "descripcion": "Dada la promoción a main, cuando corren las E2E, entonces pasan todas sin excluir ninguna.",
+          "pasa": false
+        }
+      ]
+    },
+    {
+      "id": "025",
+      "nombre": "prisma-7",
+      "spec": "docs/specs/025-prisma-7/spec.md",
+      "estado": "en_curso",
+      "criterios": [
+        {
+          "id": "C1",
+          "descripcion": "Dado el package-lock.json nuevo, cuando se listan prisma, @prisma/client y @prisma/adapter-pg, entonces los tres tienen la misma versión 7 y no queda ningún paquete de Prisma 6 ni 8 como dependencia directa.",
+          "pasa": true
+        },
+        {
+          "id": "C2",
+          "descripcion": "Dado un entorno sin DATABASE_URL ni DIRECT_URL, cuando se ejecuta npm ci, entonces el cliente de Prisma se genera sin errores.",
+          "pasa": true
+        },
+        {
+          "id": "C3",
+          "descripcion": "Dadas las migraciones actuales sin modificar, cuando corre el control de migraciones del CI, entonces no encuentra diferencias con el esquema, y sigue fallando si se cambia el esquema sin migración.",
+          "pasa": true
+        },
+        {
+          "id": "C4",
+          "descripcion": "Dadas las pruebas unitarias y de integración de la API contra Postgres real, cuando corren, entonces pasan todas, sin borrar ni desactivar ninguna, incluidas las de sincronización, exportación y borrado de cuenta, y RLS.",
+          "pasa": true
+        },
+        {
+          "id": "C5",
+          "descripcion": "Dada la auditoría de producción, cuando se ejecuta sin las excepciones de effect y deepmerge-ts, entonces no hay avisos altos ni críticos.",
+          "pasa": true
+        },
+        {
+          "id": "C6",
+          "descripcion": "Dada una base que no responde, cuando la API arranca, entonces GET /health responde 200, GET /health/ready responde 503 en unos 5 segundos y ninguna petición queda esperando sin límite.",
+          "pasa": true
+        },
+        {
+          "id": "C7",
+          "descripcion": "Dada la API conectada a un pooler en modo transacción, cuando varios usuarios leen y escriben a la vez con el sync, entonces no hay errores de conexión ni de sentencias preparadas y no se pierden registros.",
+          "pasa": true
+        },
+        {
+          "id": "C8",
+          "descripcion": "Dada una base que exige SSL con una autoridad propia, cuando la API se conecta con el certificado configurado, entonces funciona; con un certificado que no es de confianza, la conexión se rechaza y la URL no aparece en los logs.",
+          "pasa": true
+        },
+        {
+          "id": "C9",
+          "descripcion": "Dada la prueba de carga de la spec 023 antes y después del cambio, cuando se comparan sus informes, entonces los umbrales se cumplen y la tasa de errores no sube.",
+          "pasa": true
+        },
+        {
+          "id": "C10",
+          "descripcion": "Dada la promoción a main, cuando corren las E2E, entonces pasan todas sin excluir ninguna.",
+          "pasa": false
+        }
+      ]
+    },
+    {
+      "id": "026",
+      "nombre": "horario-gym-temporal",
+      "spec": "docs/specs/026-horario-gym-temporal/spec.md",
+      "estado": "hecho",
+      "criterios": [
+        {
+          "id": "C1",
+          "descripcion": "Dado un usuario con perfil de gym, cuando pulsa «Configurar horario» en la pestaña Gym, entonces se abre directamente el horario, sin pasar por los pasos de gimnasio, objetivo ni peso.",
+          "pasa": true
+        },
+        {
+          "id": "C2",
+          "descripcion": "Dada la pantalla de horario, cuando el usuario elige «Solo esta semana», «Un mes» o «Siempre», entonces ve la fecha exacta de inicio y de fin (o «sin límite») antes de guardar.",
+          "pasa": true
+        },
+        {
+          "id": "C3",
+          "descripcion": "Dada la opción «Un mes», cuando se abre, entonces la fecha límite es la de cuatro semanas contando hoy (28 días); si el usuario la cambia, se acepta cualquier fecha desde hoy hasta esa y se rechaza el resto con un mensaje junto al campo.",
+          "pasa": true
+        },
+        {
+          "id": "C4",
+          "descripcion": "Dado un horario temporal guardado, cuando pasa su fecha límite, entonces vuelve a regir el horario habitual con sus días y horas, sin que el usuario haga nada.",
+          "pasa": true
+        },
+        {
+          "id": "C5",
+          "descripcion": "Dado un horario temporal con más días que el habitual, cuando se guarda, entonces cada día añadido tiene la rutina que el usuario eligió entre las suyas, y sus rutinas habituales, pesos y récords no cambian.",
+          "pasa": true
+        },
+        {
+          "id": "C6",
+          "descripcion": "Dado un horario temporal con menos días, o con ninguno, cuando pasan los días quitados, entonces no cuentan como falta ni generan avisos.",
+          "pasa": true
+        },
+        {
+          "id": "C7",
+          "descripcion": "Dado un horario temporal activo, cuando el usuario abre Gym, entonces ve cuál es, la fecha en que termina y los botones «Editar» y «Volver al habitual».",
+          "pasa": true
+        },
+        {
+          "id": "C8",
+          "descripcion": "Dado un horario temporal activo, cuando el usuario pulsa «Volver al habitual» y confirma, entonces el horario habitual rige desde hoy, en la app y en Google Calendar.",
+          "pasa": true
+        },
+        {
+          "id": "C9",
+          "descripcion": "Dado Google Calendar vinculado, cuando se guarda un horario temporal, entonces sus sesiones solo existen dentro de la vigencia y las sesiones habituales siguen en el calendario después de la fecha límite.",
+          "pasa": true
+        },
+        {
+          "id": "C10",
+          "descripcion": "Dado un cambio de horario a mitad de semana, con cualquier vigencia, cuando se guarda, entonces las sesiones y asistencias de los días ya pasados no se modifican, ni en la app ni en Google Calendar.",
+          "pasa": true
+        },
+        {
+          "id": "C11",
+          "descripcion": "Dada la opción «Siempre» con un día nuevo, cuando se guarda conservando los ejercicios, entonces ese día no queda sin rutina.",
+          "pasa": true
+        },
+        {
+          "id": "C12",
+          "descripcion": "Dado un horario temporal guardado en un dispositivo, cuando el usuario entra en otro, entonces ve el mismo horario y la misma fecha límite.",
+          "pasa": true
+        },
+        {
+          "id": "C13",
+          "descripcion": "Dado un usuario con datos de gym anteriores a este cambio, cuando abre la app, entonces su horario sigue igual que antes.",
+          "pasa": true
+        },
+        {
+          "id": "C14",
+          "descripcion": "Dada la pantalla de horario, cuando se usa solo con teclado o en un móvil de 360 px, entonces se puede completar entera, sin desplazamiento horizontal y sin fallos de axe.",
+          "pasa": true
+        }
+      ]
+    },
+    {
+      "id": "027",
+      "nombre": "gym-semana-por-fecha",
+      "spec": "docs/specs/027-gym-semana-por-fecha/spec.md",
+      "estado": "hecho",
+      "criterios": [
+        {
+          "id": "C1",
+          "descripcion": "Dada una rutina con todas sus series marcadas un viernes, cuando llega el viernes siguiente, entonces sale con 0 series marcadas y se puede volver a marcar.",
+          "pasa": true
+        },
+        {
+          "id": "C2",
+          "descripcion": "Dada una semana anterior con series marcadas, cuando el usuario la consulta en Gym, entonces ve qué series marcó cada día, con su fecha, y no puede modificarlas.",
+          "pasa": true
+        },
+        {
+          "id": "C3",
+          "descripcion": "Dada una fecha con series marcadas, cuando se mira en Gym, en el resumen y en la cabecera de estadísticas, entonces las tres muestran las mismas series, también con un horario temporal o una rutina prestada (spec 026).",
+          "pasa": true
+        },
+        {
+          "id": "C4",
+          "descripcion": "Dado un día de entreno completado la semana pasada, cuando esta semana pasa sin entrenarlo, entonces aparece como falta pendiente y, si no tiene sesión en el calendario, en el aviso; si se marcan todas sus series de esta semana, no aparece.",
+          "pasa": true
+        },
+        {
+          "id": "C5",
+          "descripcion": "Dado un miércoles, cuando el usuario abre el lunes de esa semana y marca una serie, entonces queda guardada en la fecha de ese lunes y ninguna otra fecha cambia.",
+          "pasa": true
+        },
+        {
+          "id": "C6",
+          "descripcion": "Dada una sesión iniciada a las 23:30, cuando son las 00:10, aunque sea el paso de domingo a lunes o se recargue la app, entonces la sesión sigue accesible, sus series y su cierre se guardan en la fecha en que empezó y no cuenta como falta.",
+          "pasa": true
+        },
+        {
+          "id": "C7",
+          "descripcion": "Dada la app abierta desde el domingo, cuando el usuario vuelve a ella el lunes sin recargar, entonces ve la semana nueva, con sus fechas y sin series marcadas.",
+          "pasa": true
+        },
+        {
+          "id": "C8",
+          "descripcion": "Dada una sesión movida con «Mover solo esta semana», cuando empieza la semana siguiente, entonces el día original y el de destino vuelven a su horario habitual, con los mismos ejercicios, pesos, récords e historial que tenían, más lo registrado al entrenar.",
+          "pasa": true
+        },
+        {
+          "id": "C9",
+          "descripcion": "Dada una semana corrida con «Correr semana», cuando se consulta esa semana, entonces cada sesión desplazada aparece en su nueva fecha y cuenta como falta si no se hace; y la semana siguiente rige el orden habitual.",
+          "pasa": true
+        },
+        {
+          "id": "C10",
+          "descripcion": "Dado un día libre que conserva ejercicios guardados, cuando se mueve una sesión a ese día, entonces sus ejercicios guardados no se pierden.",
+          "pasa": true
+        },
+        {
+          "id": "C11",
+          "descripcion": "Dada una sesión movida, cuando el usuario registra un peso o un récord al entrenarla, entonces queda en su rutina habitual y se ve la semana siguiente.",
+          "pasa": true
+        },
+        {
+          "id": "C12",
+          "descripcion": "Dado Google Calendar vinculado, cuando se mueve una sesión o se corre la semana, entonces el calendario muestra esa semana las sesiones en sus nuevas fechas, sin duplicados, y las semanas siguientes las habituales, con sus títulos de siempre.",
+          "pasa": true
+        },
+        {
+          "id": "C13",
+          "descripcion": "Dado un usuario con series marcadas antes de esta versión, cuando la abre por primera vez, entonces conserva las de los días de esta semana con sesión iniciada o terminada, el resto sale sin marcar, y no cambian sus ejercicios, pesos, récords, historial, asistencia ni racha.",
+          "pasa": true
+        },
+        {
+          "id": "C14",
+          "descripcion": "Dado un dispositivo que se actualiza semanas después, o una copia de seguridad antigua que se restaura, cuando se abre la app, entonces sus series antiguas no aparecen como de esta semana ni sustituyen a las ya guardadas por fecha.",
+          "pasa": true
+        },
+        {
+          "id": "C15",
+          "descripcion": "Dada una rutina vaciada por un «Mover solo esta semana» pasado, cuya rutina sigue en el día de destino, cuando el usuario abre Gym, entonces se le ofrece devolverla a su día, viendo antes el resultado; si acepta, ese día recupera sus ejercicios, pesos y récords, y si lo rechaza, nada cambia y no se le vuelve a preguntar.",
+          "pasa": true
+        },
+        {
+          "id": "C16",
+          "descripcion": "Dados dos dispositivos sin conexión que marcan series en fechas distintas, cuando ambos sincronizan, entonces los dos muestran las series de las dos fechas.",
+          "pasa": true
+        },
+        {
+          "id": "C17",
+          "descripcion": "Dado un dispositivo con la versión anterior, cuando marca una serie y sincroniza, entonces los dispositivos actualizados conservan las series de las demás fechas y no muestran esa marca en otra semana.",
+          "pasa": true
+        },
+        {
+          "id": "C18",
+          "descripcion": "Dado un año de entrenos (seis días por semana, ocho ejercicios de cinco series), cuando se sincroniza, entonces ningún registro supera los 64 KB y las series del año llegan a otro dispositivo.",
+          "pasa": true
+        },
+        {
+          "id": "C19",
+          "descripcion": "Dadas la consulta de la semana anterior y la recuperación de rutinas, cuando se usan solo con teclado o en un móvil de 360 px, entonces se pueden completar enteras, sin desplazamiento horizontal y sin fallos de axe.",
+          "pasa": true
+        }
       ]
     }
   ]

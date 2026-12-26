@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initialData } from '../../data/initialData';
+import { initialData } from '../../test/fixtures/initialData';
 import type { KanbanItem } from '../../types';
 import { QuickAddModal } from './QuickAddModal';
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { describeSyncStatus } from '../describeStatus';
 import { runAsLeader } from '../leader';
 import { FakeServer, createDevice, task } from './helpers';
@@ -42,6 +42,10 @@ function createFakeLocks() {
 }
 
 describe('lider entre pestanas', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('solo una pestana lidera; al cerrarse la lider, la siguiente toma el relevo', async () => {
     const locks = createFakeLocks();
     const events: string[] = [];
@@ -62,9 +66,10 @@ describe('lider entre pestanas', () => {
   });
 
   it('sin Web Locks la pestana actual lidera', () => {
+    // Node trae `navigator.locks` desde la 24.5: se quita para simular un navegador antiguo.
+    vi.stubGlobal('navigator', {});
     const onLead = vi.fn();
-    runAsLeader('x', { onLead }, undefined);
-    // `navigator.locks` no existe en node: el argumento por defecto tambien cae aqui.
+    runAsLeader('x', { onLead });
     expect(onLead).toHaveBeenCalledTimes(1);
   });
 });

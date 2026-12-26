@@ -108,7 +108,9 @@
   --m-lift: -2px;
 }
 
+/* Los controles nativos (radios, fechas, barras de desplazamiento) siguen al tema de la app, no al del sistema. */
 .dark {
+  color-scheme: dark;
   /* Dark palette (blue-black-cornflower) */
   --bg: #0a0d14;
   --surface: #131824;

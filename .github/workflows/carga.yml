@@ -28,16 +28,21 @@ jobs:
       ESCALON: ${{ inputs.escalon || '60s' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies (monorepo root)
         run: npm ci
+
+      # Linux reparte al azar los puertos 32768-60999 a las conexiones salientes y los del arnés caen dentro:
+      # sin reservarlos, a veces uno ya está ocupado al arrancar (EADDRINUSE). Lista: apps/api/test/ports.cjs.
+      - name: Reservar los puertos de las pruebas
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54329,54334-54337,54340-54343
 
       - name: Levantar el stack de pruebas (API real, sin secretos)
         run: |
@@ -71,7 +76,7 @@ jobs:
 
       - name: Subir el informe
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: informe-carga
           path: carga-informe/

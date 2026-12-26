@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initialData } from '../../data/initialData';
+import { initialData } from '../../test/fixtures/initialData';
 import type { AppState } from '../../types';
 import { StatsHero } from '../layout/StatsHero';
 import { OverviewBento } from './OverviewBento';
@@ -11,6 +11,7 @@ afterEach(() => cleanup());
 const noop = () => undefined;
 const baseBento = (state: AppState) => ({
   state,
+  savedState: state,
   todayDateIso: '2026-11-17',
   onNavigateTab: noop,
   onToggleGymSet: noop,

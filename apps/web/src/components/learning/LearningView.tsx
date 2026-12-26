@@ -49,6 +49,10 @@ const MOOD_OPTIONS: Array<{
   { id: 'cansado', label: 'Cansado', Icon: BatteryMedium },
 ];
 
+// Referencias estables para una semana sin datos: un `[]` nuevo en cada render invalidaría los `useCallback`.
+const NO_CONCEPTS: string[] = [];
+const NO_RESOURCES: LearningResource[] = [];
+
 export const LearningView: React.FC<LearningViewProps> = ({
   currentAcademicWeek,
   semesterStartDate,
@@ -78,8 +82,8 @@ export const LearningView: React.FC<LearningViewProps> = ({
   const patch = draftsByWeek[selectedWeek];
 
   const learnings = patch?.learnings ?? saved?.learnings ?? '';
-  const keyConcepts = patch?.keyConcepts ?? saved?.keyConcepts ?? [];
-  const resources = patch?.resources ?? saved?.resources ?? [];
+  const keyConcepts = patch?.keyConcepts ?? saved?.keyConcepts ?? NO_CONCEPTS;
+  const resources = patch?.resources ?? saved?.resources ?? NO_RESOURCES;
   const mood: ReflectionMood = patch?.mood ?? saved?.mood ?? 'productivo';
 
   const hasUnsavedChanges = Boolean(

@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { stripQuery } from './log-serializers';
 
 interface ErrorBody {
   statusCode: number;
@@ -21,6 +22,17 @@ function exposedClientStatus(exception: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * Nest 12 envuelve esos errores en una `HttpException` con el texto original en ingles: se recupera el error de dentro
+ * para responder con los mensajes propios. Los de JSON malformado ya los envolvia Nest 11 y se quedan como estaban.
+ */
+function unwrapBodyError(exception: unknown): unknown {
+  if (!(exception instanceof HttpException)) return exception;
+  const { cause } = exception;
+  const isSyntaxError = cause instanceof Error && ['SyntaxError', 'URIError'].includes(cause.name);
+  return !isSyntaxError && exposedClientStatus(cause) !== undefined ? cause : exception;
+}
+
 const CLIENT_ERROR_MESSAGES: Record<number, string> = {
   400: 'Solicitud invalida',
   413: 'La solicitud es demasiado grande',
@@ -35,7 +47,7 @@ const CLIENT_ERROR_MESSAGES: Record<number, string> = {
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost): void {
+  catch(thrown: unknown, host: ArgumentsHost): void {
     if (host.getType() !== 'http') {
       return;
     }
@@ -43,6 +55,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = http.getResponse<Response>();
     const request = http.getRequest<Request & { id?: string | number }>();
 
+    const exception = unwrapBodyError(thrown);
     const exposedStatus = exposedClientStatus(exception);
     const status =
       exception instanceof HttpException
@@ -52,7 +65,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(
-        { err: exception, requestId, path: request.url },
+        { err: exception, requestId, path: stripQuery(request.url) },
         exception instanceof Error ? exception.message : 'Excepcion no controlada',
       );
     }

@@ -20,11 +20,10 @@ import type {
 import type { BusyInterval } from '../../utils/calendarSlotFinder';
 import { getCurrentWeekDateMap, getLocalIsoDate } from '../../utils/gymAttendance';
 import {
+  buildWeeklySlotDrafts,
   getManualStartOptionsForDuration,
   GYM_SESSION_DURATION_MINUTES,
   normalizeGymDurationMinutes,
-  recommendWeeklyGymSlots,
-  validateGymSlotAgainstCalendar,
   type PreferredTrainingPeriod,
   type ScheduledGymSlotDraft,
 } from '../../utils/gymSchedulePlanner';
@@ -32,7 +31,8 @@ import {
   isStudentOsGymGoogleEvent,
   stripMatchingGymSources,
 } from '../../utils/gymScheduleFilter';
-import { minutesToTimeString, timeStringToMinutes } from '../../utils/calendarSlotFinder';
+import { timeStringToMinutes } from '../../utils/calendarSlotFinder';
+import { temporaryEventIds } from '../../utils/gymPlan';
 import {
   GymScheduleStepContent,
   type PreviousGymDisplayItem,
@@ -224,12 +224,17 @@ const GymOnboardingModalContent: React.FC<GymOnboardingModalProps> = ({
     [existingGymBlocks]
   );
 
+  const temporaryIds = useMemo(() => temporaryEventIds(initialProfile), [initialProfile]);
   const previousGoogleGymEvents = useMemo(
     () =>
       (googleEvents ?? []).filter(
-        (ev) => !ev.isAllDay && isStudentOsGymGoogleEvent(ev, linkedGymGoogleIds)
+        // Las sesiones de un horario temporal (spec 026) no son del habitual, que es el que se edita aquí.
+        (ev) =>
+          !ev.isAllDay &&
+          !temporaryIds.has(ev.recurringEventId ?? ev.id) &&
+          isStudentOsGymGoogleEvent(ev, linkedGymGoogleIds)
       ),
-    [googleEvents, linkedGymGoogleIds]
+    [googleEvents, linkedGymGoogleIds, temporaryIds]
   );
 
   const previousGymItems: PreviousGymDisplayItem[] = useMemo(() => {
@@ -332,6 +337,9 @@ const GymOnboardingModalContent: React.FC<GymOnboardingModalProps> = ({
     for (const block of existingGymBlocks) {
       seedFromEntry(block.day, block.startTime, block.endTime);
     }
+    for (const slot of initialProfile.habitualSlots ?? []) {
+      seedFromEntry(slot.day, slot.startTime, slot.endTime);
+    }
     return seeded;
   });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -399,75 +407,29 @@ const GymOnboardingModalContent: React.FC<GymOnboardingModalProps> = ({
       effectiveWeekDates,
     ]);
 
-  const slotDrafts: ScheduledGymSlotDraft[] = useMemo(() => {
-    const durationByDay: Partial<Record<DayOfWeek, GymSessionDurationMinutes>> = {};
-    for (const day of selectedDays) {
-      const overrideDur = slotOverridesByDay[day]?.durationMinutes;
-      if (overrideDur) {
-        durationByDay[day] = overrideDur;
-      }
-    }
-
-    const recommendedDrafts = recommendWeeklyGymSlots({
-      selectedDays,
-      preferredPeriod,
-      defaultDurationMinutes,
-      durationByDay,
-      calendarBlocks: planningCalendarBlocks,
-      externalBusyByDate: planningExternalBusyByDate,
-      googleEvents: planningGoogleEvents,
-      weekDates: effectiveWeekDates,
-    });
-
-    return recommendedDrafts.map((recDraft) => {
-      const override = slotOverridesByDay[recDraft.day];
-      if (!override?.startTime) return recDraft;
-
-      const dayDuration = override.durationMinutes ?? defaultDurationMinutes;
-      const validStarts = getManualStartOptionsForDuration(dayDuration);
-      const maxValidStart = validStarts[validStarts.length - 1] ?? '20:00';
-      const resolvedStart =
-        timeStringToMinutes(override.startTime) > timeStringToMinutes(maxValidStart)
-          ? maxValidStart
-          : override.startTime;
-
-      const endTime = minutesToTimeString(
-        timeStringToMinutes(resolvedStart) + dayDuration
-      );
-      const conflict = validateGymSlotAgainstCalendar({
-        day: recDraft.day,
-        dateIso: recDraft.dateIso,
-        startTime: resolvedStart,
-        durationMinutes: dayDuration,
+  const slotDrafts: ScheduledGymSlotDraft[] = useMemo(
+    () =>
+      buildWeeklySlotDrafts({
+        selectedDays,
+        choices: slotOverridesByDay,
+        preferredPeriod,
+        defaultDurationMinutes,
         calendarBlocks: planningCalendarBlocks,
         externalBusyByDate: planningExternalBusyByDate,
         googleEvents: planningGoogleEvents,
-      });
-
-      return {
-        day: recDraft.day,
-        dateIso: recDraft.dateIso,
-        startTime: resolvedStart,
-        endTime,
-        durationMinutes: dayDuration,
-        source: override.source,
-        hasConflict: conflict.hasConflict,
-        conflictTitle: conflict.conflictTitle,
-        conflictSource: conflict.conflictSource,
-        conflictStart: conflict.conflictStart,
-        conflictEnd: conflict.conflictEnd,
-      };
-    });
-  }, [
-    selectedDays,
-    preferredPeriod,
-    defaultDurationMinutes,
-    planningCalendarBlocks,
-    planningExternalBusyByDate,
-    planningGoogleEvents,
-    effectiveWeekDates,
-    slotOverridesByDay,
-  ]);
+        weekDates: effectiveWeekDates,
+      }),
+    [
+      selectedDays,
+      preferredPeriod,
+      defaultDurationMinutes,
+      planningCalendarBlocks,
+      planningExternalBusyByDate,
+      planningGoogleEvents,
+      effectiveWeekDates,
+      slotOverridesByDay,
+    ]
+  );
 
   const hasScheduleConflict = slotDrafts.some((draft) => draft.hasConflict);
 

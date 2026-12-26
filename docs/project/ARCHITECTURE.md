@@ -59,4 +59,4 @@ Calendar se vincula en el login: Supabase entrega el `provider_refresh_token` a 
 - `docs/decisions/0005-refresh-token-de-google-cifrado-en-el-servidor.md`: token de Google en el servidor.
 - `docs/decisions/0006-pruebas-e2e-con-supabase-y-google-simulados.md`: estrategia de E2E.
 - `docs/decisions/0002-adopcion-del-harness.md`: cómo se adaptó el harness a este proyecto.
-- Historial previo en `docs/agent-notes/*.md`, `PLAN_BACKEND.md` y `memories.md`.
+- Historial previo en `docs/agent-notes/*.md`, `docs/references/historial/PLAN_BACKEND.md` y `docs/references/historial/memories.md`.

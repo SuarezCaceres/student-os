@@ -48,10 +48,10 @@ jobs:
       CI: 'true'
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: 'npm'
@@ -63,26 +63,31 @@ jobs:
       - name: Chrome disponible
         run: google-chrome --version
 
+      # Linux reparte al azar los puertos 32768-60999 a las conexiones salientes y los del arnés caen dentro:
+      # sin reservarlos, a veces uno ya está ocupado al arrancar (EADDRINUSE). Lista: apps/api/test/ports.cjs.
+      - name: Reservar los puertos de las pruebas
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54329,54334-54337,54340-54343
+
       - name: Playwright (shard ${{ matrix.shard }}/4)
         working-directory: apps/web
         run: npx playwright test --shard=${{ matrix.shard }}/4
 
       - name: Subir informe parcial
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-report-${{ matrix.shard }}
           path: apps/web/blob-report
           retention-days: 7
 
-      - name: Subir trazas y registro del stack (si falló)
+      - name: Subir trazas y registros del stack (si falló)
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fallos-shard-${{ matrix.shard }}
           path: |
             apps/web/e2e/.results
-            apps/web/e2e/.run/stack.log
+            apps/web/e2e/.run/*.log
           # Las carpetas empiezan por punto: sin esto upload-artifact las omite.
           include-hidden-files: true
           retention-days: 7
@@ -96,10 +101,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: 'npm'
@@ -108,7 +113,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Descargar informes parciales
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: apps/web/all-blob-reports
           pattern: blob-report-*
@@ -119,7 +124,7 @@ jobs:
         run: npx playwright merge-reports --reporter html,list ./all-blob-reports
 
       - name: Subir informe HTML
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: informe-e2e
           path: apps/web/playwright-report

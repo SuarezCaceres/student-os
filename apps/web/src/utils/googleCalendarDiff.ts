@@ -72,27 +72,34 @@ export interface GoogleImpactReport {
 
 interface SnapshotPayload {
   savedAt: string;
+  /** Lunes de la semana de `events`. Falta en las guardadas antes de la spec 027. */
+  weekStart: string;
   events: GoogleCalendarEvent[];
 }
 
-export function loadGoogleEventsSnapshot(): GoogleCalendarEvent[] | null {
+/**
+ * Eventos guardados de la semana que empieza en `weekStart`. Una instantánea de otra semana, o sin semana, no sirve para
+ * comparar: todas sus sesiones parecerían borradas y las de esta semana, añadidas.
+ */
+export function loadGoogleEventsSnapshot(weekStart: string): GoogleCalendarEvent[] | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(GOOGLE_SNAPSHOT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SnapshotPayload>;
-    if (!Array.isArray(parsed?.events)) return null;
+    if (!Array.isArray(parsed?.events) || parsed.weekStart !== weekStart) return null;
     return parsed.events;
   } catch {
     return null;
   }
 }
 
-export function saveGoogleEventsSnapshot(events: GoogleCalendarEvent[]): void {
+export function saveGoogleEventsSnapshot(events: GoogleCalendarEvent[], weekStart: string): void {
   if (typeof window === 'undefined') return;
   try {
     const payload: SnapshotPayload = {
       savedAt: new Date().toISOString(),
+      weekStart,
       events,
     };
     window.localStorage.setItem(GOOGLE_SNAPSHOT_STORAGE_KEY, JSON.stringify(payload));

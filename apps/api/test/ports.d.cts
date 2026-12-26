@@ -1,4 +1,4 @@
-export type PortName = 'syncPg' | 'googlePg' | 'publicPg' | 'pg' | 'supabase' | 'google' | 'control' | 'api' | 'web' | 'webNoCloud';
+export type PortName = 'syncPg' | 'googlePg' | 'publicPg' | 'conexionPg' | 'pgbouncer' | 'pg' | 'supabase' | 'google' | 'control' | 'api' | 'web' | 'webNoCloud';
 export type PortMap = Readonly<Record<PortName, number>>;
 
 export const BASE_PORTS: PortMap;

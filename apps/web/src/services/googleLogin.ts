@@ -1,4 +1,4 @@
-import { VERIFIED_GOOGLE_CALENDAR_SCOPES } from '@student-os/shared';
+import { VERIFIED_GOOGLE_CALENDAR_SCOPES } from '@student-os/shared/googleScopes';
 import { useSyncExternalStore } from 'react';
 
 /**

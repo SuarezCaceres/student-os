@@ -1,4 +1,11 @@
-import type { Chore, ChoreDay, ChoreSettings, KanbanItem } from '@student-os/shared';
+import type {
+  Chore,
+  ChoreDay,
+  ChoreSettings,
+  GymScheduleOverride,
+  GymScheduleSlot,
+  KanbanItem,
+} from '@student-os/shared';
 
 export type DayOfWeek = 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes' | 'Sábado' | 'Domingo';
 
@@ -6,6 +13,15 @@ export type Category = 'universidad' | 'trabajo' | 'gym' | 'personal';
 
 // Contrato de Kanban: viene de @student-os/shared para no duplicarlo (docs/rules/frontend.md).
 export type { Priority, KanbanStatus, KanbanChecklistItem, KanbanItem } from '@student-os/shared';
+
+// Horarios temporales del gym (spec 026).
+export type {
+  GymMovedSession,
+  GymOverrideGoogle,
+  GymScheduleOverride,
+  GymScheduleOverrideDay,
+  GymScheduleSlot,
+} from '@student-os/shared';
 
 export interface ExerciseHistoryEntry {
   date: string;
@@ -178,6 +194,15 @@ export type GymSessionStatus =
   | 'missed'
   | 'rescheduled';
 
+/** Series de un ejercicio hechas en una fecha (spec 027). */
+export interface GymSetMark {
+  exerciseId: string;
+  /** Nombre que tenía el ejercicio ese día. */
+  name: string;
+  /** Una por serie prevista ese día. */
+  done: boolean[];
+}
+
 export interface GymAttendanceLog {
   id: string;
   date: string; // Local wall-clock YYYY-MM-DD
@@ -199,6 +224,8 @@ export interface GymAttendanceLog {
   googleEventId?: string;
   reminderMinutes?: number[];
   streakProtected?: boolean;
+  /** Series de esa fecha. Ausente = registro de una versión anterior; `[]` = ninguna marcada. */
+  sets?: GymSetMark[];
 }
 
 export interface UserGymProfile {
@@ -216,6 +243,12 @@ export interface UserGymProfile {
   reminderMinutesBefore?: number[];
   defaultSessionMinutes?: GymSessionDurationMinutes;
   configuredAt: string;
+  /** Desde qué fecha cuenta un día añadido cuando el de esa semana ya había pasado. */
+  dayStartDates?: Partial<Record<DayOfWeek, string>>;
+  /** Horas del horario habitual (spec 026). */
+  habitualSlots?: GymScheduleSlot[];
+  /** Horarios temporales (spec 026), sin solaparse. */
+  scheduleOverrides?: GymScheduleOverride[];
 }
 
 export type GymSessionDurationMinutes = 60 | 90 | 120;

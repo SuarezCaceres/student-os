@@ -11,6 +11,96 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-26 · Claude Code · docs/cierre-spec-027
+- **Hecho:** con el visto bueno del humano, fusionados en `develop` #90 a #92, #94 a #102 y, de Dependabot, #84, #86, #87, #89 y #103. La spec 027 pasa a `hecho`. En el #91, una prueba de la landing ya no agota su tiempo con el equipo saturado.
+- **Verificación:** CI de `develop` en verde (b5be3b1). En local, antes del #103: 1380 unitarias de la web, unitarias e integración de la API. Las E2E 01, 04, 17 y 18 (29/29) se pasaron con el #85 y sin el #87; no se han repetido con el #103.
+- **Pendiente:** abrir la promoción a `main`, revisando antes las migraciones y las variables de entorno. Del humano: copiar la base, desplegar la API en Render y después fusionar la promoción.
+- **Problemas:** GitHub marcó en conflicto el #102 aunque Git lo unía solo (dos antecesores comunes): se resolvió uniendo `develop` a la rama.
+
+## 2026-12-24 · Claude Code (con agentes) · feat/027-historial
+- **Hecho:** spec 027 programada en cinco PR: contrato (#98), fecha viva (#99), series por fecha (#100), mover y correr (#101) y, en esta rama, semana anterior y recuperación de rutinas. Dos revisiones independientes: dos fallos bloqueantes y cinco recomendados, todos corregidos y con prueba.
+- **Verificación:** lint y tipos; 1364 unitarias de la web; E2E 04, 17 y 18 (25/25). Las E2E completas no se lanzaron: corren en la promoción a `main`.
+- **Pendiente:** del humano, fusionar los PR en orden y publicar la API antes que la web. Probar después en un móvil real y con Google Calendar real.
+- **Problemas:** un dispositivo con la versión anterior descarta los campos nuevos al recibirlos y el motor no los vuelve a bajar. Cualquier conversión de datos al actualizar tiene que contar con eso. Desviaciones y riesgos, en el `plan.md` de la spec.
+
+## 2026-12-24 · Claude Code (con 5 agentes) · docs/plan-027
+- **Hecho:** plan de la spec 027, a partir de tres diseños (datos, movimientos y pantallas). PR del ping diario (#94), de Dependabot sin los tipos de Node 26 (#95) y del respaldo JSON (#96).
+- **Verificación:** #96, 1112 unitarias de la web, con dos pruebas nuevas que fallaban antes del arreglo. Ensayo local de fusión de #90, #91, #92, #84, #85, #86, #89 y #87: unitarias, integración de la API y 38 E2E pasan, con Node 26. El plan sale de leer el código: no hay nada programado.
+- **Pendiente:** programar la 027 en sus cinco PR (plan aprobado el 2026-12-24 con las cinco opciones recomendadas). Del humano, fusionar los PR y copiar la base de producción.
+- **Problemas:** el último ping correcto y el primero fallido se llevan menos de tres días, así que la inactividad quizá no explica la caída de producción. Hay que mirar los avisos de Supabase entre el 16 y el 19 de diciembre.
+
+## 2026-12-22 · Claude Code (con 5 agentes) · docs/spec-027-borrador
+- **Hecho:** diagnóstico de producción, revisión de los PR de Dependabot, landing más rápida en móvil (#91), E2E 17c corregida para los domingos (#90), auditoría de `features.json` y `TASKS.md`, y borrador de la spec 027. Ramas ya fusionadas, borradas.
+- **Verificación:** #90, archivo 17 completo (4/4) y 17c con el reloj en domingo. #91, 1124 unitarias de la web y E2E 01, 02, 06, 11, 15 y 16 (34/34).
+- **Pendiente:** del humano, copiar la base de producción y fusionar los PR. Escribir el plan de la spec 027, aprobada el 2026-12-23 con las siete recomendaciones.
+- **Problemas:** producción estuvo sin base de datos desde entre el 16 y el 19 de diciembre hasta el 22. La auditoría del CI fallaba en todos los PR por un aviso nuevo de `mysql2` (corregido en #93). El reloj simulado de Playwright tampoco cubre `Temporal`: para simular otra fecha hay que quitarlo de la página.
+
+## 2026-12-18 · Claude Code · docs/cierre-spec-026
+- **Hecho:** spec 026 cerrada (#78 fusionado por el humano). Los tres restos de su revisión, cada uno en su PR: faltas ocultas (#79), límite de excepciones en Google (#80) y horas habituales incompletas (#81).
+- **Verificación:** con los tres juntos, 1110 unitarias de la web y E2E 05 y 17 (10/10). Integración de la API: `google.e2e` (39).
+- **Pendiente:** fusionar #79, #80 y #81, y promover a `main` desplegando la API antes que la web. Decidir la spec del reinicio semanal de las series (ver `TASKS.md`).
+- **Problemas:** las series marcadas no se reinician cada semana y «Mover solo esta semana» cambia la rutina para siempre. En local con Node 26, el reloj simulado de Vitest no cubre `Temporal`, y cuatro pruebas de `useGymSchedule` solo pasaban el 17 de diciembre (corregido en #79; el CI usa Node 24).
+
+## 2026-12-17 · Claude Code · feat/026-horario-gym-temporal
+- **Hecho:** spec 026. Botón «Configurar horario» en Gym con vigencia «Solo esta semana», «Un mes (4 semanas)» o «Siempre», fechas escritas, días de 0 a 7 con la rutina que se repite, resumen antes de guardar y aviso del horario temporal con «Editar» y «Volver al habitual». En Google, las series habituales reciben excepciones (`EXDATE`) y las temporales terminan en la fecha límite (`UNTIL`); nada pasado se reescribe.
+- **Verificación:** shared 72; web 1070 + las nuevas (hook, pantalla y aviso, 35); API: `sync.e2e` y `google.e2e` (56). E2E 17 (4/4), y 05-gym-opcional y 16-accesibilidad (9/9), porque cambié el esquema de color y las pestañas de Gym. Lint y tipos pasan en cada commit.
+- **Pendiente:** revisión del humano, CI del PR y E2E completas en la promoción. **Desplegar la API antes que la web.**
+- **Problemas:** el plan cambió en dos puntos (lista `scheduleOverrides` y campo `habitualSlots`), anotados en `plan.md`. El Google simulado de las E2E no entendía `EXDATE`: sin enseñárselo, C9 habría pasado sin comprobar nada.
+
+## 2026-12-17 · Claude Code · feat/024-nestjs-12
+- **Hecho:** spec 024: Node 24 en el CI, Render y el repositorio (#76); NestJS 12, TypeScript 6 y Jest 30 en la API. El log de errores 5xx ya no incluye la query de la URL (podía llevar el `code` de Google).
+- **Verificación:** 265 unitarias y 186 de integración. Suite nueva `arranque.e2e-spec.ts`: compila la API y la arranca como en Render.
+- **Pendiente:** C9 (E2E completas en la promoción) y revisar `NODE_VERSION` en el panel de Render.
+- **Problemas:** compilada, la API no arrancaba con Nest 12, porque npm instala `platform-express` fuera del alcance de `@nestjs/core`; las demás suites no lo veían. `main.ts` pasa ahora el adaptador de forma explícita.
+
+## 2026-12-17 · Claude Code · feat/025-prisma-7
+- **Hecho:** spec 025 (Prisma 7.10.1 con `@prisma/adapter-pg`): conexión cifrada y validada, límites explícitos y sesión en UTC; auditoría sin excepciones. Datos de ejemplo movidos a los fixtures (#74).
+- **Verificación:** API 264 unitarias y 181 de integración en el CI, con pgbouncer, SSL con autoridad propia y una base en otra zona horaria. Carga con 50 estudiantes, antes → después: errores 0 % → 0 %, p95 8 → 10 ms, p99 58 → 135 ms (límite 500). E2E 02, 04 y 06: 14/14 con la caché de Vite vacía.
+- **Pendiente:** C10 (E2E completas en la promoción), la prueba del humano con Supabase real y `DATABASE_CA_CERT` en Render.
+- **Problemas:** el adaptador desplaza las fechas si la sesión de Postgres no está en UTC; en el CI no se veía porque allí todo es UTC. Las E2E fallaban en frío porque los dos servidores Vite del arnés compartían caché: ahora cada uno tiene la suya.
+
+## 2026-12-17 · Claude Code (con 5 agentes) · docs/tareas-al-dia
+- **Hecho:** en `develop`, portadas ligeras de la landing (#68), limpieza de lint (#69), app dividida por pestañas (#70) y arnés de pruebas fiable (#71). Foco de las ventanas (#72). Specs 024 (NestJS 12) y 025 (Prisma 7) en borrador. `TASKS.md` al día: 21 entradas abiertas ya estaban hechas o no aplicaban; 011 y 012 pasan a `hecho`.
+- **Verificación:** E2E 03, 05 (gym y calendario), 06, 08, 11 y 12 (navegación): 44/44 sobre el mismo código que `develop` con #68 a #71; el #72 es posterior y lleva sus pruebas unitarias. Lighthouse en local y sin nube, mediana de 3, antes y después de #68 a #71: rendimiento 81 → 85, LCP 4,1 → 3,4 s, peso 575 → 357 KB.
+- **Pendiente:** decisión del humano sobre las specs 024 y 025, la rama local `chore/mover-initialdata` y la promoción a `main`.
+- **Problemas:** al encargar la limpieza se permitió tocar imports de pruebas en `src/sync/` (zona protegida) sin preguntar; ese commit se apartó y no se subió.
+
+## 2026-12-17 · Claude Code · perf/landing-movil
+- **Hecho:** #66 y #65 fusionados en `develop`; #52 y #53 cerrados. Landing más rápida en móvil: `AppRoot.tsx` descarga la app solo con sesión, quien entra por primera vez ya no espera a Supabase en blanco, las fuentes no bloquean el pintado, logo de 444 KB a 5 KB y la landing ya no arrastra zod. Umbral de Lighthouse de 0,60 a 0,70.
+- **Verificación:** Lighthouse en local, mediana de 3 antes y después: rendimiento 65 → 76, LCP 7,5 → 4,6 s, FCP 4,3 → 3,3 s, JS inicial 326 → 135 KB. E2E 01, 02 y 06: 12/12 (antes del último cambio, el de `googleScopes`). Unitarias de la web 998/999 en local: la que falla es por Node 26 (ver `TASKS.md`).
+- **Pendiente:** fusionar este PR; promover `develop → main` cuando lo pida el humano.
+- **Problemas:** ninguno.
+
+## 2026-12-17 · Claude Code · chore/commits-rapidos
+- **Hecho:** por decisión del humano, el hook de cada commit ejecuta solo lint y tipos (`./scripts/check.sh --commit`, ~10 s). Unitarias e integración corren en el CI de cada PR a `develop` (~1,3 min) y las E2E solo en la promoción a `main` y cada noche; no se lanzan a mano en ramas de trabajo. `npm test` de la API ya no repite las 7 pruebas de integración, que siguen en `npm run test:e2e -w @student-os/api` y en su check obligatorio. Regla actualizada en `AGENTS.md`, `docs/rules/testing.md`, `docs/stack/ci.md`, ADR 0010 y las skills.
+- **Verificación:** hook del commit y unitarias de la API en local; el resto, en el CI del PR.
+- **Pendiente:** promover `develop → main`. Dependabot: #65 listo para fusionar; #52 y #53 para cerrar (ver `TASKS.md`); #54 espera la spec de Prisma 7.
+- **Problemas:** ninguno.
+
+## 2026-12-17 · Claude Code · chore/pino-10
+- **Hecho:** `pino` 9 → 10 y `pino-http` 10 → 11 en un mismo PR, que sustituye al #51 de Dependabot (solo subía `pino-http` y dejaba dos versiones de `pino` instaladas). El único cambio incompatible de `pino` 10 es dejar Node 18; el proyecto usa Node 22.
+- **Verificación:** `./scripts/check.sh --rapido` en el hook del commit. Comprobado a mano que el filtro de los registros sigue quitando `authorization`, `cookie` y `set-cookie`.
+- **Pendiente:** cerrar el #51 al fusionar este PR.
+- **Problemas:** ninguno.
+
+## 2026-12-17 · Claude Code · ci/reserva-puertos-prueba
+- **Hecho:** #59, #49 y #50 fusionados en `develop`. La E2E nocturna del 2026-12-16 falló (issue #62, run 49852706860, shard 3) con `EADDRINUSE :::54342`: no es un fallo de la app, los puertos del arnés caen en el rango que Linux reparte a las conexiones salientes (32768-60999). `ci.yml` (integración), `e2e.yml` y `carga.yml` los reservan ahora con `net.ipv4.ip_local_reserved_ports`; `scripts/puertos-ci.test.mjs` falla si `ports.cjs` y los workflows dejan de coincidir. `dependabot.yml` agrupa las versiones mayores de `@nestjs/*`.
+- **Verificación:** `./scripts/check.sh --rapido` en el hook del commit; las ejecuciones en GitHub están en el PR.
+- **Pendiente:** `pino` 10 + `pino-http` 11 juntos (sustituye al #51); NestJS 12 + TypeScript 6 (#52 y #53) y Prisma 7 (#54) necesitan su propia spec.
+- **Problemas:** el choque de puertos depende del azar, así que una ejecución en verde no lo demuestra por sí sola; la garantía es la reserva del kernel.
+
+## 2026-12-11 · Claude Code · test/arnes-vite-bypass-lock
+- **Hecho:** revisión de los PR de Dependabot con E2E completas lanzadas a mano sobre sus ramas. #49 (Actions) pasó. #50 (menores y parches) falló en 3 de 8 máquinas: Vite 8.4.1 añadió un bloqueo («Found another Vite dev process for this project») y el arnés arranca dos servidores de Vite. Arreglo: `apps/api/test/e2e-harness/vite-bloqueo.mjs` añade `--bypass-lock` solo con Vite ≥ 8.4 (8.3.8 rechaza la opción), con prueba en `scripts/arnes-vite-bloqueo.test.mjs`. `e2e.yml` guarda ahora todos los registros de `.run/` al fallar (antes solo `stack.log`, sin la causa).
+- **Verificación:** hook `check --rapido` en verde; E2E 01 y 02 en local con Vite 8.3.8 (8/8); con Vite 8.4.1 en GitHub, rama temporal `ci/diagnostico-pr50`, E2E completas 4/4 máquinas (run 48927868845).
+- **Pendiente:** fusionar este PR; luego pedir a Dependabot que rebase el #50 y fusionarlo. Decidir #51 y #53 (mayores en verde) y dejar #52 y #54 para tareas propias.
+- **Problemas:** el hook falló una vez en la copia temporal con `E2E_PORT_OFFSET=3000` (Postgres embebido no arrancó: rango de puertos reservado de Windows); con 2000 pasa.
+
+## 2026-12-11 · Claude Code · docs/023-hecho
+- **Hecho:** promoción `develop → main` (PR #57, fusionada por el humano) con los checks obligatorios nuevos en verde: E2E 119/119 en 4 máquinas, Lighthouse y CodeQL. Tras el despliegue de Vercel en `main`, «Humo en producción» se lanzó solo y pasó 7/7 (run 48824869455): C6 cumplido y spec 023 cerrada (13/13).
+- **Verificación:** `./scripts/check.sh --rapido` en el hook del commit (solo documentación).
+- **Pendiente:** decidir los PR mayores de Dependabot (#51 a #54) y revisar el de GitHub Actions (rama `acciones`).
+- **Problemas:** ninguno.
+
 ## 2026-12-11 · Claude Code · docs/023-cierre
 - **Hecho:** validaciones de la spec 023 después de fusionar el PR #48. C3: `E2E` a mano con `probar_aviso` + `simular_fallo` abrió el issue #55 (run 48736111128) y la siguiente, sin fallo simulado, lo cerró sola (run 48736935753). C6: `Humo en producción` a mano, 7/7 (run 48736115310); las ejecuciones por `status` de las vistas previas de `develop` se omiten como se diseñó. C7: Dependabot abrió los PR #50 a #54 hacia `develop`.
 - **Verificación:** `./scripts/check.sh --rapido` en el hook del commit (solo documentación).

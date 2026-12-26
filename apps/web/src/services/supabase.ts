@@ -7,6 +7,7 @@ import {
   hasPendingProviderRefreshToken,
   linkCalendarAfterLogin,
 } from './googleLogin';
+import { isStoredSessionKey, mayHaveStoredSession } from '../utils/storedSession';
 
 /**
  * Cliente de Supabase Auth para StudentOS.
@@ -14,7 +15,8 @@ import {
  * Reglas:
  * - Solo existe si hay `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Sin ellas la app
  *   se comporta como siempre (solo localStorage): nada de red, nada de errores, nada de login obligatorio.
- * - `@supabase/supabase-js` se carga con `import()` dinamico: si no esta configurado, ni se descarga.
+ * - `@supabase/supabase-js` se carga con `import()` dinamico y solo cuando hace falta: si hay una sesion que restaurar, al
+ *   volver de Google o al abrir el acceso. Quien solo mira la landing no lo descarga.
  * - Jamas se usa la clave `service_role` en el navegador; solo la clave publica (publishable/anon).
  */
 
@@ -65,7 +67,7 @@ export function getSupabase(): Promise<SupabaseClient | null> {
   const key = `${config.url}|${config.publishableKey}`;
   if (!clientPromise || clientKey !== key) {
     clientKey = key;
-    clientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
+    const loading = import('@supabase/supabase-js').then(({ createClient }) =>
       createClient(config.url, config.publishableKey, {
         auth: {
           persistSession: true,
@@ -78,6 +80,11 @@ export function getSupabase(): Promise<SupabaseClient | null> {
         },
       }),
     );
+    clientPromise = loading;
+    // Un fallo de red no se queda guardado: el siguiente intento vuelve a descargarlo.
+    loading.catch(() => {
+      if (clientPromise === loading) clientPromise = null;
+    });
   }
   return clientPromise;
 }
@@ -92,7 +99,9 @@ export function __resetSupabaseForTests(): void {
 // --- Acciones ------------------------------------------------------------------
 
 export async function signInWithGoogle(): Promise<void> {
-  const supabase = await getSupabase();
+  const supabase = await getSupabase().catch(() => {
+    throw new Error('No se pudo abrir el inicio de sesión. Revisa tu conexión y vuelve a intentarlo.');
+  });
   if (!supabase) throw new Error('El inicio de sesión en la nube no está configurado.');
   clearCalendarLinkState();
   const { error } = await supabase.auth.signInWithOAuth({
@@ -149,15 +158,15 @@ export interface SupabaseSessionState {
 
 const DISABLED_STATE: SupabaseSessionState = { status: 'disabled', session: null, user: null };
 const LOADING_STATE: SupabaseSessionState = { status: 'loading', session: null, user: null };
+const SIGNED_OUT_STATE: SupabaseSessionState = { status: 'signedOut', session: null, user: null };
 
 function stateFromSession(session: Session | null): SupabaseSessionState {
-  return session
-    ? { status: 'signedIn', session, user: session.user }
-    : { status: 'signedOut', session: null, user: null };
+  return session ? { status: 'signedIn', session, user: session.user } : SIGNED_OUT_STATE;
 }
 
 const sessionStore = (() => {
-  let state: SupabaseSessionState = LOADING_STATE;
+  /** `null` hasta la primera lectura: entonces se mira si hay alguna sesion que restaurar. */
+  let state: SupabaseSessionState | null = null;
   let started = false;
   let unsubscribeAuth: (() => void) | null = null;
   const listeners = new Set<() => void>();
@@ -190,6 +199,7 @@ const sessionStore = (() => {
   const start = () => {
     if (started) return;
     started = true;
+    window.removeEventListener('storage', onStorage);
     void getSupabase()
       .then(async (supabase) => {
         if (!supabase) {
@@ -220,13 +230,24 @@ const sessionStore = (() => {
       });
   };
 
+  /** Sin sesion que restaurar no se descarga Supabase; si se entra desde otra pestaña, esta tambien entra. */
+  function onStorage(event: StorageEvent) {
+    if (event.newValue && isStoredSessionKey(event.key)) start();
+  }
+
+  const getSnapshot = (): SupabaseSessionState => {
+    if (!isSupabaseConfigured()) return DISABLED_STATE;
+    state ??= mayHaveStoredSession() ? LOADING_STATE : SIGNED_OUT_STATE;
+    return state;
+  };
+
   return {
-    getSnapshot: (): SupabaseSessionState => {
-      if (!isSupabaseConfigured()) return DISABLED_STATE;
-      return state;
-    },
+    getSnapshot,
     subscribe: (listener: () => void) => {
-      if (isSupabaseConfigured()) start();
+      if (isSupabaseConfigured() && !started) {
+        if (getSnapshot().status === 'loading') start();
+        else window.addEventListener('storage', onStorage);
+      }
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -237,7 +258,8 @@ const sessionStore = (() => {
       unsubscribeAuth = null;
       started = false;
       finishingLogin = false;
-      state = LOADING_STATE;
+      window.removeEventListener('storage', onStorage);
+      state = null;
       listeners.clear();
     },
   };

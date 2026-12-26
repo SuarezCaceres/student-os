@@ -80,9 +80,10 @@ test.describe('4. PC y movil con el mismo usuario', () => {
     desktop = await dCtx.newPage();
     dTap = new PageTap(desktop);
     await gotoApp(desktop);
-    // Sin importador (spec 009) y con cuenta vacia (spec 010): el primer dispositivo solo sube el perfil; no hay datos de ejemplo.
+    // Sin importador (spec 009) y con cuenta vacia (spec 010): no hay datos de ejemplo. El primer
+    // dispositivo sube el perfil y, en cuanto sincroniza, la siembra de quehaceres (spec 012): 5 de la lista base y sus ajustes.
     await waitSynced(desktop, 40_000);
-    await expect.poll(async () => (await rowsOf(session.userId)).syncActiveRecords, { timeout: 15_000 }).toBe(1);
+    await expect.poll(async () => (await rowsOf(session.userId)).syncActiveRecords, { timeout: 15_000 }).toBe(7);
 
     // El movil entra con la misma cuenta: trae lo de la nube y reemplaza su estado local (sin dialogos).
     const mCtx = await newContext(browser, { session, viewport: VIEWPORTS.mobile, isMobile: true });
@@ -143,7 +144,7 @@ test.describe('4. PC y movil con el mismo usuario', () => {
       .poll(async () => (await syncRecordsOf(session.userId, 'university')).some((r) => JSON.stringify(r.data ?? '').includes(ASSIGN) && JSON.stringify(r.data).includes('entregado')), { timeout: 20_000 })
       .toBe(true);
     await expect
-      .poll(async () => (await syncRecordsOf(session.userId, 'gym')).some((r) => JSON.stringify(r.data ?? '').includes(EXERCISE) && /"completedSets":\[true/.test(JSON.stringify(r.data))), { timeout: 20_000 })
+      .poll(async () => (await syncRecordsOf(session.userId, 'gym')).some((r) => JSON.stringify(r.data ?? '').includes(EXERCISE) && /"sets":\[\{[^\]]*"done":\[true/.test(JSON.stringify(r.data))), { timeout: 20_000 })
       .toBe(true);
     await evidence(mobile, '04-movil-editado');
 
@@ -205,7 +206,13 @@ test.describe('4. PC y movil con el mismo usuario', () => {
     await desktop.getByLabel(`Eliminar ${EXERCISE}`).click();
     await expect.poll(() => recordGone(session.userId, 'kanban', TASK), { timeout: 20_000 }).toBe(true);
     await expect.poll(() => recordGone(session.userId, 'university', ASSIGN), { timeout: 20_000 }).toBe(true);
-    await expect.poll(() => recordGone(session.userId, 'gym', EXERCISE), { timeout: 20_000 }).toBe(true);
+    // La asistencia de hoy conserva el nombre de lo que ya se entrenó (spec 027): el borrado se mira en las rutinas.
+    await expect
+      .poll(async () => {
+        const rows = (await syncRecordsOf(session.userId, 'gym')).filter((r) => (r.data as { kind?: string } | null)?.kind === 'routine');
+        return rows.length > 0 && !rows.some((r) => JSON.stringify(r.data).includes(EXERCISE));
+      }, { timeout: 20_000 })
+      .toBe(true);
     // Los borrados viajan como tombstones (borrado logico), no se pierden entre dispositivos.
     expect((await syncRecordsOf(session.userId)).filter((r) => r.deletedAt !== null).length).toBeGreaterThanOrEqual(2);
 
