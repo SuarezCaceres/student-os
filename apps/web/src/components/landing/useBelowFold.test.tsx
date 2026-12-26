@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubIntersectionObserver, stubMatchMedia } from './test/landingTestUtils';
 
 const h = vi.hoisted(() => ({ loads: 0, fail: false, idle: null as null | (() => void), reload: vi.fn() }));
@@ -24,6 +24,10 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 const sections = () => document.getElementById('para-quienes');
 
 describe('useBelowFold: las secciones llegan después del Hero', () => {
+  // La primera carga de la landing es la lenta: con el equipo ocupado agotaba el tiempo de la primera prueba.
+  beforeAll(async () => {
+    await import('./LandingPage');
+  }, 30_000);
   beforeEach(() => {
     vi.resetModules();
     stubMatchMedia();
