@@ -178,6 +178,16 @@ export const GymSessionStatusSchema = z.enum([
 ]);
 export type GymSessionStatus = z.infer<typeof GymSessionStatusSchema>;
 
+/** Series de un ejercicio hechas en una fecha (spec 027). Se copian del ejercicio: cambiarlo después no altera lo hecho. */
+export const GymSetMarkSchema = z.object({
+  exerciseId: z.string(),
+  /** Nombre que tenía el ejercicio ese día. */
+  name: z.string(),
+  /** Una por serie prevista ese día. */
+  done: z.array(z.boolean()),
+});
+export type GymSetMark = z.infer<typeof GymSetMarkSchema>;
+
 export const GymAttendanceLogSchema = z.object({
   id: z.string(),
   date: z.string(), // hora local YYYY-MM-DD
@@ -199,6 +209,8 @@ export const GymAttendanceLogSchema = z.object({
   googleEventId: z.string().optional(),
   reminderMinutes: z.array(z.number()).optional(),
   streakProtected: z.boolean().optional(),
+  /** Series de esa fecha (spec 027). Ausente = registro de una versión anterior; `[]` = ninguna marcada. */
+  sets: z.array(GymSetMarkSchema).optional(),
 });
 export type GymAttendanceLog = z.infer<typeof GymAttendanceLogSchema>;
 

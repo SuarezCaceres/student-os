@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UserGymProfileSchema, validateRecordData, type UserGymProfile } from '../src';
+import { GymAttendanceLogSchema, UserGymProfileSchema, validateRecordData, type GymAttendanceLog, type UserGymProfile } from '../src';
 
 const perfilAntiguo = {
   gymType: 'smart_fit',
@@ -55,5 +55,35 @@ describe('perfil de gym con horarios temporales (spec 026)', () => {
     const base = perfilConTemporal.scheduleOverrides![0];
     expect(UserGymProfileSchema.safeParse({ ...perfilAntiguo, scheduleOverrides: [{ ...base, scope: 'year' }] }).success).toBe(false);
     expect(UserGymProfileSchema.safeParse({ ...perfilAntiguo, scheduleOverrides: [{ ...base, days: [{ ...base.days[0], sourceDay: 'Lunedi' }] }] }).success).toBe(false);
+  });
+});
+
+describe('asistencia con las series de cada fecha (spec 027)', () => {
+  const asistenciaAntigua = {
+    id: 'att-2026-11-16-gym-lunes',
+    date: '2026-11-16',
+    dayOfWeek: 'Lunes',
+    routineId: 'gym-lunes',
+    routineName: 'Empuje',
+    status: 'completed',
+  } satisfies GymAttendanceLog;
+
+  it('una asistencia anterior sigue siendo valida y no gana campos', () => {
+    expect(GymAttendanceLogSchema.parse(asistenciaAntigua)).toEqual(asistenciaAntigua);
+  });
+
+  it('el registro de sync conserva las series, y distingue «ninguna marcada» de «version anterior»', () => {
+    const conSeries: GymAttendanceLog = {
+      ...asistenciaAntigua,
+      sets: [{ exerciseId: 'ex-1', name: 'Press de banca', done: [true, false, true] }],
+    };
+    for (const value of [conSeries, { ...asistenciaAntigua, sets: [] }]) {
+      expect(validateRecordData('gym', { kind: 'attendanceLog', value }).data).toEqual({ kind: 'attendanceLog', value });
+    }
+  });
+
+  it('rechaza una serie que no es verdadero o falso', () => {
+    const mala = { ...asistenciaAntigua, sets: [{ exerciseId: 'ex-1', name: 'Press', done: ['si'] }] };
+    expect(GymAttendanceLogSchema.safeParse(mala).success).toBe(false);
   });
 });
