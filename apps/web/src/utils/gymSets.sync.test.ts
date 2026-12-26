@@ -4,7 +4,7 @@ import { gymAdapter } from '../sync/adapters/gym';
 import { FakeServer, createDevice } from '../sync/__tests__/helpers';
 import type { SyncAdapter } from '../sync/adapterTypes';
 import type { AppState, DayOfWeek, GymRoutine } from '../types';
-import { routineOn, saveDayLog, toggleSetOn } from './gymSessions';
+import { routineOn, saveDayLog, toggleSetOn, withLegacySets } from './gymSessions';
 import { getWeekDateMapFor } from './gymAttendance';
 import { addIsoDays } from './gymScheduleSync';
 import { dayOfWeekOf } from './gymPlan';
@@ -118,6 +118,41 @@ describe('un dispositivo con la versión anterior (C17)', () => {
     expect(marks(state, WEDNESDAY)).toEqual([false, true]);
     expect(marks(state, '2026-11-20')).toEqual([false, false]);
     expect(marks(state, '2026-11-27')).toEqual([false, false]);
+  });
+
+  it.each([
+    ['la primera semana', [MONDAY]],
+    ['semanas después', ['2026-11-02', '2026-11-09', MONDAY]],
+  ])('al actualizarse %s no sustituye las series de los demás por sus marcas viejas (C14)', async (_, dates) => {
+    const { server, clock, a, b } = await pair(oldAdapter);
+    clock.t += 1000;
+    a.edit((s) => ({
+      ...s,
+      gymRoutines: s.gymRoutines.map((r) => ({ ...r, exercises: r.exercises.map((ex) => ({ ...ex, completedSets: [true, false] })) })),
+    }));
+    for (const date of dates) {
+      clock.t += 1000;
+      a.edit(mark(date, 0));
+      a.edit(mark(date, 1));
+      a.edit((s) => ({
+        ...s,
+        gymAttendanceLogs: saveDayLog(s, date, date, () => ({
+          dayOfWeek: 'Lunes', routineId: 'gym-lunes', routineName: 'Rutina Lunes', status: 'completed',
+        })),
+      }));
+      await a.engine.syncNow();
+      await b.engine.syncNow();
+    }
+    expect(b.holder.current.gymAttendanceLogs?.every((log) => log.sets === undefined)).toBe(true);
+
+    // Recarga con la versión nueva: mismos datos guardados; tras sincronizar, convierte lo que crea antiguo.
+    clock.t += 60_000;
+    const updated = createDevice({ server, now: () => clock.t, adapters: [gymAdapter], storage: b.storage, initial: b.holder.current });
+    await updated.start();
+    updated.edit((s) => ({ ...s, gymAttendanceLogs: withLegacySets(s, WEDNESDAY) }));
+    await updated.engine.syncNow();
+    await a.engine.syncNow();
+    expect(marks(a.holder.current, MONDAY)).toEqual([true, true]);
   });
 });
 

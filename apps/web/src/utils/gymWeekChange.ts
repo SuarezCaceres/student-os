@@ -300,7 +300,8 @@ export function moveSessions(context: WeekMoveContext, request: MoveRequest): Mo
 
   const current = readWeek(context, profile, start);
   const moving = current.get(fromDay);
-  if (!moving || fromDay === toDay || weekDates[toDay] < start || isDone(fromDay) || isDone(toDay)) return UNAVAILABLE;
+  // Un día vaciado por una reprogramación antigua no tiene sesión que mover, y moverlo taparía su recuperación (C15).
+  if (!moving || !hasExercises(moving) || fromDay === toDay || weekDates[toDay] < start || isDone(fromDay) || isDone(toDay)) return UNAVAILABLE;
   // Un día de entreno sin ejercicios no tiene nada que desplazar: cuenta como libre.
   const mode: RescheduleMode = hasExercises(current.get(toDay)) ? 'shift_schedule' : 'move_to_rest';
   if (request.mode !== mode) return UNAVAILABLE;

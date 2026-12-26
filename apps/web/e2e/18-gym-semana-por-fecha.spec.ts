@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { assertPageDate, comeBackAt, installClock, isoDate } from './support/clock';
 import {
@@ -50,7 +51,8 @@ async function seedGym(
     heightCm: 174, weightKg: 72, bmi: 23.8, bmiCategory: 'normal', defaultSessionMinutes: 60, configuredAt: '2026-11-02',
   };
   const date = isoDate(LAST_MONDAY);
-  const log = { id: `att-${date}`, date, dayOfWeek: 'Lunes', routineId: 'r-pecho', routineName: 'Pecho E2E', status: 'completed' };
+  // La versión anterior añadía la rutina al id del registro.
+  const log = { id: legacyMarks ? `att-${date}-r-pecho` : `att-${date}`, date, dayOfWeek: 'Lunes', routineId: 'r-pecho', routineName: 'Pecho E2E', status: 'completed' };
   const res = await apiFetch('/sync/push', session.accessToken, {
     method: 'POST',
     body: JSON.stringify({
@@ -83,7 +85,9 @@ const record = async (session: TestSession, id: string) =>
   ((await syncRecordsOf(session.userId, 'gym')).find((r) => r.id === id)?.data as GymRecord | undefined)?.value;
 /** Series guardadas en el servidor para una fecha: cada rutina de prueba tiene un solo ejercicio. */
 const savedSets = async (session: TestSession, date: string) =>
-  ((await record(session, `att-${date}`))?.sets as { done: boolean[] }[] | undefined)?.[0]?.done;
+  ((await syncRecordsOf(session.userId, 'gym'))
+    .map((r) => r.data as GymRecord | null)
+    .find((data) => data?.kind === 'attendanceLog' && data.value.date === date)?.value.sets as { done: boolean[] }[] | undefined)?.[0]?.done;
 const attendanceDates = async (session: TestSession) =>
   (await syncRecordsOf(session.userId, 'gym'))
     .map((r) => r.data as GymRecord | null)
@@ -133,6 +137,41 @@ async function signInWithGoogle(browser: Browser, now: Date) {
 
 const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+/** Gym a 360 px de ancho, en claro o en oscuro. */
+async function bootNarrow(browser: Browser, session: TestSession, theme: 'dark' | 'light', now: Date) {
+  const device = await bootDevice(browser, session, { kind: 'desktop', colorScheme: theme, now });
+  const { page } = device;
+  if (theme === 'light') {
+    await page.getByRole('button', { name: 'Menú de perfil' }).click();
+    await page.getByRole('button', { name: 'Cambiar a modo claro' }).click();
+    await page.keyboard.press('Escape');
+  }
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openTab(page, 'Gym');
+  return device;
+}
+
+/** Avanza con el teclado hasta el control; falla si no llega a él. */
+async function tabTo(page: Page, target: Locator, key = 'Tab'): Promise<void> {
+  for (let i = 0; i < 80; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press(key);
+  }
+  throw new Error('El teclado no llega al control');
+}
+
+/** Sin fallos de axe, sin desplazamiento horizontal y con botones de al menos 44 px. */
+async function checkAccessible(page: Page, name: string, scope: Locator): Promise<void> {
+  await page.waitForTimeout(600); // animación de entrada: axe debe medir los colores finales
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)), name).toEqual([]);
+  await expectNoHorizontalScroll(page);
+  const small = await scope.locator('button:visible').evaluateAll((els) =>
+    els.filter((el) => el.getBoundingClientRect().height < 43.5).map((el) => el.getAttribute('aria-label') ?? el.textContent),
+  );
+  expect(small, `${name}: controles de menos de 44 px`).toEqual([]);
+}
 
 /** Marca que se pierde si la página se recarga. */
 const markPage = (page: Page) => page.evaluate(() => void Object.assign(window, { __e2eSinRecargar: true }));
@@ -451,4 +490,165 @@ test.describe('18. gym: mover y correr la semana', () => {
     expect(tap.pageErrors).toEqual([]);
     await context.close();
   });
+
+  for (const theme of ['dark', 'light'] as const) {
+    test(`18q. en ${theme === 'dark' ? 'oscuro' : 'claro'}, a 360 px y solo con teclado: correr la semana`, async ({ browser }) => {
+      const session = await sessionFor(userKey(`s18q-${theme}`));
+      await seedWeek(session);
+      const { context, page, tap } = await bootNarrow(browser, session, theme, WEDNESDAY_MORNING);
+      const main = page.locator('main');
+
+      const report = page.getByRole('button', { name: 'Registrar motivo y continuar' });
+      await checkAccessible(page, 'motivo de la falta', main);
+      await tabTo(page, report);
+      await page.keyboard.press('Enter');
+      const days = page.getByRole('group', { name: /^Reprogramar "Pecho E2E"/ });
+      await tabTo(page, days.getByRole('radio', { checked: true }));
+      const today = days.getByRole('radio', { name: /^Hoy \(Miércoles\)/ });
+      for (let i = 0; i < 7 && !(await today.isChecked()); i++) await page.keyboard.press('ArrowDown');
+      await expect(today).toBeChecked();
+      await expect(page.getByText(`Vale solo esta semana. ${BACK_TO_USUAL}`)).toBeVisible();
+      await checkAccessible(page, 'elegir el día', main);
+      await evidence(page, `18-correr-semana-${theme}`);
+
+      await tabTo(page, page.getByRole('button', { name: /^Reprogramar rutina \(/ }));
+      await page.keyboard.press('Enter');
+      await expect(page.getByText(/^Semana corrida: /)).toBeVisible();
+      await checkAccessible(page, 'semana corrida', main);
+      expect(tap.pageErrors).toEqual([]);
+      await context.close();
+    });
+  }
+});
+
+/** Semana del 16 tal como la dejaba «Mover solo esta semana» antes de la spec 027: el lunes, vacío; su rutina, en el martes. */
+async function seedMovedWeek(session: TestSession): Promise<void> {
+  await seedGym(session, { mondayDone: false });
+  const base = { updatedAt: new Date(LAST_MONDAY.getTime() + 60_000).toISOString(), deletedAt: null, rev: 0, collection: 'gym' };
+  const emptied = { id: 'r-pecho', name: 'Sesión reprogramada al Martes', dayOfWeek: 'Lunes', tag: 'Reprogramado', exercises: [] };
+  const moved = { ...routine('r-martes', 'Pecho E2E', 'Martes'), tag: 'Fuerza · Reprogramado' };
+  const log = {
+    id: 'att-lunes-16', date: '2026-11-16', dayOfWeek: 'Lunes', routineId: 'r-pecho', routineName: 'Pecho E2E', status: 'rescheduled',
+    rescheduledToDay: 'Martes', rescheduledToDate: '2026-11-17',
+  };
+  const res = await apiFetch('/sync/push', session.accessToken, {
+    method: 'POST',
+    body: JSON.stringify({
+      changes: [
+        { ...base, id: emptied.id, data: { kind: 'routine', value: emptied } },
+        { ...base, id: moved.id, data: { kind: 'routine', value: moved } },
+        { ...base, id: log.id, data: { kind: 'attendanceLog', value: log } },
+      ],
+    }),
+  });
+  expect(res.status, res.text).toBeLessThan(300);
+}
+
+test.describe('18. gym: semana anterior y rutinas por recuperar', () => {
+  test('18m. la semana anterior se consulta con sus series y no se puede cambiar (C2)', async ({ browser }) => {
+    const session = await sessionFor(userKey('s18m'));
+    await seedGym(session);
+    const { context, page, tap } = await bootDevice(browser, session, { kind: 'desktop', now: SUNDAY });
+    await openTab(page, 'Gym');
+    await page.getByRole('button', { name: /Iniciemos con el entrenamiento/ }).click();
+    await setButton(page, 'Espalda E2E', 2).click();
+    await expect.poll(() => savedSets(session, '2026-11-22'), { timeout: 20_000 }).toEqual([false, true]);
+
+    await comeBackAt(page, MONDAY);
+    await page.getByRole('button', { name: 'Ver semana anterior' }).click();
+    await expect(page.getByRole('heading', { name: 'Semana del 16 al 22 de noviembre' })).toBeFocused();
+    await page.getByRole('tablist', { name: 'Días de la semana anterior' }).getByRole('tab', { name: /^Domingo/ }).click();
+    const panel = page.getByRole('tabpanel');
+    for (const text of ['Solo consulta', 'Sin terminar', 'Espalda E2E', 'Serie 1 sin hacer', 'Serie 2 hecha']) {
+      await expect(panel.getByText(text, { exact: true }).first()).toBeAttached();
+    }
+    await expect(panel.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Agregar ejercicio' })).toHaveCount(0);
+    await evidence(page, '18-semana-anterior');
+
+    await page.getByRole('button', { name: 'Volver a esta semana' }).click();
+    await expect(dayTab(page, /^Lunes, hoy/)).toHaveAttribute('aria-selected', 'true');
+    expect(tap.pageErrors).toEqual([]);
+    await context.close();
+  });
+
+  test('18n. una rutina que se quedó en otro día se devuelve al suyo, también en otro dispositivo (C15)', async ({ browser }) => {
+    const session = await sessionFor(userKey('s18n'));
+    await seedMovedWeek(session);
+    const a = await bootDevice(browser, session, { kind: 'desktop', now: MONDAY });
+    await openTab(a.page, 'Gym');
+    const notice = (page: Page) => page.getByRole('region', { name: 'Rutina por recuperar' });
+    await expect(notice(a.page)).toContainText('Tu rutina del lunes se quedó en el martes');
+    await notice(a.page).getByRole('button', { name: 'Ver cómo quedaría' }).click();
+    await evidence(a.page, '18-recuperar-rutina');
+    await a.page.getByRole('dialog').getByRole('button', { name: 'Devolver al lunes' }).click();
+    await expect(a.page.getByText('Listo: «Pecho E2E» volvió al lunes.')).toBeFocused();
+    await expect(notice(a.page)).toHaveCount(0);
+    await expect.poll(async () => (await record(session, 'r-pecho'))?.name, { timeout: 20_000 }).toBe('Pecho E2E');
+    expect(await record(session, 'r-pecho')).toMatchObject({ exercises: [{ weightKg: 50, personalRecordKg: 60 }] });
+    expect(await record(session, 'r-martes')).toMatchObject({ exercises: [] });
+
+    const b = await bootDevice(browser, session, { kind: 'mobile', now: MONDAY });
+    await openTab(b.page, 'Gym');
+    await expect(b.page.getByRole('button', { name: /Iniciemos con el entrenamiento/ })).toBeVisible();
+    await expect(notice(b.page)).toHaveCount(0);
+    for (const { context } of [a, b]) await context.close();
+  });
+
+  test('18o. si se deja como está, nada cambia y no se vuelve a preguntar en ningún dispositivo (C15)', async ({ browser }) => {
+    const session = await sessionFor(userKey('s18o'));
+    await seedMovedWeek(session);
+    const before = [await record(session, 'r-pecho'), await record(session, 'r-martes')];
+    const a = await bootDevice(browser, session, { kind: 'desktop', now: MONDAY });
+    await openTab(a.page, 'Gym');
+    await a.page.getByRole('button', { name: 'Dejarlo como está' }).click();
+    await expect(a.page.getByText('Queda como está. No te lo volveremos a preguntar.')).toBeVisible();
+    await expect
+      .poll(async () => JSON.stringify(await syncRecordsOf(session.userId, 'gym')).includes('2026-11-16#rutina'), { timeout: 20_000 })
+      .toBe(true);
+    const b = await bootDevice(browser, session, { kind: 'mobile', now: MONDAY });
+    await openTab(b.page, 'Gym');
+    await expect(b.page.getByRole('button', { name: 'Ver semana anterior' })).toBeVisible();
+    await expect(b.page.getByRole('region', { name: 'Rutina por recuperar' })).toHaveCount(0);
+    expect([await record(session, 'r-pecho'), await record(session, 'r-martes')]).toEqual(before);
+    for (const { context } of [a, b]) await context.close();
+  });
+
+  for (const theme of ['dark', 'light'] as const) {
+    test(`18p. en ${theme === 'dark' ? 'oscuro' : 'claro'}, a 360 px y solo con teclado: recuperar una rutina y consultar la semana anterior (C19)`, async ({ browser }) => {
+      const session = await sessionFor(userKey(`s18p-${theme}`));
+      await seedMovedWeek(session);
+      const { context, page, tap } = await bootNarrow(browser, session, theme, MONDAY);
+
+      const notice = page.getByRole('region', { name: 'Rutina por recuperar' });
+      await checkAccessible(page, 'aviso', notice);
+      await tabTo(page, notice.getByRole('button', { name: 'Ver cómo quedaría' }));
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await checkAccessible(page, 'antes y después', dialog);
+      await tabTo(page, dialog.getByRole('button', { name: 'Devolver al lunes' }));
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Listo: «Pecho E2E» volvió al lunes.')).toBeFocused();
+
+      await tabTo(page, page.getByRole('button', { name: 'Ver semana anterior' }));
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Semana del 16 al 22 de noviembre' })).toBeFocused();
+      const days = page.getByRole('tablist', { name: 'Días de la semana anterior' });
+      await tabTo(page, days.getByRole('tab', { selected: true }));
+      await page.keyboard.press('End');
+      await expect(days.getByRole('tab', { name: /^Domingo/ })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(days.getByRole('tab', { name: /^Lunes/ })).toHaveAttribute('aria-selected', 'true');
+      await checkAccessible(page, 'semana anterior', page.locator('main'));
+      await evidence(page, `18-semana-anterior-movil-${theme}`);
+
+      const back = page.getByRole('button', { name: 'Volver a esta semana' });
+      await tabTo(page, back, 'Shift+Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Ver semana anterior' })).toBeFocused();
+      expect(tap.pageErrors).toEqual([]);
+      await context.close();
+    });
+  }
 });

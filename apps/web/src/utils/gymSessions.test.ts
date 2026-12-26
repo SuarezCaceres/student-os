@@ -192,10 +192,10 @@ describe('marcas de versiones anteriores (C13)', () => {
   const legacy = (patch: Partial<typeof DATA> = {}) => ({
     ...DATA,
     gymAttendanceLogs: [
-      log('2026-11-13'),
+      log('2026-11-13', { id: 'att-2026-11-13-gym-viernes' }),
       log(MONDAY, { id: `att-${MONDAY}-gym-lunes`, dayOfWeek: 'Lunes' }),
       log(WEDNESDAY, { dayOfWeek: 'Miércoles', status: 'missed' }),
-      log(FRIDAY, { status: 'in_progress' }),
+      log(FRIDAY, { id: `att-${FRIDAY}-gym-viernes`, status: 'in_progress' }),
     ],
     ...patch,
   });
@@ -225,9 +225,15 @@ describe('marcas de versiones anteriores (C13)', () => {
     expect(next.slice(0, 3)).toEqual(data.gymAttendanceLogs.slice(0, 3));
   });
 
-  it('un día sin marcas queda como «ninguna marcada»', () => {
-    const data = legacy({ gymRoutines: [routine('Lunes', [false, false])] });
-    expect(withLegacySets(data, FRIDAY)[1].sets).toEqual([]);
+  it('un día sin marcas no se reescribe, y sale sin ninguna', () => {
+    const data = legacy({ gymRoutines: [{ ...routine('Lunes'), exercises: routine('Lunes').exercises.map((ex) => ({ ...ex, completedSets: ex.completedSets.map(() => false) })) }] });
+    expect(withLegacySets(data, FRIDAY)).toBe(data.gymAttendanceLogs);
+    expect(marksOn(data, MONDAY, FRIDAY)).toEqual([[false, false], [false]]);
+  });
+
+  it('un registro de esta versión que perdió sus series en un dispositivo atrasado no se toma por antiguo (C14)', () => {
+    const data = legacy({ gymAttendanceLogs: [log(MONDAY, { dayOfWeek: 'Lunes' })] });
+    expect(withLegacySets(data, FRIDAY)).toBe(data.gymAttendanceLogs);
   });
 });
 

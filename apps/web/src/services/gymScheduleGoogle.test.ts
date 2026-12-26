@@ -6,97 +6,19 @@ import { getCurrentWeekDateMap } from '../utils/gymAttendance';
 import { addIsoDays } from '../utils/gymScheduleSync';
 import { getMoveOptions, getWeekChangeNeeds, moveSessions } from '../utils/gymWeekChange';
 import { buildExceptionLines, buildWeeklyRecurrenceRule, updateSeriesExceptions, upsertGoogleGymEvent } from './googleCalendar';
+import { expand, google, seen } from './__tests__/fakeGoogle';
 import { publishHabitualSchedule, syncOverridesToGoogle } from './gymScheduleGoogle';
 
-/**
- * Google Calendar en memoria: expande series semanales con `UNTIL` y `EXDATE` igual que el real. Las pruebas miran qué
- * sesiones ve la persona en su calendario, no qué peticiones se hicieron.
- */
-interface StoredEvent {
-  id: string;
-  summary: string;
-  start: { dateTime: string; timeZone: string };
-  end: { dateTime: string; timeZone: string };
-  recurrence?: string[];
-  recurringEventId?: string;
-  originalStartTime?: { dateTime: string; timeZone: string };
-  extendedProperties?: unknown;
-}
-
-const store = new Map<string, StoredEvent>();
-let nextId = 0;
-let failWhen: (method: string, body: string) => boolean = () => false;
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const hour = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const wall = (d: Date) => `${iso(d).replaceAll('-', '')}T${hour(d).replace(':', '')}00`;
-const CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-
-function expand(event: StoredEvent, untilIso: string): StoredEvent[] {
-  if (!event.recurrence) return [event];
-  const rule = event.recurrence.find((line) => line.startsWith('RRULE:')) ?? '';
-  const days = /BYDAY=([A-Z,]+)/.exec(rule)?.[1].split(',') ?? [];
-  const u = /UNTIL=(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z/.exec(rule);
-  const until = u ? Date.UTC(+u[1], +u[2] - 1, +u[3], +u[4], +u[5], +u[6]) : Infinity;
-  const excluded = event.recurrence.filter((l) => l.startsWith('EXDATE')).flatMap((l) => l.split(':')[1].split(','));
-  const first = new Date(event.start.dateTime);
-  const length = Date.parse(event.end.dateTime) - first.getTime();
-  const out: StoredEvent[] = [];
-  for (const d = new Date(first); iso(d) <= untilIso; d.setDate(d.getDate() + 1)) {
-    if (d.getTime() > until || !days.includes(CODES[d.getDay()]) || excluded.includes(wall(d))) continue;
-    const id = `${event.id}_${wall(d)}`;
-    if ([...store.values()].some((e) => e.recurringEventId === event.id && e.id === id)) continue;
-    const start = { dateTime: d.toISOString(), timeZone: event.start.timeZone };
-    const end = { dateTime: new Date(d.getTime() + length).toISOString(), timeZone: event.start.timeZone };
-    out.push({ ...event, id, recurrence: undefined, recurringEventId: event.id, originalStartTime: start, start, end });
-  }
-  return out;
-}
-
-const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status });
-
+// Las pruebas miran qué sesiones ve la persona en su calendario, no qué peticiones se hicieron.
 vi.mock('./googleCloud', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./googleCloud')>()),
-  googleCloudFetch: async (path: string, init: { method?: string; body?: string } = {}) => {
-    const method = init.method ?? 'GET';
-    if (failWhen(method, init.body ?? '')) return json({ error: { message: 'sin servicio' } }, 503);
-    const url = new URL(path, 'http://google.test/');
-    const id = decodeURIComponent(url.pathname.split('/events')[1]?.slice(1) ?? '');
-    if (method === 'GET' && !id) {
-      const min = Date.parse(url.searchParams.get('timeMin') ?? '');
-      const max = Date.parse(url.searchParams.get('timeMax') ?? '');
-      const items = [...store.values()]
-        .flatMap((e) => expand(e, iso(new Date(max))))
-        .filter((e) => Date.parse(e.start.dateTime) >= min && Date.parse(e.start.dateTime) < max);
-      return json({ items });
-    }
-    if (method === 'POST') {
-      const event = { ...JSON.parse(init.body ?? '{}'), id: `ev${++nextId}` } as StoredEvent;
-      store.set(event.id, event);
-      return json(event);
-    }
-    const event = store.get(id);
-    if (!event) return json({}, 404);
-    if (method === 'DELETE') store.delete(id);
-    if (method === 'PATCH') store.set(id, { ...event, ...JSON.parse(init.body ?? '{}') });
-    return method === 'DELETE' ? json({}, 204) : json(store.get(id));
-  },
+  googleCloudFetch: (await import('./__tests__/fakeGoogle')).fakeGoogleFetch,
 }));
 
 const TODAY = '2026-12-17'; // jueves
 const WEEK = getCurrentWeekDateMap(new Date(2026, 11, 17));
 const DETAILS = { titleFor: (day: DayOfWeek) => `Gym: ${day}`, reminderMinutes: [60] };
 const TOKEN = 'marcador';
-
-/** «fecha hora título» de lo que se ve entre dos fechas. */
-function seen(from: string, to: string): string[] {
-  return [...store.values()]
-    .flatMap((e) => expand(e, to))
-    .map((e) => `${iso(new Date(e.start.dateTime))} ${hour(new Date(e.start.dateTime))} ${e.summary}`)
-    .filter((line) => line.slice(0, 10) >= from && line.slice(0, 10) <= to)
-    .sort();
-}
 
 const addSeries = async (day: DayOfWeek, firstDate: string) =>
   (await upsertGoogleGymEvent(TOKEN, {
@@ -110,9 +32,7 @@ const temporary = (patch: Partial<GymScheduleOverride> = {}): GymScheduleOverrid
 });
 
 beforeEach(async () => {
-  store.clear();
-  nextId = 0;
-  failWhen = () => false;
+  google.reset();
   await addSeries('Lunes', '2026-11-02');
   await addSeries('Viernes', '2026-11-06');
 });
@@ -184,10 +104,10 @@ describe('volver al habitual y sustituir (C5, C9)', () => {
   });
 
   it('recupera una sesión habitual que la persona había movido a mano', async () => {
-    const viernes = [...store.values()].find((e) => e.summary === 'Gym: Viernes')!;
+    const viernes = [...google.store.values()].find((e) => e.summary === 'Gym: Viernes')!;
     const original = expand(viernes, '2026-12-18').at(-1)!;
     const at = (h: number) => ({ dateTime: new Date(2026, 11, 18, h).toISOString(), timeZone: original.start.timeZone });
-    store.set(original.id, { ...original, start: at(7), end: at(8) });
+    google.store.set(original.id, { ...original, start: at(7), end: at(8) });
     expect(seen('2026-12-18', '2026-12-18')).toEqual(['2026-12-18 07:00 Gym: Viernes']);
 
     const { overrides } = await sync([temporary()]);
@@ -253,7 +173,7 @@ describe('mover y correr la semana (spec 027, C12)', () => {
     return { result, saved: { ...saved, overrides: result.overrides } };
   };
   const week = () => seen('2026-12-14', '2026-12-20');
-  const habitualSeries = () => ['ev1', 'ev2', 'ev3'].map((id) => store.get(id)?.recurrence?.join() ?? '');
+  const habitualSeries = () => ['ev1', 'ev2', 'ev3'].map((id) => google.store.get(id)?.recurrence?.join() ?? '');
 
   beforeEach(async () => {
     await addSeries('Domingo', '2026-11-08');
@@ -269,7 +189,7 @@ describe('mover y correr la semana (spec 027, C12)', () => {
     const { result } = await publish(move(EMPTY, 'Viernes', 'Sábado'));
     expect(result.status).toBe('ok');
     expect(week()).toEqual(['2026-12-14 18:00 Gym: Lunes', '2026-12-19 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
-    expect(store.size).toBe(4);
+    expect(google.store.size).toBe(4);
     expect(habitualSeries()[2]).not.toContain('EXDATE');
   });
 
@@ -298,7 +218,7 @@ describe('mover y correr la semana (spec 027, C12)', () => {
     const { result } = await publish(move(first.saved, 'Sábado', 'Viernes'));
     expect(week()).toEqual(before);
     expect(habitualSeries().join()).not.toContain('EXDATE');
-    expect(store.size).toBe(3);
+    expect(google.store.size).toBe(3);
     expect(result.overrides.some((o) => needsGoogleSync(o, TODAY))).toBe(false);
   });
 
@@ -314,11 +234,11 @@ describe('mover y correr la semana (spec 027, C12)', () => {
   it.each(['POST', 'PATCH', 'DELETE'])('si falla %s, el reintento lo termina sin duplicar', async (failing) => {
     const first = await publish(move(EMPTY, 'Lunes', 'Jueves'));
     const second = move(first.saved, 'Jueves', 'Viernes');
-    failWhen = (method) => method === failing;
+    google.failWhen = (method) => method === failing;
     const broken = await publish(second);
     expect(broken.result.status).not.toBe('ok');
     expect(broken.saved.overrides.some((o) => needsGoogleSync(o, TODAY))).toBe(true);
-    failWhen = () => false;
+    google.failWhen = () => false;
     expect((await publish(broken.saved)).result.status).toBe('ok');
     expect(week()).toEqual(['2026-12-18 18:00 Gym: Lunes', '2026-12-19 18:00 Gym: Viernes', '2026-12-20 18:00 Gym: Domingo']);
   });
@@ -392,7 +312,7 @@ describe('cambio de semana y horario habitual nuevo (spec 027)', () => {
 describe('si Google falla (C9)', () => {
   it('sin poder crear nada, no toca el horario habitual y queda pendiente', async () => {
     const before = seen(TODAY, '2026-12-31');
-    failWhen = (method) => method === 'POST';
+    google.failWhen = (method) => method === 'POST';
     const result = await sync([temporary()]);
     expect(result).toMatchObject({ status: 'error', failedDays: ['Sábado'] });
     expect(result.overrides[0].google?.synced).toBe(false);
@@ -400,10 +320,10 @@ describe('si Google falla (C9)', () => {
   });
 
   it('a medias, reintentar termina el trabajo sin duplicar sesiones', async () => {
-    failWhen = (method) => method === 'PATCH';
+    google.failWhen = (method) => method === 'PATCH';
     const first = await sync([temporary()]);
     expect(first.status).toBe('partial');
-    failWhen = () => false;
+    google.failWhen = () => false;
     const second = await sync(first.overrides);
     expect(second.status).toBe('ok');
     expect(seen(TODAY, '2026-12-20')).toEqual(['2026-12-19 09:00 Gym: Lunes']);
@@ -414,10 +334,10 @@ describe('si Google falla (C9)', () => {
       { day: 'Sábado' as const, startTime: '09:00', endTime: '10:00', sourceDay: 'Lunes' as const },
       { day: 'Domingo' as const, startTime: '08:00', endTime: '09:00', sourceDay: 'Viernes' as const },
     ];
-    failWhen = (method, body) => method === 'POST' && body.includes('Gym: Viernes');
+    google.failWhen = (method, body) => method === 'POST' && body.includes('Gym: Viernes');
     const first = await sync([temporary({ days })]);
     expect(first).toMatchObject({ status: 'partial', failedDays: ['Domingo'] });
-    failWhen = () => false;
+    google.failWhen = () => false;
     await sync(first.overrides);
     expect(seen(TODAY, '2026-12-20')).toEqual(['2026-12-19 09:00 Gym: Lunes', '2026-12-20 08:00 Gym: Viernes']);
   });
@@ -468,9 +388,9 @@ describe('líneas EXDATE', () => {
   });
 
   it('conserva las excepciones que la persona ya tenía', async () => {
-    const [id] = store.keys();
-    const series = store.get(id)!;
-    store.set(id, { ...series, recurrence: [...series.recurrence!, ...buildExceptionLines(['20261221T180000'])] });
+    const [id] = google.store.keys();
+    const series = google.store.get(id)!;
+    google.store.set(id, { ...series, recurrence: [...series.recurrence!, ...buildExceptionLines(['20261221T180000'])] });
     await updateSeriesExceptions(TOKEN, id, { add: ['20261228T180000'] });
     await updateSeriesExceptions(TOKEN, id, { remove: ['20261228T180000'] });
     expect(seen('2026-12-21', '2026-12-28').filter((l) => l.endsWith('Lunes'))).toEqual(['2026-12-28 18:00 Gym: Lunes']);

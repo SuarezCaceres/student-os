@@ -45,7 +45,8 @@ import {
   type TodayAgendaEntry,
 } from '../../utils/academicStats';
 import { triggerConfetti } from '../../utils/confetti';
-import { getLocalIsoDate, getTodayDayOfWeek } from '../../utils/gymAttendance';
+import { getDayOfWeekForDate } from '../../utils/chores';
+import { getLocalIsoDate } from '../../utils/gymAttendance';
 import type { MissingScheduledGymDay } from '../../utils/gymScheduleSync';
 import { getNextDayOfWeek, isOvernightTimeRange } from '../../utils/workSchedule';
 import { InstagramIcon } from '../common/InstagramIcon';
@@ -161,8 +162,9 @@ export const OverviewBento: React.FC<OverviewBentoProps> = ({
   const [draftLearnings, setDraftLearnings] = useState('');
   const [draftMood, setDraftMood] = useState<ReflectionMood>('productivo');
 
-  const todayDay = getTodayDayOfWeek(now);
   const resolvedTodayIso = todayDateIso ?? getLocalIsoDate(now);
+  // Sale de la fecha y no de `now`, que tarda hasta un minuto en refrescarse al volver otro día.
+  const todayDay = getDayOfWeekForDate(resolvedTodayIso);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   // 1. Agenda data & live classification

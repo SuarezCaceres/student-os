@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-24 · Claude Code (con agentes) · feat/027-historial
+- **Hecho:** spec 027 programada en cinco PR: contrato (#98), fecha viva (#99), series por fecha (#100), mover y correr (#101) y, en esta rama, semana anterior y recuperación de rutinas. Dos revisiones independientes: dos fallos bloqueantes y cinco recomendados, todos corregidos y con prueba.
+- **Verificación:** lint y tipos; 1364 unitarias de la web; E2E 04, 17 y 18 (25/25). Las E2E completas no se lanzaron: corren en la promoción a `main`.
+- **Pendiente:** del humano, fusionar los PR en orden y publicar la API antes que la web. Probar después en un móvil real y con Google Calendar real.
+- **Problemas:** un dispositivo con la versión anterior descarta los campos nuevos al recibirlos y el motor no los vuelve a bajar. Cualquier conversión de datos al actualizar tiene que contar con eso. Desviaciones y riesgos, en el `plan.md` de la spec.
+
 ## 2026-12-24 · Claude Code (con 5 agentes) · docs/plan-027
 - **Hecho:** plan de la spec 027, a partir de tres diseños (datos, movimientos y pantallas). PR del ping diario (#94), de Dependabot sin los tipos de Node 26 (#95) y del respaldo JSON (#96).
 - **Verificación:** #96, 1112 unitarias de la web, con dos pruebas nuevas que fallaban antes del arreglo. Ensayo local de fusión de #90, #91, #92, #84, #85, #86, #89 y #87: unitarias, integración de la API y 38 E2E pasan, con Node 26. El plan sale de leer el código: no hay nada programado.

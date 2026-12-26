@@ -25,7 +25,8 @@ import {
   getTodayGymSessionSummary,
   normalizeDailyHabitsForDate,
 } from '../../utils/academicStats';
-import { getLocalIsoDate, getTodayDayOfWeek } from '../../utils/gymAttendance';
+import { getDayOfWeekForDate } from '../../utils/chores';
+import { getLocalIsoDate } from '../../utils/gymAttendance';
 import type { NavTab } from './Navbar';
 
 export interface StatsHeroProps {
@@ -62,8 +63,9 @@ export const StatsHero: React.FC<StatsHeroProps> = ({
   const hour = now.getHours();
   const timeGreeting =
     hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
-  const todayName = getTodayDayOfWeek(now);
   const resolvedTodayIso = todayDateIso ?? getLocalIsoDate(now);
+  // Sale de la fecha y no de `now`, que tarda hasta un minuto en refrescarse al volver otro día.
+  const todayName = getDayOfWeekForDate(resolvedTodayIso);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   const pendingAssignments = state.universityAssignments.filter(

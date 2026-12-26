@@ -82,6 +82,7 @@ import {
   fetchGoogleEventsAndBusyForWeek,
   getStoredAccessToken,
   getStoredGoogleMeta,
+  listGymSessionsBetween,
   refreshGoogleCloudConnection,
   trySilentGoogleReconnect,
   upsertGoogleCalendarEvent,
@@ -93,6 +94,14 @@ import {
 import { GOOGLE_REAUTH_MESSAGES } from './services/googleReauthMessages';
 import { useGymLogs } from './hooks/useGymLogs';
 import { useGymReschedule } from './hooks/useGymReschedule';
+import {
+  addExerciseTo,
+  dismissRecovery,
+  findEmptiedTrainingDays,
+  findRecoverableRoutines,
+  restoreRoutine,
+  type RecoverableRoutine,
+} from './utils/gymRecovery';
 import { useGymSchedule } from './hooks/useGymSchedule';
 import {
   currentOverride,
@@ -629,35 +638,24 @@ export const App: React.FC = () => {
   }, [setState]);
 
   // Gym Handlers
-  const handleAddGymExercise = useCallback((day: DayOfWeek, exercise: GymExercise) => {
-    setState((prev) => {
-      const routineIndex = prev.gymRoutines.findIndex((r) => r.dayOfWeek === day);
-      if (routineIndex === -1) {
-        const newRoutine = {
-          id: `gym-${day}`,
-          name: `Rutina de ${day}`,
-          dayOfWeek: day,
-          tag: 'Entrenamiento',
-          exercises: [exercise],
-        };
-        return {
-          ...prev,
-          gymRoutines: [...prev.gymRoutines, newRoutine],
-        };
-      }
+  const handleAddGymExercise = useCallback(
+    (day: DayOfWeek, exercise: GymExercise) => setState((prev) => addExerciseTo(prev, day, exercise, today)),
+    [setState, today]
+  );
 
-      const updatedRoutines = [...prev.gymRoutines];
-      updatedRoutines[routineIndex] = {
-        ...updatedRoutines[routineIndex],
-        exercises: [...updatedRoutines[routineIndex].exercises, exercise],
-      };
-
-      return {
-        ...prev,
-        gymRoutines: updatedRoutines,
-      };
-    });
-  }, [setState]);
+  const gymRecovery = useMemo(
+    () => ({
+      offer: findRecoverableRoutines(state, today)[0],
+      emptiedDay: findEmptiedTrainingDays(state, today)[0],
+      onRestore: (offer: RecoverableRoutine) => {
+        const canRestore = restoreRoutine(state, offer, today) !== state;
+        if (canRestore) setState((prev) => restoreRoutine(prev, offer, today));
+        return canRestore;
+      },
+      onDismiss: (key: string) => setState((prev) => dismissRecovery(prev, key)),
+    }),
+    [state, today, setState]
+  );
 
   const handleDeleteGymExercise = useCallback((visibleRoutineId: string, exerciseId: string) => {
     const { routineId } = parseRoutineRef(visibleRoutineId);
@@ -779,15 +777,24 @@ export const App: React.FC = () => {
       );
 
       for (const day of targetDays) {
-        const dateIso = weekDates[day];
+        let dateIso = weekDates[day];
         if (!dateIso) continue;
         const routine = state.gymRoutines.find((r) => r.dayOfWeek === day);
         if (!routine || routine.exercises.length === 0) continue;
 
+        // Esa sesión ya se movió a otro día (spec 027): su hueco no significa que falte la serie. Solo se crea, y desde la
+        // primera semana normal, si tampoco está ahí.
+        const isMovedAway = gymLogs.some((log) => log.date === dateIso && log.status === 'rescheduled');
+        if (isMovedAway) {
+          do dateIso = addIsoDays(dateIso, 7);
+          while (overrideOn(state.gymProfile, dateIso));
+          if ((await listGymSessionsBetween(token, dateIso, dateIso)).length > 0) continue;
+        }
+
         const existingLocal = workingBlocks.find((b) => b.day === day && b.category === 'gym');
-        const existingGoogle = existingGoogleGymEvents.find(
-          (ev) => ev.dateIso === dateIso || ev.day === day
-        );
+        const existingGoogle = isMovedAway
+          ? undefined
+          : existingGoogleGymEvents.find((ev) => ev.dateIso === dateIso || ev.day === day);
 
         let startTime = existingLocal?.startTime ?? existingGoogle?.startTime;
         let endTime = existingLocal?.endTime ?? existingGoogle?.endTime;
@@ -811,7 +818,7 @@ export const App: React.FC = () => {
           existingGoogle?.title ??
           (/^(gym|gimnasio)\b/i.test(routine.name) ? routine.name : `Gym: ${routine.name}`);
 
-        const targetExistingId = existingLocal?.googleEventId ?? existingGoogle?.id;
+        const targetExistingId = isMovedAway ? undefined : existingLocal?.googleEventId ?? existingGoogle?.id;
         await upsertGoogleGymEvent(token, {
           eventId: targetExistingId,
           title,
@@ -2312,6 +2319,7 @@ export const App: React.FC = () => {
               onUpdateExercise={handleUpdateGymExercise}
               missingScheduledDays={missingScheduledGymDays}
               onDisableGym={handleDisableGym}
+              recovery={gymRecovery}
               onDismissMissingGymDay={handleDismissMissingGymDay}
               onSwapFixedGymDay={handleSwapFixedGymDay}
               onRemoveFixedGymDay={handleRemoveFixedGymDay}
