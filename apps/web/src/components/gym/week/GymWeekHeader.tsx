@@ -8,7 +8,8 @@ export interface GymWeekHeaderProps {
   rescheduledCount: number;
   /** Primer día de la semana con una falta sin registrar. */
   pendingDay?: DayOfWeek;
-  selectedDay: DayOfWeek;
+  /** Sin valor si se está viendo una sesión de otra semana. */
+  selectedDay?: DayOfWeek;
   onSelectDay: (day: DayOfWeek) => void;
 }
 

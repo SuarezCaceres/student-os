@@ -10,18 +10,19 @@ import {
   formatLongSpanishDate,
   getScheduleStart,
   getScopeMaxEnd,
-  mergeBorrowedExercise,
+  mergeEditedExercise,
   needsGoogleSync,
   parseRoutineRef,
+  planGymWeek,
   pruneOverrides,
   readHabitualSlots,
   resolveGymBlocks,
   resolveGymWeek,
   suggestSourceDay,
-  toggleBorrowedSet,
   validateEndDate,
 } from './gymPlan';
 import { applyFixedGymDaySwap, findMissingScheduledGymDays } from './gymScheduleSync';
+import { toggleSetOn } from './gymSessions';
 
 const TODAY = '2026-12-17'; // jueves
 const WEEK = getCurrentWeekDateMap(new Date(2026, 11, 17));
@@ -89,13 +90,21 @@ describe('vigencias y fechas (C2, C3)', () => {
 describe('resolveGymWeek', () => {
   it('sin horario temporal devuelve lo mismo, sin copiar (C13)', () => {
     const p = profile();
-    const week = resolveGymWeek(p, ROUTINES, WEEK);
+    const week = planGymWeek(p, ROUTINES, WEEK);
     expect(week.profile).toBe(p);
     expect(week.routines).toBe(ROUTINES);
   });
 
+  it('lo que se muestra lleva las series de cada fecha, no las guardadas en la rutina (027, C1)', () => {
+    const before = structuredClone(ROUTINES);
+    const logs = [log({ date: WEEK.Lunes, dayOfWeek: 'Lunes', sets: [{ exerciseId: 'ex-Lunes', name: 'Press', done: [true, false] }] })];
+    const { routines } = resolveGymWeek(profile(), ROUTINES, WEEK, logs);
+    expect(routines.map((r) => r.exercises[0].completedSets)).toEqual([[true, false], [false, false], [false, false]]);
+    expect(ROUTINES).toEqual(before);
+  });
+
   it('el temporal rige solo dentro de sus fechas: antes manda el habitual (C10)', () => {
-    const week = resolveGymWeek(profile([override()]), ROUTINES, WEEK);
+    const week = planGymWeek(profile([override()]), ROUTINES, WEEK);
     expect(week.profile?.selectedDays).toEqual(['Lunes', 'Miércoles', 'Sábado']);
     expect(week.routines.find((r) => r.dayOfWeek === 'Lunes')).toBe(ROUTINES[0]);
     expect(week.routines.find((r) => r.dayOfWeek === 'Viernes')?.exercises).toEqual([]);
@@ -200,15 +209,20 @@ describe('sustituir y terminar horarios temporales', () => {
 
 describe('entrenar una rutina prestada', () => {
   it('marca la serie en la fecha y no en la rutina original (C5)', () => {
-    const p = toggleBorrowedSet(profile([override()]), ROUTINES, { routineId: 'gym-lunes', borrowedOn: '2026-12-19' }, 'ex-Lunes', 1);
-    expect(p.scheduleOverrides?.[0].completedByDate).toEqual({ '2026-12-19': { 'ex-Lunes': [false, true] } });
-    const again = toggleBorrowedSet(p, ROUTINES, { routineId: 'gym-lunes', borrowedOn: '2026-12-19' }, 'ex-Lunes', 1);
-    expect(again.scheduleOverrides?.[0].completedByDate).toEqual({ '2026-12-19': { 'ex-Lunes': [false, false] } });
+    const data = { gymProfile: profile([override()]), gymRoutines: ROUTINES, gymAttendanceLogs: [] };
+    const marked = toggleSetOn(data, '2026-12-19', 'ex-Lunes', 1, TODAY);
+    expect(marked).toEqual([
+      expect.objectContaining({ date: '2026-12-19', dayOfWeek: 'Sábado', sets: [{ exerciseId: 'ex-Lunes', name: 'Press', done: [false, true] }] }),
+    ]);
+    const week = resolveGymWeek(data.gymProfile, ROUTINES, WEEK, marked);
+    expect(week.routines.find((r) => r.dayOfWeek === 'Sábado')?.exercises[0].completedSets).toEqual([false, true]);
+    expect(week.routines.find((r) => r.dayOfWeek === 'Lunes')?.exercises[0].completedSets).toEqual([false, false]);
+    expect(toggleSetOn({ ...data, gymAttendanceLogs: marked }, '2026-12-19', 'ex-Lunes', 1, TODAY)[0].sets?.[0].done).toEqual([false, false]);
   });
 
   it('el peso nuevo llega a la original, pero no las series marcadas', () => {
     const original = ROUTINES[0].exercises[0];
-    expect(mergeBorrowedExercise(original, { ...original, weightKg: 55, completedSets: [false, false] })).toMatchObject({ weightKg: 55, completedSets: [true, true] });
+    expect(mergeEditedExercise(original, { ...original, weightKg: 55, completedSets: [false, false] })).toMatchObject({ weightKg: 55, completedSets: [true, true] });
   });
 
   it('distingue una rutina propia de una prestada', () => {
@@ -283,8 +297,8 @@ describe('revisión: casos que faltaban', () => {
     const saturday = week.routines.find((r) => r.dayOfWeek === 'Sábado');
     expect(saturday).toMatchObject({ name: 'Rutina Viernes', id: `gym-viernes@${WEEK.Sábado}` });
 
-    const marked = toggleBorrowedSet(profile([ended]), ROUTINES, { routineId: 'gym-viernes', borrowedOn: WEEK.Sábado }, 'ex-Viernes', 0, logs);
-    expect(marked.scheduleOverrides?.[0].completedByDate?.[WEEK.Sábado]).toEqual({ 'ex-Viernes': [true, false] });
+    const marked = toggleSetOn({ gymProfile: profile([ended]), gymRoutines: ROUTINES, gymAttendanceLogs: logs }, WEEK.Sábado, 'ex-Viernes', 0, TODAY);
+    expect(marked.find((l) => l.date === WEEK.Sábado)?.sets).toEqual([{ exerciseId: 'ex-Viernes', name: 'Press', done: [true, false] }]);
   });
 
   it('el asistente no deja un día nuevo sin rutina y no cambia las que ya tienen ejercicios', () => {

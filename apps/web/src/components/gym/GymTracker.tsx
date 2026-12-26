@@ -39,7 +39,11 @@ import {
   getRescheduleOptions,
   getWeekDateMapFor,
   type RescheduleMode,
+  isSessionOpen,
 } from '../../utils/gymAttendance';
+import { formatLongSpanishDate } from '../../utils/gymPlan';
+import { routineOn } from '../../utils/gymSessions';
+import { addHistoryEntry } from '../../utils/gymSets';
 import { getGymDisplayName, getRecommendedRestSeconds } from '../../utils/routineGenerator';
 import { SectionHeader } from '../common/SectionHeader';
 import { ModalShell } from '../common/ModalShell';
@@ -58,9 +62,11 @@ import { GymMissedSummaryCard } from './GymMissedSummaryCard';
 import { GymActiveScheduleBanner } from './GymActiveScheduleBanner';
 import { GymScheduleModal } from './schedule/GymScheduleModal';
 import type { useGymSchedule } from '../../hooks/useGymSchedule';
+import { useOpenGymSession } from '../../hooks/useOpenGymSession';
 import { useToday } from '../../hooks/useToday';
 import { getDayOfWeekForDate } from '../../utils/chores';
 import { GymDayTabs } from './week/GymDayTabs';
+import { GymOpenSessionNotice } from './week/GymOpenSessionNotice';
 import { GymWeekHeader } from './week/GymWeekHeader';
 
 export interface GymTrackerProps {
@@ -112,8 +118,8 @@ export interface GymTrackerProps {
       endTime: string;
     };
   }) => void;
-  onToggleSet: (routineId: string, exerciseId: string, setIndex: number) => void;
-  onAddExercise: (day: DayOfWeek, exercise: GymExercise) => void;
+  onToggleSet: (dateIso: string, exerciseId: string, setIndex: number) => void;
+  onAddExercise: (dateIso: string, exercise: GymExercise) => void;
   onDeleteExercise: (routineId: string, exerciseId: string) => void;
   onFinishWorkout: (payload?: {
     dayOfWeek: DayOfWeek;
@@ -122,7 +128,7 @@ export interface GymTrackerProps {
     routineName: string;
     durationMinutes?: number;
   }) => void;
-  onUpdateExercise: (day: DayOfWeek, updated: GymExercise) => void;
+  onUpdateExercise: (dateIso: string, updated: GymExercise) => void;
   missingScheduledDays?: MissingScheduledGymDay[];
   onDismissMissingGymDay?: (dateIso: string, dayOfWeek: DayOfWeek) => void;
   onSwapFixedGymDay?: (payload: {
@@ -216,7 +222,14 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   };
   const [isWeightCheckInOpen, setIsWeightCheckInOpen] = useState<boolean>(false);
   const [fallbackLogs, setFallbackLogs] = useState<GymAttendanceLog[]>([]);
+  const effectiveLogs = attendanceLogs ?? fallbackLogs;
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  // La sesión que empezó ayer y sigue abierta se muestra sola, hasta que se elige otro día (spec 027, C6).
+  const openSession = useOpenGymSession(effectiveLogs, todayIso);
+  const overnightSession = openSession && openSession.date < todayIso ? openSession : undefined;
+  const [leftSessionDate, setLeftSessionDate] = useState<string | null>(null);
+  /** Día pasado sin asistencia en el que se eligió «Sí entrené» (spec 027, C5). */
+  const [markingDate, setMarkingDate] = useState<string | null>(null);
   const [statusAnnouncement, setStatusAnnouncement] = useState<string>('');
   const [pinnedMissDay, setPinnedMissDay] = useState<{
     dayOfWeek: DayOfWeek;
@@ -232,12 +245,22 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   if (shownToday !== todayIso) {
     setShownToday(todayIso);
     if (selectedDay === getDayOfWeekForDate(shownToday)) setSelectedDay(todayDay);
+    else if (overnightSession) setLeftSessionDate(overnightSession.date);
     // Una falta de la semana anterior ya no se puede reprogramar en esta.
     if (getWeekDateMapFor(shownToday).Lunes !== weekDates.Lunes) setPinnedMissDay(null);
   }
 
+  const isShowingOvernight = overnightSession !== undefined && leftSessionDate !== overnightSession.date;
+  const selectedDateIso = isShowingOvernight ? overnightSession.date : weekDates[selectedDay];
+  const shownDay = getDayOfWeekForDate(selectedDateIso);
+  const isShowingToday = selectedDateIso === todayIso;
+  /** Pestaña marcada: ninguna si la sesión abierta es de la semana anterior. */
+  const selectedTab = weekDates[shownDay] === selectedDateIso ? shownDay : undefined;
+
   const selectDay = (day: DayOfWeek) => {
     setPinnedMissDay(null);
+    setMarkingDate(null);
+    setLeftSessionDate(overnightSession?.date ?? null);
     setSelectedDay(day);
   };
 
@@ -260,15 +283,22 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   const [newExWeight, setNewExWeight] = useState<number | ''>(20);
   const [newExNotes, setNewExNotes] = useState('');
 
-  const rawRoutine = routines.find((r) => r.dayOfWeek === selectedDay) || {
-    id: `gym-${selectedDay}`,
-    name: `Rutina de ${selectedDay}`,
-    dayOfWeek: selectedDay,
+  const shownRoutine = selectedTab
+    ? routines.find((r) => r.dayOfWeek === selectedTab)
+    : routineOn(
+        { gymProfile: habitualProfile, gymRoutines: habitualRoutines, gymAttendanceLogs: effectiveLogs },
+        selectedDateIso,
+        todayIso
+      );
+  const currentRoutine: GymRoutine = shownRoutine ?? {
+    id: `gym-${shownDay}`,
+    name: `Rutina de ${shownDay}`,
+    dayOfWeek: shownDay,
     tag: 'Entrenamiento',
     exercises: [],
   };
-
-  const currentRoutine: GymRoutine = rawRoutine;
+  /** Un peso se registra en la fecha de la sesión que se ve, nunca en una futura. */
+  const recordDateIso = selectedDateIso < todayIso ? selectedDateIso : todayIso;
 
   const selectedExerciseForModal =
     selectedExerciseIdForModal
@@ -296,7 +326,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     const isNewPR = newWeight > currentPR;
 
     const newHistoryEntry: ExerciseHistoryEntry = {
-      date: todayIso,
+      date: recordDateIso,
       weightKg: newWeight,
       reps: reps.trim(),
     };
@@ -306,7 +336,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
       weightKg: newWeight,
       reps: reps.trim(),
       personalRecordKg: isNewPR ? newWeight : currentPR,
-      history: [...(selectedExerciseForWeightModal.history || []), newHistoryEntry],
+      history: addHistoryEntry(selectedExerciseForWeightModal.history, newHistoryEntry),
     };
 
     handleUpdateExerciseFromModal(updated);
@@ -323,12 +353,11 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   const progressPercent = totalSets > 0 ? Math.round((completedSets / totalSets) * 100) : 0;
 
   const handleToggleSetWithTimer = (
-    routineId: string,
     exerciseId: string,
     setIndex: number,
     currentlyDone: boolean
   ) => {
-    onToggleSet(routineId, exerciseId, setIndex);
+    onToggleSet(selectedDateIso, exerciseId, setIndex);
 
     // Trigger celebration & auto rest timer when completing a set
     if (!currentlyDone) {
@@ -342,7 +371,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   };
 
   const handleUpdateExerciseFromModal = (updated: GymExercise) => {
-    onUpdateExercise(selectedDay, updated);
+    onUpdateExercise(selectedDateIso, updated);
   };
 
   const handleQuickAdd = (e: React.FormEvent) => {
@@ -363,17 +392,15 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
       notes: newExNotes.trim() || undefined,
     };
 
-    onAddExercise(selectedDay, exercise);
+    onAddExercise(selectedDateIso, exercise);
     setNewExName('');
     setNewExNotes('');
     setShowAddForm(false);
     triggerConfetti();
   };
 
-  const effectiveLogs = attendanceLogs ?? fallbackLogs;
-  const selectedDateIso = weekDates[selectedDay];
   const selectedDayLog = effectiveLogs.find((l) => l.date === selectedDateIso);
-  const isSessionInProgress = selectedDayLog?.status === 'in_progress';
+  const isSessionInProgress = selectedDayLog !== undefined && isSessionOpen(selectedDayLog, todayIso, nowMs);
 
   useEffect(() => {
     if (!isSessionInProgress) return;
@@ -399,9 +426,9 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     todayIso
   );
 
-  const pendingForSelected = pendingMissedDays.find((p) => p.dayOfWeek === selectedDay);
-  const autoPendingMiss =
-    selectedDay === todayDay ? pendingMissedDays[0] : pendingForSelected;
+  const autoPendingMiss = isShowingToday
+    ? pendingMissedDays[0]
+    : pendingMissedDays.find((p) => p.date === selectedDateIso && p.date !== markingDate);
 
   const activeMissFlow =
     pinnedMissDay ??
@@ -455,9 +482,9 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     const durationMinutes =
       elapsedSeconds > 0 ? Math.max(1, Math.round(elapsedSeconds / 60)) : undefined;
     triggerBigCelebration();
-    setStatusAnnouncement(`Entrenamiento del ${selectedDay} registrado como completado.`);
+    setStatusAnnouncement(`Entrenamiento del ${shownDay} registrado como completado.`);
     const payload = {
-      dayOfWeek: selectedDay,
+      dayOfWeek: shownDay,
       date: selectedDateIso,
       routineId: currentRoutine.id,
       routineName: currentRoutine.name,
@@ -466,7 +493,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     if (!onStartSession) {
       const { log } = buildSessionAttendanceLog({
         date: selectedDateIso,
-        dayOfWeek: selectedDay,
+        dayOfWeek: shownDay,
         routineId: currentRoutine.id,
         routineName: currentRoutine.name,
         status: 'completed',
@@ -483,14 +510,14 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
 
   const isConfiguredRestDay =
     Boolean(gymProfile) &&
-    !gymProfile?.selectedDays.includes(selectedDay) &&
+    !gymProfile?.selectedDays.includes(shownDay) &&
     currentRoutine.exercises.length === 0;
 
-  const isTemporaryRestDay = isConfiguredRestDay && temporaryDays.includes(selectedDay);
+  const isTemporaryRestDay = isConfiguredRestDay && temporaryDays.includes(shownDay);
 
   const nextTrainingDay: DayOfWeek | undefined = (() => {
     if (!gymProfile || gymProfile.selectedDays.length === 0) return undefined;
-    const currentIndex = DAYS_LIST.indexOf(selectedDay);
+    const currentIndex = DAYS_LIST.indexOf(shownDay);
     for (let offset = 1; offset <= 7; offset++) {
       const candidate = DAYS_LIST[(currentIndex + offset) % 7];
       if (gymProfile.selectedDays.includes(candidate)) {
@@ -501,7 +528,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   })();
 
   const shouldShowTodayStartGate =
-    selectedDay === todayDay &&
+    isShowingToday &&
     currentRoutine.exercises.length > 0 &&
     selectedDayLog?.status !== 'in_progress' &&
     selectedDayLog?.status !== 'completed' &&
@@ -509,7 +536,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
 
   const selectedMissRescheduleOptions =
     selectedDayLog?.status === 'missed'
-      ? getRescheduleOptions(selectedDay, routines, gymProfile, weekDates, todayIso)
+      ? getRescheduleOptions(shownDay, routines, gymProfile, weekDates, todayIso)
       : [];
 
   // Derived weekly adherence telemetry (avoid duplicating in state)
@@ -633,7 +660,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
       {!isGoogleSyncing && !isSyncingGymToGoogle && missingScheduledDays.length > 0 && (
         <GymScheduleMismatchBanner
           missingDays={missingScheduledDays}
-          selectedDay={selectedDay}
+          selectedDay={selectedTab ?? todayDay}
           gymProfile={gymProfile}
           routines={routines}
           calendarBlocks={calendarBlocks}
@@ -643,10 +670,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           todayIso={todayIso}
           isGoogleConnected={isGoogleConnected}
           isSyncingAction={isGoogleSyncing || isSyncingGymToGoogle}
-          onSelectCalendarDay={(day) => {
-            setPinnedMissDay(null);
-            setSelectedDay(day);
-          }}
+          onSelectCalendarDay={selectDay}
           onOpenFullScheduleEditor={() => (schedule ? openSchedule() : openOnboardingAtStep(5))}
           temporaryDays={temporaryDays}
           onOpenGoogleSync={onOpenGoogleSync}
@@ -655,16 +679,14 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
               ...payload,
               reminderMinutes: gymProfile?.reminderMinutesBefore,
             });
-            setPinnedMissDay(null);
-            setSelectedDay(payload.toDay);
+            selectDay(payload.toDay);
             setStatusAnnouncement(
               `Sesión del ${payload.fromDay} reprogramada al ${payload.toDay} para esta semana.`
             );
           }}
           onSwapFixedDay={async (payload) => {
             await onSwapFixedGymDay?.(payload);
-            setPinnedMissDay(null);
-            setSelectedDay(payload.toDay);
+            selectDay(payload.toDay);
             setStatusAnnouncement(
               `Día fijo actualizado: ${payload.fromDay} cambiado a ${payload.toDay}.`
             );
@@ -732,13 +754,13 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           plannedCount={weeklyPlannedCount}
           rescheduledCount={weeklyRescheduledCount}
           pendingDay={pendingMissedDays[0]?.dayOfWeek}
-          selectedDay={selectedDay}
+          selectedDay={selectedTab}
           onSelectDay={selectDay}
         />
         <GymDayTabs
           weekDates={weekDates}
           todayIso={todayIso}
-          selectedDay={selectedDay}
+          selectedDay={selectedTab}
           routines={routines}
           gymProfile={gymProfile}
           attendanceLogs={effectiveLogs}
@@ -747,6 +769,19 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           onSelectDay={selectDay}
         />
       </div>
+
+      {overnightSession && selectedDateIso !== overnightSession.date && (
+        <GymOpenSessionNotice
+          startedOn={formatLongSpanishDate(overnightSession.date, todayIso)}
+          onReturn={() => {
+            setPinnedMissDay(null);
+            setMarkingDate(null);
+            setLeftSessionDate(null);
+            // Al terminarla se vuelve a hoy, no al día que se estaba mirando.
+            setSelectedDay(todayDay);
+          }}
+        />
+      )}
 
       {/* Main Routine Gate / Missed Flow / Rest Day / Active Exercise Routine */}
       {activeMissFlow ? (
@@ -777,6 +812,11 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           onOpenGoogleSync={onOpenGoogleSync}
           weekDates={weekDates}
           onCancel={() => setPinnedMissDay(null)}
+          onMarkSets={() => {
+            selectDay(activeMissFlow.dayOfWeek);
+            setMarkingDate(activeMissFlow.dateIso);
+            setStatusAnnouncement(`Marca las series que hiciste el ${activeMissFlow.dayOfWeek}.`);
+          }}
           onSubmitMissReason={(payload) => {
             setStatusAnnouncement(
               `Inasistencia del ${payload.dayOfWeek} registrada. Elige cómo reprogramar tu semana.`
@@ -843,43 +883,37 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
       ) : selectedDayLog?.status === 'missed' || selectedDayLog?.status === 'rescheduled' ? (
         <GymMissedSummaryCard
           log={selectedDayLog}
-          isToday={selectedDay === todayDay}
+          isToday={isShowingToday}
           canReschedule={selectedMissRescheduleOptions.length > 0}
-          onGoToDay={(day) => {
-            setPinnedMissDay(null);
-            setSelectedDay(day);
-          }}
+          onGoToDay={selectDay}
           onOpenReschedule={() =>
             setPinnedMissDay({
-              dayOfWeek: selectedDay,
+              dayOfWeek: shownDay,
               dateIso: selectedDateIso,
               routine: currentRoutine,
-              isRetroactive: selectedDay !== todayDay,
+              isRetroactive: !isShowingToday,
               initialStage: 'encouragement_reschedule',
               existingReason: selectedDayLog.missReason,
             })
           }
           onOverrideStartToday={
-            selectedDay === todayDay && currentRoutine.exercises.length > 0
+            isShowingToday && currentRoutine.exercises.length > 0
               ? handleStartTodaySession
               : undefined
           }
         />
       ) : isConfiguredRestDay ? (
         <GymRestDayBanner
-          selectedDay={selectedDay}
+          selectedDay={shownDay}
           nextTrainingDay={nextTrainingDay}
           goal={gymProfile?.goal}
-          onSelectDay={(day) => {
-            setPinnedMissDay(null);
-            setSelectedDay(day);
-          }}
+          onSelectDay={selectDay}
           onAddExtraExercise={isTemporaryRestDay ? undefined : () => setShowAddForm(true)}
         />
       ) : shouldShowTodayStartGate ? (
         <GymStartGateCard
           routine={currentRoutine}
-          dayOfWeek={selectedDay}
+          dayOfWeek={shownDay}
           dateIso={selectedDateIso}
           gymDisplayName={gymDisplayName}
           restSeconds={recommendedRestDuration}
@@ -903,12 +937,15 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="t-badge t-badge-gym">{currentRoutine.tag}</span>
                 <span className="text-[13px] text-[var(--muted)]">
-                  · {selectedDay} ({formatShortSpanishDate(selectedDateIso)})
+                  · {shownDay} ({formatShortSpanishDate(selectedDateIso)})
                 </span>
                 {isSessionInProgress && (
-                  <span className="t-badge t-badge-accent">
+                  <span className="t-badge t-badge-accent !whitespace-normal">
                     <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>Sesión en curso</span>
+                    <span>
+                      Sesión en curso
+                      {isShowingToday ? '' : ` · empezó el ${formatLongSpanishDate(selectedDateIso, todayIso)}`}
+                    </span>
                   </span>
                 )}
                 {selectedDayLog?.status === 'completed' && (
@@ -976,7 +1013,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             <div className="py-12 text-center">
               <Dumbbell className="w-8 h-8 mx-auto text-[var(--muted)] mb-3" />
               <p className="text-[16px] font-medium text-[var(--ink)]">
-                No hay ejercicios programados para el {selectedDay}
+                No hay ejercicios programados para el {shownDay}
               </p>
               <p className="text-[14px] text-[var(--muted)] mt-1">
                 Agrega un ejercicio para registrar tus series y cargas.
@@ -997,8 +1034,8 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
                   key={exercise.id}
                   exercise={exercise}
                   routineId={currentRoutine.id}
-                  onToggleSet={(routineId, exerciseId, setIdx, currentlyDone) =>
-                    handleToggleSetWithTimer(routineId, exerciseId, setIdx, currentlyDone)
+                  onToggleSet={(_routineId, exerciseId, setIdx, currentlyDone) =>
+                    handleToggleSetWithTimer(exerciseId, setIdx, currentlyDone)
                   }
                   onOpenVideo={(ex) => setSelectedExerciseIdForVideoModal(ex.id)}
                   onOpenWeightLog={(ex) => setSelectedExerciseIdForWeightModal(ex.id)}
@@ -1029,7 +1066,9 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
               <span>
                 {selectedDayLog?.status === 'completed'
                   ? 'Sesión completada'
-                  : 'Terminar rutina de hoy'}
+                  : isShowingToday
+                  ? 'Terminar rutina de hoy'
+                  : `Terminar rutina del ${shownDay.toLowerCase()}`}
               </span>
             </button>
           </div>
@@ -1041,7 +1080,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
       <ModalShell
         isOpen={showAddForm}
         onClose={() => setShowAddForm(false)}
-        badge={selectedDay}
+        badge={shownDay}
         title="Agregar ejercicio a la rutina"
         subtitle={`Se añadirá a "${currentRoutine.name}"`}
         icon={<Dumbbell className="w-5 h-5" />}
@@ -1238,6 +1277,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
         key={selectedExerciseForModal?.id ?? 'closed'}
         exercise={selectedExerciseForModal}
         isOpen={Boolean(selectedExerciseForModal)}
+        dateIso={recordDateIso}
         onClose={() => setSelectedExerciseIdForModal(null)}
         onUpdateExercise={handleUpdateExerciseFromModal}
       />
