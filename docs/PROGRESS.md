@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-24 · Claude Code (con 5 agentes) · docs/plan-027
+- **Hecho:** plan de la spec 027, a partir de tres diseños (datos, movimientos y pantallas). PR del ping diario (#94), de Dependabot sin los tipos de Node 26 (#95) y del respaldo JSON (#96).
+- **Verificación:** #96, 1112 unitarias de la web, con dos pruebas nuevas que fallaban antes del arreglo. Ensayo local de fusión de #90, #91, #92, #84, #85, #86, #89 y #87: unitarias, integración de la API y 38 E2E pasan, con Node 26. El plan sale de leer el código: no hay nada programado.
+- **Pendiente:** programar la 027 en sus cinco PR (plan aprobado el 2026-12-24 con las cinco opciones recomendadas). Del humano, fusionar los PR y copiar la base de producción.
+- **Problemas:** el último ping correcto y el primero fallido se llevan menos de tres días, así que la inactividad quizá no explica la caída de producción. Hay que mirar los avisos de Supabase entre el 16 y el 19 de diciembre.
+
 ## 2026-12-22 · Claude Code (con 5 agentes) · docs/spec-027-borrador
 - **Hecho:** diagnóstico de producción, revisión de los PR de Dependabot, landing más rápida en móvil (#91), E2E 17c corregida para los domingos (#90), auditoría de `features.json` y `TASKS.md`, y borrador de la spec 027. Ramas ya fusionadas, borradas.
 - **Verificación:** #90, archivo 17 completo (4/4) y 17c con el reloj en domingo. #91, 1124 unitarias de la web y E2E 01, 02, 06, 11, 15 y 16 (34/34).
