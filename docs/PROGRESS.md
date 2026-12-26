@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-26 · Claude Code · docs/cierre-spec-027
+- **Hecho:** con el visto bueno del humano, fusionados en `develop` #90 a #92, #94 a #102 y, de Dependabot, #84, #86, #87, #89 y #103. La spec 027 pasa a `hecho`. En el #91, una prueba de la landing ya no agota su tiempo con el equipo saturado.
+- **Verificación:** CI de `develop` en verde (b5be3b1). En local, antes del #103: 1380 unitarias de la web, unitarias e integración de la API. Las E2E 01, 04, 17 y 18 (29/29) se pasaron con el #85 y sin el #87; no se han repetido con el #103.
+- **Pendiente:** abrir la promoción a `main`, revisando antes las migraciones y las variables de entorno. Del humano: copiar la base, desplegar la API en Render y después fusionar la promoción.
+- **Problemas:** GitHub marcó en conflicto el #102 aunque Git lo unía solo (dos antecesores comunes): se resolvió uniendo `develop` a la rama.
+
 ## 2026-12-24 · Claude Code (con agentes) · feat/027-historial
 - **Hecho:** spec 027 programada en cinco PR: contrato (#98), fecha viva (#99), series por fecha (#100), mover y correr (#101) y, en esta rama, semana anterior y recuperación de rutinas. Dos revisiones independientes: dos fallos bloqueantes y cinco recomendados, todos corregidos y con prueba.
 - **Verificación:** lint y tipos; 1364 unitarias de la web; E2E 04, 17 y 18 (25/25). Las E2E completas no se lanzaron: corren en la promoción a `main`.
