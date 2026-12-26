@@ -1,11 +1,7 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { EmptyHint } from '../common/EmptyHint';
 import {
-  AlertCircle,
-  AlertTriangle,
   CalendarCheck2,
-  CalendarClock,
-  Check,
   CheckCircle2,
   Clock,
   Dumbbell,
@@ -40,10 +36,8 @@ import {
   findPendingMissedDays,
   formatElapsedSeconds,
   formatShortSpanishDate,
-  getCurrentWeekDateMap,
-  getLocalIsoDate,
   getRescheduleOptions,
-  getTodayDayOfWeek,
+  getWeekDateMapFor,
   type RescheduleMode,
 } from '../../utils/gymAttendance';
 import { getGymDisplayName, getRecommendedRestSeconds } from '../../utils/routineGenerator';
@@ -64,6 +58,10 @@ import { GymMissedSummaryCard } from './GymMissedSummaryCard';
 import { GymActiveScheduleBanner } from './GymActiveScheduleBanner';
 import { GymScheduleModal } from './schedule/GymScheduleModal';
 import type { useGymSchedule } from '../../hooks/useGymSchedule';
+import { useToday } from '../../hooks/useToday';
+import { getDayOfWeekForDate } from '../../utils/chores';
+import { GymDayTabs } from './week/GymDayTabs';
+import { GymWeekHeader } from './week/GymWeekHeader';
 
 export interface GymTrackerProps {
   /** Rutinas y perfil guardados (horario habitual). Lo que rige esta semana viene en `schedule`. */
@@ -198,11 +196,10 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     if (!isSyncingGymToGoogle) setIsScheduleOpen(true);
   };
 
-  // Purity-safe lazy state initialization for today's day, local week dates & onboarding
-  const [todayDay] = useState<DayOfWeek>(() => getTodayDayOfWeek());
-  const [todayIso] = useState<string>(() => getLocalIsoDate());
-  const [weekDates] = useState<Record<DayOfWeek, string>>(() => getCurrentWeekDateMap());
-  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(() => getTodayDayOfWeek());
+  const todayIso = useToday();
+  const todayDay = getDayOfWeekForDate(todayIso);
+  const weekDates = useMemo(() => getWeekDateMapFor(todayIso), [todayIso]);
+  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(todayDay);
   const [onboardingInitialStep, setOnboardingInitialStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [internalOnboardingOpen, setInternalOnboardingOpen] = useState<boolean>(
     () => autoOpenOnboarding ?? !gymProfile
@@ -229,6 +226,20 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     initialStage: 'reason' | 'encouragement_reschedule';
     existingReason?: MissReasonId;
   } | null>(null);
+
+  // Al cambiar el día, quien miraba «hoy» sigue en «hoy»; quien miraba otro día se queda en él (spec 027).
+  const [shownToday, setShownToday] = useState(todayIso);
+  if (shownToday !== todayIso) {
+    setShownToday(todayIso);
+    if (selectedDay === getDayOfWeekForDate(shownToday)) setSelectedDay(todayDay);
+    // Una falta de la semana anterior ya no se puede reprogramar en esta.
+    if (getWeekDateMapFor(shownToday).Lunes !== weekDates.Lunes) setPinnedMissDay(null);
+  }
+
+  const selectDay = (day: DayOfWeek) => {
+    setPinnedMissDay(null);
+    setSelectedDay(day);
+  };
 
   // Rest Timer state
   const [isTimerOpen, setIsTimerOpen] = useState(false);
@@ -716,130 +727,25 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
 
       {/* Weekly Adherence Telemetry Strip + Tactile Day Selector */}
       <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[13px] text-[var(--muted)]">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>
-              Asistencia esta semana:{' '}
-              <strong className="t-num font-semibold text-[var(--ink)]">
-                {weeklyCompletedCount}/{weeklyPlannedCount}
-              </strong>{' '}
-              completadas
-            </span>
-            {weeklyRescheduledCount > 0 && (
-              <span className="t-num">· {weeklyRescheduledCount} reprogramada{weeklyRescheduledCount > 1 ? 's' : ''}</span>
-            )}
-          </div>
-
-          {pendingMissedDays.length > 0 && selectedDay !== pendingMissedDays[0].dayOfWeek && (
-            <button
-              type="button"
-              onClick={() => {
-                setPinnedMissDay(null);
-                setSelectedDay(pendingMissedDays[0].dayOfWeek);
-              }}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--warn)] hover:underline cursor-pointer"
-            >
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Registrar falta pendiente ({pendingMissedDays[0].dayOfWeek})</span>
-            </button>
-          )}
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Seleccionar día de entrenamiento"
-          className="w-full max-w-full min-w-0 flex md:grid md:grid-cols-7 items-center gap-1.5 p-1.5 rounded-[16px] bg-[var(--surface-2)] border border-[var(--line)] overflow-x-auto no-scrollbar"
-        >
-          {DAYS_LIST.map((day) => {
-            const isToday = day === todayDay;
-            const isSelected = day === selectedDay;
-            const dayDateIso = weekDates[day];
-            const dayLog = effectiveLogs.find((l) => l.date === dayDateIso);
-            const dayRoutine = routines.find((r) => r.dayOfWeek === day);
-            const hasExercises = Boolean(dayRoutine && dayRoutine.exercises.length > 0);
-            const isScheduledDay = gymProfile ? gymProfile.selectedDays.includes(day) : hasExercises;
-            // Un día quitado del horario conserva su rutina guardada, pero ya no está programado.
-            const isMovedHere = hasExercises && effectiveLogs.some((l) => l.rescheduledToDate === dayDateIso);
-            const isPendingMissTab = pendingMissedDays.some((p) => p.dayOfWeek === day);
-            const isMissingFromCalendarTab = missingScheduledDays.some((m) => m.dayOfWeek === day);
-
-            let statusIcon: React.ReactNode = null;
-            let dayStatusLabel = 'descanso';
-            if (dayLog?.status === 'completed') {
-              statusIcon = <Check className="w-3.5 h-3.5 text-[var(--ok)] shrink-0" aria-hidden="true" />;
-              dayStatusLabel = 'completada';
-            } else if (isMissingFromCalendarTab) {
-              statusIcon = (
-                <AlertTriangle className="w-3.5 h-3.5 text-[var(--warn)] shrink-0" aria-hidden="true" />
-              );
-              dayStatusLabel = 'sesión eliminada del calendario';
-            } else if (isPendingMissTab) {
-              statusIcon = (
-                <AlertCircle className="w-3.5 h-3.5 text-[var(--warn)] shrink-0" aria-hidden="true" />
-              );
-              dayStatusLabel = 'falta pendiente por registrar';
-            } else if (dayLog?.status === 'missed') {
-              statusIcon = (
-                <AlertCircle className="w-3.5 h-3.5 text-[var(--warn)] shrink-0" aria-hidden="true" />
-              );
-              dayStatusLabel = 'falta registrada';
-            } else if (dayLog?.status === 'rescheduled') {
-              statusIcon = (
-                <CalendarClock className="w-3.5 h-3.5 text-[var(--muted)] shrink-0" aria-hidden="true" />
-              );
-              dayStatusLabel = 'reprogramada';
-            } else if (dayLog?.status === 'in_progress') {
-              statusIcon = <Clock className="w-3.5 h-3.5 text-[var(--action)] shrink-0" aria-hidden="true" />;
-              dayStatusLabel = 'sesión en curso';
-            } else if (isScheduledDay || isMovedHere) {
-              statusIcon = (
-                <span
-                  aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full shrink-0 bg-[var(--gym)]"
-                />
-              );
-              dayStatusLabel = 'rutina programada';
-            }
-
-            return (
-              <button
-                key={day}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                aria-label={`${day}${isToday ? ', hoy' : ''}: ${dayStatusLabel}`}
-                onClick={() => {
-                  setPinnedMissDay(null);
-                  setSelectedDay(day);
-                }}
-                className={`min-h-[46px] min-w-[86px] md:min-w-0 px-3 py-2 rounded-[12px] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer select-none transition-all focus-visible:outline-2 focus-visible:outline-[var(--action)] ${
-                  isSelected
-                    ? isMissingFromCalendarTab
-                      ? 'bg-[var(--surface)] text-[var(--ink)] border border-[var(--warn)] shadow-2xs'
-                      : 'bg-[var(--surface)] text-[var(--ink)] border border-[var(--line-strong)] shadow-2xs'
-                    : isMissingFromCalendarTab
-                      ? 'border border-[color-mix(in_oklab,var(--warn)_42%,transparent)] bg-[color-mix(in_oklab,var(--warn)_8%,transparent)] text-[var(--ink)]'
-                      : 'border border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {statusIcon}
-                <span>{day}</span>
-                {isToday && ' '}
-                {isToday && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[13px] leading-none font-medium ${
-                      isSelected
-                        ? 'bg-[color-mix(in_oklab,var(--action)_16%,transparent)] text-[var(--action)]'
-                        : 'bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)]'
-                    }`}
-                  >
-                    Hoy
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <GymWeekHeader
+          completedCount={weeklyCompletedCount}
+          plannedCount={weeklyPlannedCount}
+          rescheduledCount={weeklyRescheduledCount}
+          pendingDay={pendingMissedDays[0]?.dayOfWeek}
+          selectedDay={selectedDay}
+          onSelectDay={selectDay}
+        />
+        <GymDayTabs
+          weekDates={weekDates}
+          todayIso={todayIso}
+          selectedDay={selectedDay}
+          routines={routines}
+          gymProfile={gymProfile}
+          attendanceLogs={effectiveLogs}
+          pendingDays={pendingMissedDays.map((p) => p.dayOfWeek)}
+          missingFromCalendarDays={missingScheduledDays.map((m) => m.dayOfWeek)}
+          onSelectDay={selectDay}
+        />
       </div>
 
       {/* Main Routine Gate / Missed Flow / Rest Day / Active Exercise Routine */}

@@ -161,6 +161,12 @@ export function getCurrentWeekDateMap(referenceDate = new Date()): Record<DayOfW
   return map;
 }
 
+/** Fechas de lunes a domingo de la semana que contiene `dateIso` (`AAAA-MM-DD`). */
+export function getWeekDateMapFor(dateIso: string): Record<DayOfWeek, string> {
+  const [year, month, day] = dateIso.split('-').map(Number);
+  return getCurrentWeekDateMap(new Date(year, month - 1, day));
+}
+
 /**
  * Formats an integer YYYY-MM-DD into a concise Spanish readable date like "Lun 12 nov".
  */
