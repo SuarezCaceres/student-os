@@ -56,6 +56,17 @@ describe('GymActiveScheduleBanner (spec 026, C7 y C8)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('un cambio de semana no se anuncia como temporal, pero sí se puede reintentar (spec 027)', () => {
+    const change = { ...OVERRIDE, id: 'cambio-semana-1' };
+    setup({ override: change });
+    expect(screen.queryByRole('region')).toBeNull();
+    const { onRetry } = setup({ override: change, isGooglePending: true });
+    expect(screen.queryByText(/Horario temporal/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Volver al habitual' })).toBeNull();
+    fireEvent.click(button('Reintentar'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it('sin temporal ni pendientes no se muestra', () => {
     setup({ override: undefined });
     expect(screen.queryByRole('region')).toBeNull();

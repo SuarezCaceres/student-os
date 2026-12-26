@@ -36,12 +36,12 @@ import {
   findPendingMissedDays,
   formatElapsedSeconds,
   formatShortSpanishDate,
-  getRescheduleOptions,
   getWeekDateMapFor,
   type RescheduleMode,
+  type RescheduleOption,
   isSessionOpen,
 } from '../../utils/gymAttendance';
-import { formatLongSpanishDate } from '../../utils/gymPlan';
+import { formatLongSpanishDate, isWeekChange } from '../../utils/gymPlan';
 import { routineOn } from '../../utils/gymSessions';
 import { addHistoryEntry } from '../../utils/gymSets';
 import { getGymDisplayName, getRecommendedRestSeconds } from '../../utils/routineGenerator';
@@ -106,6 +106,9 @@ export interface GymTrackerProps {
     note?: string;
     encouragementMessage: string;
   }) => void;
+  /** Días de esta semana a los que se puede pasar la sesión de un día (spec 027). */
+  getMoveOptions?: (fromDay: DayOfWeek) => RescheduleOption[];
+  /** Devuelve si se aceptó. */
   onRescheduleWorkout?: (payload: {
     fromDay: DayOfWeek;
     fromDate: string;
@@ -117,7 +120,7 @@ export interface GymTrackerProps {
       startTime: string;
       endTime: string;
     };
-  }) => void;
+  }) => boolean;
   onToggleSet: (dateIso: string, exerciseId: string, setIndex: number) => void;
   onAddExercise: (dateIso: string, exercise: GymExercise) => void;
   onDeleteExercise: (routineId: string, exerciseId: string) => void;
@@ -179,6 +182,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   onLogBodyWeight,
   onStartSession,
   onLogMissedWorkout,
+  getMoveOptions,
   onRescheduleWorkout,
   onToggleSet,
   onAddExercise,
@@ -196,6 +200,10 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
   const gymProfile = schedule?.week.profile ?? habitualProfile;
   const calendarBlocks = schedule?.visibleBlocks ?? savedBlocks;
   const temporaryDays = DAYS_LIST.filter((day) => schedule?.week.overrideByDay[day]);
+  const hasWeekChange = temporaryDays.some((day) => {
+    const override = schedule?.week.overrideByDay[day];
+    return override && isWeekChange(override);
+  });
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
   // Mientras Google procesa un cambio no se abre otro: se perderían los ids de las sesiones que se están creando.
   const openSchedule = () => {
@@ -536,7 +544,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
 
   const selectedMissRescheduleOptions =
     selectedDayLog?.status === 'missed'
-      ? getRescheduleOptions(shownDay, routines, gymProfile, weekDates, todayIso)
+      ? getMoveOptions?.(shownDay) ?? []
       : [];
 
   // Derived weekly adherence telemetry (avoid duplicating in state)
@@ -544,7 +552,10 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     const dayRoutine = routines.find((r) => r.dayOfWeek === day);
     const hasExercises = Boolean(dayRoutine && dayRoutine.exercises.length > 0);
     const isScheduled = gymProfile ? gymProfile.selectedDays.includes(day) : hasExercises;
-    return acc + (isScheduled ? 1 : 0);
+    // Una sesión que se fue a otro día de entreno de esta semana ya cuenta allí.
+    const target = effectiveLogs.find((l) => l.date === weekDates[day] && l.status === 'rescheduled')?.rescheduledToDay;
+    const countsElsewhere = target !== undefined && gymProfile?.selectedDays.includes(target);
+    return acc + (isScheduled && !countsElsewhere ? 1 : 0);
   }, 0);
 
   const weeklyCompletedCount = DAYS_LIST.reduce((acc, day) => {
@@ -552,10 +563,12 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
     return acc + (dayLog?.status === 'completed' ? 1 : 0);
   }, 0);
 
-  const weeklyRescheduledCount = DAYS_LIST.reduce((acc, day) => {
-    const dayLog = effectiveLogs.find((l) => l.date === weekDates[day]);
-    return acc + (dayLog?.status === 'rescheduled' ? 1 : 0);
-  }, 0);
+  // Destinos distintos: una sesión movida dos veces deja dos registros que apuntan al mismo día.
+  const weeklyRescheduledCount = new Set(
+    effectiveLogs
+      .filter((l) => l.status === 'rescheduled' && l.date >= weekDates.Lunes && l.date <= weekDates.Domingo)
+      .map((l) => l.rescheduledToDate ?? l.date)
+  ).size;
 
   return (
     <div className="space-y-6 min-w-0 w-full">
@@ -662,7 +675,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           missingDays={missingScheduledDays}
           selectedDay={selectedTab ?? todayDay}
           gymProfile={gymProfile}
-          routines={routines}
+          getMoveOptions={getMoveOptions}
           calendarBlocks={calendarBlocks}
           externalBusyByDate={externalBusyByDate}
           googleEvents={googleEvents}
@@ -672,13 +685,14 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           isSyncingAction={isGoogleSyncing || isSyncingGymToGoogle}
           onSelectCalendarDay={selectDay}
           onOpenFullScheduleEditor={() => (schedule ? openSchedule() : openOnboardingAtStep(5))}
-          temporaryDays={temporaryDays}
+          temporaryDays={hasWeekChange ? DAYS_LIST : temporaryDays}
           onOpenGoogleSync={onOpenGoogleSync}
-          onMoveThisWeek={async (payload) => {
-            await onRescheduleWorkout?.({
+          onMoveThisWeek={(payload) => {
+            const isAccepted = onRescheduleWorkout?.({
               ...payload,
               reminderMinutes: gymProfile?.reminderMinutesBefore,
             });
+            if (!isAccepted) return;
             selectDay(payload.toDay);
             setStatusAnnouncement(
               `Sesión del ${payload.fromDay} reprogramada al ${payload.toDay} para esta semana.`
@@ -724,7 +738,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           onOpenWeightCheckIn={() => setIsWeightCheckInOpen(true)}
           onOpenSchedule={schedule ? openSchedule : undefined}
           isScheduleBusy={isSyncingGymToGoogle}
-          hasTemporarySchedule={Boolean(schedule?.activeOverride)}
+          hasTemporarySchedule={Boolean(schedule?.activeOverride && !isWeekChange(schedule.activeOverride))}
         />
       ) : (
         <div className="t-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -799,18 +813,15 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
           customGymName={gymProfile?.customGymName}
           defaultReminderMinutes={gymProfile?.reminderMinutesBefore}
           defaultSessionMinutes={gymProfile?.defaultSessionMinutes}
-          rescheduleOptions={getRescheduleOptions(
-            activeMissFlow.dayOfWeek,
-            routines,
-            gymProfile,
-            weekDates,
-            todayIso
-          )}
+          rescheduleOptions={getMoveOptions?.(activeMissFlow.dayOfWeek) ?? []}
           calendarBlocks={calendarBlocks}
           externalBusyByDate={externalBusyByDate}
+          googleEvents={googleEvents}
           isGoogleConnected={isGoogleConnected}
+          isBusy={isSyncingGymToGoogle}
           onOpenGoogleSync={onOpenGoogleSync}
           weekDates={weekDates}
+          todayIso={todayIso}
           onCancel={() => setPinnedMissDay(null)}
           onMarkSets={() => {
             selectDay(activeMissFlow.dayOfWeek);
@@ -852,24 +863,7 @@ export const GymTracker: React.FC<GymTrackerProps> = ({
             }
           }}
           onReschedule={(payload) => {
-            if (onRescheduleWorkout) {
-              onRescheduleWorkout(payload);
-            } else {
-              upsertFallbackLog({
-                id: `att-${payload.fromDate}-${activeMissFlow.routine.id}`,
-                date: payload.fromDate,
-                dayOfWeek: payload.fromDay,
-                routineId: activeMissFlow.routine.id,
-                routineName: activeMissFlow.routine.name,
-                status: 'rescheduled',
-                missReason: activeMissFlow.existingReason,
-                rescheduledToDay: payload.toDay,
-                rescheduledToDate: weekDates[payload.toDay],
-                rescheduledSlotStart: payload.selectedSlot?.startTime,
-                rescheduledSlotEnd: payload.selectedSlot?.endTime,
-                streakProtected: true,
-              });
-            }
+            if (!onRescheduleWorkout?.(payload)) return;
             setStatusAnnouncement(
               payload.selectedSlot
                 ? `Rutina reprogramada del ${payload.fromDay} al ${payload.toDay} (${payload.selectedSlot.startTime} – ${payload.selectedSlot.endTime}).`

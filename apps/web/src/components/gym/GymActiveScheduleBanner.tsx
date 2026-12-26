@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { AlertTriangle, CalendarClock, Edit3, RefreshCw, RotateCcw } from 'lucide-react';
 import type { GymRoutine, GymScheduleOverride } from '../../types';
-import { formatLongSpanishDate } from '../../utils/gymPlan';
+import { formatLongSpanishDate, isWeekChange } from '../../utils/gymPlan';
 import { addIsoDays } from '../../utils/gymScheduleSync';
 
 export interface GymActiveScheduleBannerProps {
-  /** Horario temporal vigente. Sin él, el aviso solo aparece si falta actualizar Google. */
+  /**
+   * Horario temporal vigente. Sin él, el aviso solo aparece si falta actualizar Google. Un cambio de semana (spec 027) no
+   * se anuncia: termina solo el domingo.
+   */
   override?: GymScheduleOverride;
   routines: GymRoutine[];
   todayIso: string;
@@ -18,7 +21,7 @@ export interface GymActiveScheduleBannerProps {
 
 /** Aviso del horario temporal: cuál es, cuándo termina, «Editar» y «Volver al habitual» (spec 026, C7 y C8). */
 export const GymActiveScheduleBanner: React.FC<GymActiveScheduleBannerProps> = ({
-  override,
+  override: active,
   routines,
   todayIso,
   isGooglePending,
@@ -28,6 +31,7 @@ export const GymActiveScheduleBanner: React.FC<GymActiveScheduleBannerProps> = (
   onRetry,
 }) => {
   const [isConfirming, setIsConfirming] = useState(false);
+  const override = active && !isWeekChange(active) ? active : undefined;
   if (!override && !isGooglePending) return null;
 
   const write = (dateIso: string) => formatLongSpanishDate(dateIso, todayIso);

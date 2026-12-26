@@ -18,6 +18,7 @@ import {
   formatSpanishDay,
   getScheduleStart,
   getScopeMaxEnd,
+  isWeekChange,
   suggestSourceDay,
   validateEndDate,
   type GymScheduleScope,
@@ -102,7 +103,11 @@ export function useGymScheduleDraft(input: GymScheduleDraftInput) {
 
   // Con un temporal activo, «Siempre» edita el habitual y las otras opciones el temporal. Sin él, hay un solo borrador
   // para que cambiar de vigencia no pierda lo elegido.
-  const isEditingTemporary = temporaryDraft !== null && scope !== 'always';
+  // Un cambio de semana (spec 027) solo es el punto de partida de esta semana, no de todo un mes.
+  const isEditingTemporary =
+    temporaryDraft !== null &&
+    scope !== 'always' &&
+    (scope === 'week' || !activeOverride || !isWeekChange(activeOverride));
   const draft = isEditingTemporary ? temporaryDraft : habitualDraft;
   const updateDraft = (change: (draft: DaysDraft) => DaysDraft) => {
     if (isEditingTemporary) setTemporaryDraft((prev) => prev && change(prev));

@@ -171,4 +171,16 @@ describe('editar con un temporal activo', () => {
     expect([day('Sábado'), day('Lunes')].map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     expect(summary()).toContain('sigue hasta el miércoles 6 de enero de 2027');
   });
+
+  it('un cambio de semana es el punto de partida de esta semana, no el de un mes ni el de siempre (spec 027)', () => {
+    setup({ activeOverride: { ...ACTIVE, id: 'cambio-semana-1', scope: 'week', endDate: '2026-12-20' } });
+    const pressed = () => [day('Sábado'), day('Lunes')].map((b) => b.getAttribute('aria-pressed'));
+    expect(scope('Solo esta semana').checked).toBe(true);
+    expect(pressed()).toEqual(['true', 'false']);
+    fireEvent.click(scope('Un mes (4 semanas)'));
+    expect(pressed()).toEqual(['false', 'true']);
+    fireEvent.click(scope('Siempre'));
+    expect(pressed()).toEqual(['false', 'true']);
+    expect(summary()).toContain('Los cambios de esta semana siguen hasta el domingo 20 de diciembre');
+  });
 });

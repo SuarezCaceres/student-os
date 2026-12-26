@@ -29,6 +29,7 @@ import {
   formatLongSpanishDate,
   getScheduleStart,
   gymEventTitle,
+  isWeekChange,
   needsGoogleSync,
   pruneOverrides,
   readHabitualSlots,
@@ -36,7 +37,10 @@ import {
   resolveGymWeek,
   type GymScheduleScope,
 } from '../utils/gymPlan';
+import { releaseMovedSessions } from '../utils/gymReschedule';
 import { isStudentOsGymGoogleEvent } from '../utils/gymScheduleFilter';
+import { addIsoDays } from '../utils/gymScheduleSync';
+import { getWeekChangeNeeds } from '../utils/gymWeekChange';
 import { getGymDisplayName } from '../utils/routineGenerator';
 
 export interface GymScheduleSavePayload {
@@ -45,6 +49,16 @@ export interface GymScheduleSavePayload {
   endDate?: string;
   days: GymScheduleOverrideDay[];
   defaultSessionMinutes?: GymSessionDurationMinutes;
+}
+
+/** Cómo se cuenta el resultado de publicar, y lo que acaba de cambiar y todavía no está en `state`. */
+export interface PushOverridesOptions {
+  done: string;
+  doneTone?: 'ok' | 'warn';
+  failed: string;
+  attendanceLogs?: GymAttendanceLog[];
+  /** Avisos elegidos para la sesión de un día de un cambio de semana. */
+  remindersByDay?: Partial<Record<DayOfWeek, number[]>>;
 }
 
 export interface GymScheduleBanner {
@@ -77,6 +91,18 @@ const eventDetails = (profile: UserGymProfile, routines: GymRoutine[]): GymEvent
   location: getGymDisplayName(profile.gymType, profile.customGymName),
   reminderMinutes: profile.reminderMinutesBefore ?? [30],
 });
+
+/** Marca como pendientes de publicar los horarios que rigen o que aún no han empezado. */
+const markStale = (
+  overrides: GymScheduleOverride[],
+  todayIso: string,
+  isStale: (override: GymScheduleOverride) => boolean = () => true
+): GymScheduleOverride[] =>
+  overrides.map((o) =>
+    o.startDate <= o.endDate && o.endDate >= todayIso && isStale(o)
+      ? { ...o, google: { ...(o.google ?? { events: [], exceptions: [] }), synced: false } }
+      : o
+  );
 
 /**
  * Horario de gym vigente y sus cambios (spec 026): guardar uno temporal o el habitual, reintentar Google y volver al
@@ -117,7 +143,7 @@ export function useGymSchedule({
 
   /** Guarda solo lo que cambió en Google: las series marcadas mientras tanto se conservan. */
   const storeGoogleResult = useCallback(
-    (overrides: GymScheduleOverride[]) => {
+    (overrides: GymScheduleOverride[], removedEventIds: string[] = []) => {
       const byId = new Map(overrides.map((o) => [o.id, o.google]));
       setState((prev) =>
         prev.gymProfile
@@ -132,6 +158,15 @@ export function useGymSchedule({
                   getLocalIsoDate()
                 ),
               },
+              ...(removedEventIds.length > 0
+                ? {
+                    gymAttendanceLogs: prev.gymAttendanceLogs?.map((log) =>
+                      log.googleEventId && removedEventIds.includes(log.googleEventId)
+                        ? { ...log, googleEventId: undefined }
+                        : log
+                    ),
+                  }
+                : {}),
             }
           : prev
       );
@@ -139,16 +174,46 @@ export function useGymSchedule({
     [setState]
   );
 
+  /** Lleva los horarios a Google y guarda lo que se hizo. Lo propio de un cambio de semana sale de lo guardado. */
+  const syncOverrides = useCallback(
+    async (
+      token: string,
+      profile: UserGymProfile,
+      routines: GymRoutine[],
+      overrides: GymScheduleOverride[],
+      logs: GymAttendanceLog[] = gymAttendanceLogs,
+      remindersByDay: PushOverridesOptions['remindersByDay'] = {}
+    ) => {
+      const weekChanges = overrides.filter(isWeekChange).map((change) => {
+        const needs = getWeekChangeNeeds(profile, change, logs);
+        return [change.id, { ...needs, remindersByDay: { ...needs.remindersByDay, ...remindersByDay } }] as const;
+      });
+      const result = await syncOverridesToGoogle(
+        token,
+        overrides,
+        eventDetails(profile, routines),
+        getLocalIsoDate(),
+        Object.fromEntries(weekChanges)
+      );
+      storeGoogleResult(result.overrides, result.removedEventIds);
+      return result;
+    },
+    [gymAttendanceLogs, storeGoogleResult]
+  );
+
   const pushOverrides = useCallback(
     async (
-      profile: UserGymProfile,
-      overrides: GymScheduleOverride[],
-      messages: { done: string; failed: string }
+      savedProfile: UserGymProfile,
+      savedOverrides: GymScheduleOverride[],
+      options: PushOverridesOptions
     ): Promise<void> => {
+      const announceDone = () => setBanner({ tone: options.doneTone ?? 'ok', text: options.done });
       if (!hasGoogleLink()) {
-        setBanner({ tone: 'ok', text: messages.done });
+        announceDone();
         return;
       }
+      let profile = savedProfile;
+      let overrides = savedOverrides;
       setIsSyncing(true);
       try {
         const token = await getGoogleToken();
@@ -157,30 +222,53 @@ export function useGymSchedule({
           return;
         }
         // Las horas habituales que falten se leen antes de quitar esas sesiones de Google: después ya no se verían.
-        if (daysWithoutHabitualSlot(profile).length > 0) {
+        const unknownDays = daysWithoutHabitualSlot(profile);
+        if (unknownDays.length > 0) {
           await refreshCalendar(token);
-          const events = googleEventsRef.current;
+          const habitualSlots = completeHabitualSlots(profile, weekDates, googleEventsRef.current);
+          // Un día que sigue como siempre tenía una hora provisional: la suya es la que se acaba de leer.
+          const withKnownTimes = (o: GymScheduleOverride): GymScheduleOverride =>
+            !isWeekChange(o)
+              ? o
+              : {
+                  ...o,
+                  days: o.days.map((d) => {
+                    const slot = d.sourceDay === d.day && unknownDays.includes(d.day) && habitualSlots.find((s) => s.day === d.day);
+                    return slot ? { ...d, startTime: slot.startTime, endTime: slot.endTime } : d;
+                  }),
+                };
+          profile = { ...profile, habitualSlots };
+          overrides = overrides.map(withKnownTimes);
           setState((prev) =>
             prev.gymProfile
               ? {
                   ...prev,
                   gymProfile: {
                     ...prev.gymProfile,
-                    habitualSlots: completeHabitualSlots(prev.gymProfile, weekDates, events),
+                    habitualSlots,
+                    ...(prev.gymProfile.scheduleOverrides
+                      ? { scheduleOverrides: prev.gymProfile.scheduleOverrides.map(withKnownTimes) }
+                      : {}),
                   },
                 }
               : prev
           );
         }
-        const result = await syncOverridesToGoogle(token, overrides, eventDetails(profile, gymRoutines), getLocalIsoDate());
-        storeGoogleResult(result.overrides);
+        const result = await syncOverrides(
+          token,
+          profile,
+          gymRoutines,
+          overrides,
+          options.attendanceLogs,
+          options.remindersByDay
+        );
         await refreshCalendar(token);
         if (result.status === 'ok') {
-          setBanner({ tone: 'ok', text: messages.done });
+          announceDone();
           return;
         }
         const days = result.failedDays.length > 0 ? ` No se guardó: ${result.failedDays.join(', ')}.` : '';
-        setBanner({ tone: 'warn', text: `${messages.failed}${days} Puedes reintentarlo desde Gym.` });
+        setBanner({ tone: 'warn', text: `${options.failed}${days} Puedes reintentarlo desde Gym.` });
       } finally {
         setIsSyncing(false);
       }
@@ -194,7 +282,7 @@ export function useGymSchedule({
       setBanner,
       setIsSyncing,
       setState,
-      storeGoogleResult,
+      syncOverrides,
       weekDates,
     ]
   );
@@ -268,9 +356,19 @@ export function useGymSchedule({
         // Google es la única copia de lo que sí se guardó allí; lo que falló queda en la app.
         storeLocalBlocks(result.failedSlots);
         storeGoogleResult(result.overrides);
+        // Un cambio de semana se compara con el habitual: al cambiar este, cambia qué sesiones publica él (spec 027).
+        const overrides = markStale(result.overrides, today, isWeekChange);
+        const weekChange = overrides.some((o) => isWeekChange(o) && needsGoogleSync(o, today))
+          ? await syncOverrides(token, profile, routines, overrides)
+          : undefined;
         await refreshCalendar(token);
 
-        if (result.failedSlots.length > 0) {
+        if (weekChange && weekChange.status !== 'ok') {
+          setBanner({
+            tone: 'warn',
+            text: 'Tu horario habitual está guardado, pero falta actualizar en Google Calendar los cambios de esta semana. Puedes reintentarlo desde Gym.',
+          });
+        } else if (result.failedSlots.length > 0) {
           setBanner({
             tone: 'error',
             text: `No se guardó en Google Calendar: ${result.failedSlots.map((s) => s.day).join(', ')}. ${result.message ?? ''}`.trim(),
@@ -300,6 +398,7 @@ export function useGymSchedule({
       setIsSyncing,
       setState,
       storeGoogleResult,
+      syncOverrides,
       weekDates,
     ]
   );
@@ -352,9 +451,11 @@ export function useGymSchedule({
           routines,
           slots,
           replacePrevious: true,
-          doneMessage: activeOverride
-            ? `Horario habitual guardado. Empieza cuando termine el temporal, el ${formatLongSpanishDate(activeOverride.endDate, today)}.`
-            : 'Horario habitual guardado.',
+          doneMessage: !activeOverride
+            ? 'Horario habitual guardado.'
+            : isWeekChange(activeOverride)
+              ? `Horario habitual guardado. Esta semana sigue como la cambiaste; empieza el ${formatLongSpanishDate(addIsoDays(activeOverride.endDate, 1), today)}.`
+              : `Horario habitual guardado. Empieza cuando termine el temporal, el ${formatLongSpanishDate(activeOverride.endDate, today)}.`,
         });
         return;
       }
@@ -374,11 +475,14 @@ export function useGymSchedule({
         override,
       ];
       const changes: Partial<UserGymProfile> = { scheduleOverrides: overrides, habitualSlots };
+      const release = (logs: GymAttendanceLog[]) =>
+        releaseMovedSessions(logs, gymProfile.scheduleOverrides, payload.days, start);
       setState((prev) =>
         prev.gymProfile
           ? {
               ...prev,
               gymProfile: { ...prev.gymProfile, ...changes },
+              ...(prev.gymAttendanceLogs ? { gymAttendanceLogs: release(prev.gymAttendanceLogs) } : {}),
               dismissedGymScheduleAlerts: keepPastAlerts(prev.dismissedGymScheduleAlerts),
             }
           : prev
@@ -387,6 +491,7 @@ export function useGymSchedule({
       await pushOverrides({ ...gymProfile, ...changes }, overrides, {
         done: `Horario temporal guardado hasta el ${endLabel}.`,
         failed: `Tu horario temporal está guardado en la app hasta el ${endLabel}, pero falta publicarlo en Google Calendar.`,
+        attendanceLogs: release(gymAttendanceLogs),
       });
     },
     [
@@ -410,7 +515,11 @@ export function useGymSchedule({
     if (!gymProfile) return;
     const today = getLocalIsoDate();
     const start = getScheduleStart(today, gymAttendanceLogs);
-    const overrides = pruneOverrides(endOverridesBefore(gymProfile.scheduleOverrides, start), today);
+    // Un cambio de semana posterior al temporal no se anuncia aquí: sigue hasta el domingo.
+    const overrides = pruneOverrides(
+      (gymProfile.scheduleOverrides ?? []).flatMap((o) => (isWeekChange(o) ? [o] : endOverridesBefore([o], start))),
+      today
+    );
     onScheduleChanged();
     setState((prev) =>
       prev.gymProfile ? { ...prev, gymProfile: { ...prev.gymProfile, scheduleOverrides: overrides } } : prev
@@ -438,14 +547,11 @@ export function useGymSchedule({
   const reapplyOverrides = useCallback(
     async (token: string): Promise<void> => {
       if (!gymProfile || !activeOverride) return;
-      const stale = (gymProfile.scheduleOverrides ?? []).map((o) =>
-        o.id === activeOverride.id ? { ...o, google: { ...(o.google ?? { events: [], exceptions: [] }), synced: false } } : o
-      );
-      const result = await syncOverridesToGoogle(token, stale, eventDetails(gymProfile, gymRoutines), getLocalIsoDate());
-      storeGoogleResult(result.overrides);
-      if (result.status !== 'ok') throw new Error(result.message ?? 'No se pudo publicar tu horario temporal.');
+      const stale = markStale(gymProfile.scheduleOverrides ?? [], getLocalIsoDate());
+      const result = await syncOverrides(token, gymProfile, gymRoutines, stale);
+      if (result.status !== 'ok') throw new Error(result.message ?? 'No se pudo publicar tu horario de esta semana.');
     },
-    [activeOverride, gymProfile, gymRoutines, storeGoogleResult]
+    [activeOverride, gymProfile, gymRoutines, syncOverrides]
   );
 
   return {
@@ -454,6 +560,7 @@ export function useGymSchedule({
     habitualSlots,
     activeOverride,
     isGooglePending,
+    pushOverrides,
     save,
     revert,
     retry,
